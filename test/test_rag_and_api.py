@@ -15,7 +15,7 @@ from google.api_core import exceptions as gcp_exceptions
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(PROJECT_ROOT / "src"))
 
-from demistify.api.app import SlidingWindowRateLimiter, create_app  # noqa: E402
+from demistify.api.app import PublicRuleCache, SlidingWindowRateLimiter, create_app  # noqa: E402
 from demistify.config import GCPConfig  # noqa: E402
 from demistify.rag.discovery_answer import (  # noqa: E402
     DiscoveryEngineAnswerClient,
@@ -313,6 +313,57 @@ class TestDemistifyAPI(unittest.TestCase):
         )
         err_resp = err_client.post("/v1/ask", json={"question": "What is CalEITC?"})
         self.assertEqual(err_resp.status_code, 502)
+
+    def test_faq_cache_hits_on_repeat_general_rule_and_skips_personalized_or_pii(self) -> None:
+        client, retriever, _ = self._build_client(max_requests=10)
+
+        first = client.post(
+            "/v1/ask",
+            json={"question": "  What is CalEITC? ", "jurisdiction": "tax-ca"},
+        )
+        self.assertEqual(first.status_code, 200)
+        self.assertEqual(first.headers["x-demistify-cache"], "MISS")
+        self.assertEqual(retriever.search.call_count, 1)
+
+        # Normalized repeat query hits cache without calling retriever again
+        second = client.post(
+            "/v1/ask",
+            json={"question": "what is caleitc?", "jurisdiction": "tax-ca"},
+        )
+        self.assertEqual(second.status_code, 200)
+        self.assertEqual(second.headers["x-demistify-cache"], "HIT")
+        self.assertEqual(retriever.search.call_count, 1)
+
+        # Personalized advice reframes must NOT be cached
+        cache = PublicRuleCache(max_entries=2, ttl_seconds=10)
+        self.assertFalse(
+            cache.put_if_cacheable(
+                "tax-ca",
+                "Should I claim CalEITC?",
+                {"status": "answered", "intent_category": "personalized_advice_request", "pii_warning": None},
+                now=100.0,
+            )
+        )
+        # PII-warned queries must NOT be cached
+        self.assertFalse(
+            cache.put_if_cacheable(
+                "tax-ca",
+                "Email me at test@example.com about CalEITC",
+                {"status": "answered", "intent_category": "general_rule_explanation", "pii_warning": "scrubbed"},
+                now=100.0,
+            )
+        )
+        # TTL expiry works cleanly
+        self.assertTrue(
+            cache.put_if_cacheable(
+                "tax-ca",
+                "What is CalEITC?",
+                {"status": "answered", "intent_category": "general_rule_explanation", "pii_warning": None},
+                now=100.0,
+            )
+        )
+        self.assertIsNotNone(cache.get("tax-ca", "What is CalEITC?", now=105.0))
+        self.assertIsNone(cache.get("tax-ca", "What is CalEITC?", now=111.0))
 
 
 class TestDiscoveryEngineAnswerBackend(unittest.TestCase):

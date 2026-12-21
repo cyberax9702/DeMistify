@@ -1,0 +1,29 @@
+name: Report Inaccurate Citation or Guardrail Issue
+description: Flag an outdated number, misleading translation, or legal/privacy guardrail gap.
+title: "[Accuracy / Guardrail]: "
+labels: ["accuracy", "guardrails"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Privacy Reminder:** Never paste your SSN, tax return numbers, or personal details into a public GitHub issue.
+  - type: input
+    id: jurisdiction
+    attributes:
+      label: Jurisdiction Selected
+      placeholder: Federal + California / US Federal / California / Legal
+    validations:
+      required: true
+  - type: textarea
+    id: question
+    attributes:
+      label: General Question Asked (No Personal Info)
+    validations:
+      required: true
+  - type: textarea
+    id: issue
+    attributes:
+      label: What Was Wrong or Misleading?
+      description: Describe the discrepancy and, if possible, quote the official government publication section or tax year.
+    validations:
+      required: true

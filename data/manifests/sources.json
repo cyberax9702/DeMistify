@@ -107,13 +107,36 @@
       "prefix": "legal/",
       "data_store_env_var": "DATA_STORE_LEGAL",
       "jurisdiction": "US-Federal",
-      "jurisdiction_keywords": ["federal legal", "consumer rights", "tenant rights"],
+      "jurisdiction_keywords": ["federal legal", "workplace rights", "fmla", "flsa", "eeoc", "overtime"],
       "domain": "legal",
-      "agency": "Official Public Legal Guides (Planned)",
-      "official_portal_url": "https://www.usa.gov/laws-and-legal-issues",
-      "status": "planned",
-      "starter_questions": [],
-      "documents": []
+      "agency": "U.S. Department of Labor (DOL) & EEOC",
+      "official_portal_url": "https://www.dol.gov/agencies/whd",
+      "status": "indexed",
+      "starter_questions": [
+        "Who qualifies for job-protected family or medical leave under FMLA?",
+        "What are my basic overtime and minimum wage rights under federal law?",
+        "What kinds of workplace discrimination are illegal under EEOC rules?"
+      ],
+      "documents": [
+        {
+          "filename": "eeoc-know-your-rights-workplace-discrimination.pdf",
+          "title": "EEOC Know Your Rights: Workplace Discrimination is Illegal",
+          "source_url": "https://www.eeoc.gov/sites/default/files/2023-06/22-088_EEOC_KnowYourRights6.12ScreenRdr.pdf",
+          "retrieval_mode": "automated"
+        },
+        {
+          "filename": "dol-handy-reference-guide-fair-labor-standards-act.pdf",
+          "title": "U.S. Department of Labor: Handy Reference Guide to the Fair Labor Standards Act (FLSA)",
+          "source_url": "https://www.dol.gov/sites/dolgov/files/WHD/legacy/files/FairLaborStandAct.pdf",
+          "retrieval_mode": "automated"
+        },
+        {
+          "filename": "dol-employee-guide-fmla-family-medical-leave.pdf",
+          "title": "U.S. Department of Labor: The Employee's Guide to the Family and Medical Leave Act (FMLA)",
+          "source_url": "https://www.dol.gov/sites/dolgov/files/WHD/legacy/files/employeeguide.pdf",
+          "retrieval_mode": "automated"
+        }
+      ]
     }
   ]
 }

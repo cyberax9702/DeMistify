@@ -1,0 +1,54 @@
+name: Propose a New Jurisdiction Pack
+description: Request or volunteer to add a new US state, legal domain, or country to DeMistify.
+title: "[Jurisdiction Pack]: <State / Country / Domain>"
+labels: ["jurisdiction-pack", "enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for helping make government rules accessible everywhere!
+        DeMistify ONLY indexes official primary government publications (`.gov`, `.gov.uk`, `.gc.ca`, etc.).
+  - type: input
+    id: jurisdiction
+    attributes:
+      label: Jurisdiction & Domain
+      description: Example: US-NY (State Tax), US-CA (Tenant Rights), UK (HMRC Income Tax)
+      placeholder: US-NY Tax
+    validations:
+      required: true
+  - type: input
+    id: agency
+    attributes:
+      label: Official Government Agency
+      placeholder: New York State Department of Taxation and Finance
+    validations:
+      required: true
+  - type: textarea
+    id: official_sources
+    attributes:
+      label: Official Government Publication URLs (Primary Sources Only)
+      description: List direct links to official PDFs or HTML booklets published by the government agency.
+      placeholder: |
+        - https://...
+        - https://...
+    validations:
+      required: true
+  - type: textarea
+    id: free_help_links
+    attributes:
+      label: Free Official Human Help Resources
+      description: Links to free government filing help, legal aid, or ombudsman services in this jurisdiction.
+      placeholder: |
+        - Free Tax Help / Legal Aid: https://...
+    validations:
+      required: true
+  - type: textarea
+    id: sample_questions
+    attributes:
+      label: 3–5 Everyday Citizen Questions
+      description: Questions a non-expert would ask in plain words.
+      placeholder: |
+        1. Who has to file a return?
+        2. ...
+    validations:
+      required: true

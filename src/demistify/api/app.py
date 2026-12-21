@@ -6,9 +6,9 @@ import json
 import logging
 import os
 import time
-from collections import defaultdict, deque
+from collections import OrderedDict, defaultdict, deque
 from pathlib import Path
-from typing import Any, Deque, Dict, List, Literal, Optional
+from typing import Any, Deque, Dict, List, Literal, Optional, Tuple
 
 from fastapi import FastAPI, HTTPException, Request, Response
 from fastapi.responses import FileResponse, JSONResponse
@@ -82,11 +82,67 @@ def _load_sources_summary(manifest_path: Path = DEFAULT_MANIFEST_PATH) -> Dict[s
         return {"collections": []}
 
 
+class PublicRuleCache:
+    """Privacy-safe LRU+TTL cache for general-rule answers (zero PII, zero user IDs).
+
+    Only caches responses where status == 'answered', intent_category ==
+    'general_rule_explanation', and pii_warning is None.
+    """
+
+    def __init__(self, *, max_entries: int = 256, ttl_seconds: int = 3600) -> None:
+        self.max_entries = max_entries
+        self.ttl_seconds = ttl_seconds
+        self._store: "OrderedDict[Tuple[str, str], Tuple[float, Dict[str, Any]]]" = OrderedDict()
+
+    @staticmethod
+    def _normalize_key(jurisdiction: str, question: str) -> Tuple[str, str]:
+        normalized_q = " ".join(question.strip().lower().split())
+        return (jurisdiction.strip().lower(), normalized_q)
+
+    def get(
+        self, jurisdiction: str, question: str, *, now: Optional[float] = None
+    ) -> Optional[Dict[str, Any]]:
+        ts = time.monotonic() if now is None else now
+        key = self._normalize_key(jurisdiction, question)
+        entry = self._store.get(key)
+        if entry is None:
+            return None
+        expires_at, payload = entry
+        if ts >= expires_at:
+            self._store.pop(key, None)
+            return None
+        self._store.move_to_end(key)
+        return dict(payload)
+
+    def put_if_cacheable(
+        self,
+        jurisdiction: str,
+        question: str,
+        payload: Dict[str, Any],
+        *,
+        now: Optional[float] = None,
+    ) -> bool:
+        if (
+            payload.get("status") != "answered"
+            or payload.get("intent_category") != "general_rule_explanation"
+            or payload.get("pii_warning") is not None
+        ):
+            return False
+        ts = time.monotonic() if now is None else now
+        key = self._normalize_key(jurisdiction, question)
+        self._store[key] = (ts + self.ttl_seconds, dict(payload))
+        self._store.move_to_end(key)
+        while len(self._store) > self.max_entries:
+            self._store.popitem(last=False)
+        return True
+
+
 def create_app(
     *,
     pipeline: Optional[DemistifyPipeline] = None,
     config: Optional[GCPConfig] = None,
     rate_limiter: Optional[SlidingWindowRateLimiter] = None,
+    rule_cache: Optional[PublicRuleCache] = None,
     manifest_path: Path = DEFAULT_MANIFEST_PATH,
     public_dir: Path = PUBLIC_DIR,
 ) -> FastAPI:
@@ -96,6 +152,10 @@ def create_app(
     limit_per_min = int(os.environ.get("RATE_LIMIT_PER_MINUTE", "15"))
     limiter = rate_limiter or SlidingWindowRateLimiter(
         max_requests=limit_per_min, window_seconds=60
+    )
+    cache = rule_cache or PublicRuleCache(
+        max_entries=int(os.environ.get("FAQ_CACHE_MAX_ENTRIES", "256")),
+        ttl_seconds=int(os.environ.get("FAQ_CACHE_TTL_SECONDS", "3600")),
     )
 
     app = FastAPI(
@@ -151,13 +211,26 @@ def create_app(
             )
 
         try:
+            # Serve repeat general-rule questions at $0 marginal cloud cost
+            if payload.pii_mode == "block":
+                cached = cache.get(payload.jurisdiction, payload.question)
+                if cached is not None:
+                    return JSONResponse(
+                        content=cached,
+                        headers={"X-Demistify-Cache": "HIT"},
+                    )
+
             # Privacy guarantee: never log payload.question
             result = active_pipeline.ask(
                 payload.question,
                 jurisdiction=payload.jurisdiction,
                 pii_mode=payload.pii_mode,
             )
-            return JSONResponse(content=result)
+            cache.put_if_cacheable(payload.jurisdiction, payload.question, result)
+            return JSONResponse(
+                content=result,
+                headers={"X-Demistify-Cache": "MISS"},
+            )
         except ValueError as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
         except RetrievalError as exc:
