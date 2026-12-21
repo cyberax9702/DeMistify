@@ -42,7 +42,7 @@ Demistify is designed around four civic-tech principles:
 ├── Dockerfile                 # Non-root container ready for Google Cloud Run
 ├── CONTRIBUTING.md            # Guide for adding new states, domains, or nations
 ├── SECURITY.md                # Privacy guarantees & vulnerability reporting
-└── LICENSE                    # Apache 2.0
+└── LICENSE                    # GNU AGPL v3.0
 ```
 
 ---
@@ -109,4 +109,4 @@ We welcome contributors! See [CONTRIBUTING.md](CONTRIBUTING.md) for how to submi
 
 ## License
 
-Licensed under the [Apache License 2.0](LICENSE).
+Licensed under the [GNU Affero General Public License v3.0 (AGPL-3.0)](LICENSE). If you run a modified version as a public network service, you must share your source modifications under the same license.

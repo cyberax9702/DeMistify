@@ -3,6 +3,7 @@ name = "demistify"
 version = "0.1.0"
 description = "Free public-service AI app making official government rules accessible with strict citations and legal guardrails."
 readme = "README.md"
+license = "AGPL-3.0-or-later"
 requires-python = ">=3.11"
 dependencies = [
     "requests>=2.32.0",
