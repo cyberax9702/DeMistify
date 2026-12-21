@@ -1,0 +1,39 @@
+# Python / virtualenv
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+
+# Environment & secrets (NEVER commit credentials)
+.env
+.env.local
+.env.*.local
+*service-account*.json
+*credentials*.json
+
+# Downloaded/raw government PDFs, HTML booklets, WSL Zone.Identifier & local caches
+data/raw/**/*.pdf
+data/raw/**/*.html
+*:Zone.Identifier
+data/processed/**
+!data/raw/**/.gitkeep
+!data/raw/**/README.md
+!data/processed/.gitkeep
+
+# Node / frontend builds (when web app is added)
+node_modules/
+dist/
+build/
+.next/
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+*.bak
+*.tmp
+*~

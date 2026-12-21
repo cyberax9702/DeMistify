@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Demistify | Plain-English Government Rules</title>
+  <link rel="stylesheet" href="/assets/styles.css">
+</head>
+<body>
+  <a href="#main-heading" class="skip-link visually-hidden">Skip to main content</a>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <div class="brand-group">
+        <span class="brand-mark" aria-hidden="true">D</span>
+        <div>
+          <p class="brand-name">Demistify</p>
+          <p class="brand-tagline">Free public-service translator for official government rules</p>
+        </div>
+      </div>
+
+      <nav aria-label="Primary" class="header-actions">
+        <button type="button" id="open-sources-btn" class="btn btn-secondary">
+          Official Sources
+        </button>
+        <button type="button" id="open-privacy-btn" class="btn btn-secondary">
+          Privacy Promise
+        </button>
+        <button type="button" id="open-clear-btn" class="btn btn-ghost">
+          Clear Device Data
+        </button>
+      </nav>
+    </div>
+
+    <div class="privacy-strip">
+      <div class="container privacy-strip-inner">
+        <span class="pill pill-safe">On-Device Privacy</span>
+        <p>
+          Your checklist, saved explanations, and personal notes stay <strong>100% on your device</strong>.
+          Questions are never stored on our servers, and sensitive numbers (SSNs, EINs, accounts) are blocked before leaving your browser.
+        </p>
+      </div>
+    </div>
+  </header>
+
+  <div class="container page-layout">
+    <main class="main-column">
+      <section class="hero-card">
+        <h1 id="main-heading" tabindex="-1">Government rules, translated into plain English</h1>
+        <p class="hero-lead">
+          You shouldn't need a law degree or a tax accountant just to understand public rules.
+          Ask an everyday question below — Demistify reads the official IRS and California FTB publications and breaks them down into simple words and a private checklist.
+        </p>
+
+        <search>
+          <form id="ask-form" class="ask-form" novalidate>
+            <fieldset class="jurisdiction-group">
+              <legend>Which official rules should Demistify check?</legend>
+              <div class="radio-row">
+                <label class="radio-pill" for="jur-both">
+                  <input type="radio" id="jur-both" name="jurisdiction" value="both" checked>
+                  <span>Federal + California (Recommended)</span>
+                </label>
+                <label class="radio-pill" for="jur-fed">
+                  <input type="radio" id="jur-fed" name="jurisdiction" value="tax-fed">
+                  <span>US Federal (IRS)</span>
+                </label>
+                <label class="radio-pill" for="jur-ca">
+                  <input type="radio" id="jur-ca" name="jurisdiction" value="tax-ca">
+                  <span>California (FTB)</span>
+                </label>
+              </div>
+            </fieldset>
+
+            <div class="field-group">
+              <label for="question-input" class="field-label">Ask in your own everyday words</label>
+              <p id="question-hint" class="field-hint">
+                Ask about general rules — never type your SSN, EIN, bank number, or full name.
+              </p>
+              <textarea
+                id="question-input"
+                name="question"
+                rows="3"
+                required
+                minlength="3"
+                maxlength="1500"
+                aria-describedby="question-hint pii-live-warning"
+                placeholder="Example: What is the difference between a tax deduction and a tax credit?"
+              ></textarea>
+            </div>
+
+            <div id="pii-live-warning" class="inline-alert alert-danger" hidden role="alert">
+              <p id="pii-live-text"></p>
+              <button type="button" id="scrub-pii-btn" class="btn btn-secondary btn-small">
+                Remove personal numbers for me
+              </button>
+            </div>
+
+            <div class="form-actions">
+              <button type="submit" id="submit-btn" class="btn btn-primary">
+                Translate the Official Rule
+              </button>
+              <div id="loading-indicator" class="loading-box" hidden>
+                <progress aria-label="Reading official government publications"></progress>
+                <span>Reading official IRS &amp; FTB publications...</span>
+              </div>
+            </div>
+          </form>
+        </search>
+
+        <div class="starter-section">
+          <h2 class="section-eyebrow">Not sure what to ask? Try an everyday question</h2>
+          <div class="starter-grid" id="starter-questions">
+            <button type="button" class="chip-btn" data-jur="tax-fed">
+              What is the standard deduction and how does it work?
+            </button>
+            <button type="button" class="chip-btn" data-jur="tax-fed">
+              Who counts as a dependent on a federal tax return?
+            </button>
+            <button type="button" class="chip-btn" data-jur="tax-fed">
+              What is the difference between a Traditional IRA and a Roth IRA?
+            </button>
+            <button type="button" class="chip-btn" data-jur="tax-ca">
+              How does California decide if someone is a resident or part-year resident?
+            </button>
+            <button type="button" class="chip-btn" data-jur="tax-ca">
+              What is the California Earned Income Tax Credit (CalEITC)?
+            </button>
+            <button type="button" class="chip-btn" data-jur="both">
+              How do California tax adjustments on Schedule CA differ from federal rules?
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <div id="error-banner" class="inline-alert alert-danger" hidden role="alert"></div>
+
+      <article id="answer-panel" class="answer-card" hidden>
+        <div class="answer-header">
+          <div>
+            <span id="answer-status-pill" class="pill"></span>
+            <h2 id="answer-heading" tabindex="-1">Plain-English Breakdown</h2>
+          </div>
+          <button type="button" id="save-answer-btn" class="btn btn-secondary btn-small">
+            Save on This Device
+          </button>
+        </div>
+
+        <div id="framing-banner" class="inline-alert alert-info" hidden></div>
+        <div id="pii-banner" class="inline-alert alert-warn" hidden></div>
+
+        <section class="answer-block short-answer-box">
+          <h3>The Short Answer</h3>
+          <p id="short-answer-text"></p>
+        </section>
+
+        <section id="steps-section" class="answer-block" hidden>
+          <h3>What the Official Rule Actually Means</h3>
+          <ol id="steps-list" class="plain-steps"></ol>
+        </section>
+
+        <section id="jargon-section" class="answer-block" hidden>
+          <h3>Jargon Translator</h3>
+          <dl id="jargon-list" class="jargon-grid"></dl>
+        </section>
+
+        <section id="watchout-section" class="answer-block watchout-box" hidden>
+          <h3>Watch Out For (Exceptions &amp; Common Traps)</h3>
+          <ul id="watchout-list"></ul>
+        </section>
+
+        <section id="checklist-section" class="answer-block checklist-box" hidden>
+          <h3>Your Private Action Checklist</h3>
+          <p class="muted-note">
+            Check items off as you review your own papers. Your checkmarks stay strictly in this browser.
+          </p>
+          <div id="checklist-items" class="checklist-items"></div>
+        </section>
+
+        <section id="citations-section" class="answer-block" hidden>
+          <h3>Proof: Official Government Sources</h3>
+          <div id="citations-list" class="citations-list"></div>
+        </section>
+
+        <section id="resources-section" class="answer-block">
+          <h3>Free Official Human Help</h3>
+          <ul id="resources-list" class="resources-list"></ul>
+        </section>
+
+        <p id="disclaimer-box" class="disclaimer-box"></p>
+      </article>
+    </main>
+
+    <aside class="side-column" aria-label="Personal device workspace">
+      <section class="side-card">
+        <h2>My Private Scratchpad</h2>
+        <p class="muted-note">
+          Jot down reminders or questions while you read. This box is stored only in your browser and is <strong>never</strong> sent to any server.
+        </p>
+        <label for="scratchpad-input" class="visually-hidden">Private notes on this device</label>
+        <textarea
+          id="scratchpad-input"
+          rows="5"
+          placeholder="Example: Check W-2 Box 1, ask VITA volunteer about IRA deadline..."
+        ></textarea>
+        <p id="scratchpad-status" class="tiny-status">Stored locally on this device.</p>
+      </section>
+
+      <section class="side-card">
+        <h2>Saved on This Device</h2>
+        <p id="saved-empty" class="muted-note">
+          Saved plain-English explanations appear here so you can revisit them offline anytime.
+        </p>
+        <div id="saved-list" class="saved-list"></div>
+      </section>
+    </aside>
+  </div>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <p>
+        <strong>Educational Public Service Only:</strong> Demistify translates official government documents into plain English. It is not a law firm, CPA, or government agency, and does not provide legal or tax advice.
+      </p>
+      <p class="muted-note">
+        Zero-tracking architecture · Grounded in official IRS &amp; California FTB publications.
+      </p>
+    </div>
+  </footer>
+
+  <!-- Centralized polite live region for screen-reader status announcements -->
+  <div id="sr-announcer" class="visually-hidden" aria-live="polite" aria-atomic="true"></div>
+
+  <!-- Native Modal: Official Sources Registry -->
+  <dialog id="sources-dialog" closedby="any" aria-labelledby="sources-dialog-title">
+    <h1 id="sources-dialog-title">Official Government Documents Indexed</h1>
+    <p class="muted-note">
+      Demistify only answers from these primary government publications — never from unverified blogs.
+    </p>
+    <div id="sources-dialog-body" class="dialog-scroll">
+      <p>Loading official document registry...</p>
+    </div>
+    <form method="dialog" class="dialog-actions">
+      <button value="close" class="btn btn-primary" autofocus>Close</button>
+    </form>
+  </dialog>
+
+  <!-- Native Modal: Privacy & Legal Promise -->
+  <dialog id="privacy-dialog" closedby="any" aria-labelledby="privacy-dialog-title">
+    <h1 id="privacy-dialog-title">How Demistify Protects Your Data &amp; Keeps You Safe</h1>
+    <div class="dialog-scroll">
+      <ul>
+        <li><strong>Your data stays on your device:</strong> Your personal scratchpad, checklist checkmarks, and saved answers live only in your browser's local storage.</li>
+        <li><strong>Automatic PII Shield:</strong> Both your browser and our server scan for SSNs, ITINs, EINs, and account numbers and stop them before they ever reach an AI model.</li>
+        <li><strong>Zero Server Memory:</strong> No account, no cookies, no database of user questions.</li>
+        <li><strong>Educational Safe Harbor:</strong> Demistify explains published rules and links you straight to the official <code>.gov</code> text and free human help (IRS VITA, Taxpayer Advocate, Legal Aid) — it never pretends to be your lawyer or CPA.</li>
+      </ul>
+    </div>
+    <form method="dialog" class="dialog-actions">
+      <button value="close" class="btn btn-primary" autofocus>Got It</button>
+    </form>
+  </dialog>
+
+  <!-- Native Modal: Destructive Confirmation (autofocus on Safe Cancel action) -->
+  <dialog id="clear-dialog" aria-labelledby="clear-dialog-title">
+    <h1 id="clear-dialog-title">Clear all local data on this device?</h1>
+    <p>
+      This permanently removes your private scratchpad, checklist checkmarks, and saved explanations from this browser. Nothing is stored on our servers.
+    </p>
+    <form method="dialog" class="dialog-actions">
+      <button value="cancel" class="btn btn-secondary" autofocus>Keep My Data</button>
+      <button value="confirm" class="btn btn-danger">Clear Everything</button>
+    </form>
+  </dialog>
+
+  <script src="/assets/app.js" defer></script>
+</body>
+</html>

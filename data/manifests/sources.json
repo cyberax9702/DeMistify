@@ -1,0 +1,119 @@
+{
+  "schema_version": "1.0",
+  "project_id_env_var": "GCP_PROJECT_ID",
+  "bucket_name_env_var": "GCS_BUCKET_NAME",
+  "location": "global",
+  "refresh_schedule": {
+    "cron": "0 3 1 * *",
+    "timezone": "America/Los_Angeles",
+    "note": "Monthly refresh check on the 1st at 03:00 America/Los_Angeles (DST-aware)."
+  },
+  "collections": [
+    {
+      "id": "tax-fed",
+      "prefix": "tax-fed/",
+      "data_store_env_var": "DATA_STORE_TAX_FED",
+      "jurisdiction": "US-Federal",
+      "jurisdiction_keywords": ["federal", "irs", "us federal", "united states"],
+      "domain": "tax",
+      "agency": "Internal Revenue Service (IRS)",
+      "official_portal_url": "https://www.irs.gov/forms-instructions",
+      "status": "indexed",
+      "starter_questions": [
+        "What is the standard deduction and how does it work?",
+        "Who counts as a dependent on a federal tax return?",
+        "What is the difference between a Traditional IRA and a Roth IRA?"
+      ],
+      "documents": [
+        {
+          "filename": "irs-pub-17-your-federal-income-tax.pdf",
+          "title": "IRS Publication 17: Your Federal Income Tax",
+          "source_url": "https://www.irs.gov/pub/irs-pdf/p17.pdf",
+          "retrieval_mode": "automated"
+        },
+        {
+          "filename": "irs-pub-501-dependents-standard-deduction.pdf",
+          "title": "IRS Publication 501: Dependents, Standard Deduction, and Filing Information",
+          "source_url": "https://www.irs.gov/pub/irs-pdf/p501.pdf",
+          "retrieval_mode": "automated"
+        },
+        {
+          "filename": "irs-pub-525-taxable-and-nontaxable-income.pdf",
+          "title": "IRS Publication 525: Taxable and Nontaxable Income",
+          "source_url": "https://www.irs.gov/pub/irs-pdf/p525.pdf",
+          "retrieval_mode": "automated"
+        },
+        {
+          "filename": "irs-pub-550-investment-income-and-expenses.pdf",
+          "title": "IRS Publication 550: Investment Income and Expenses",
+          "source_url": "https://www.irs.gov/pub/irs-pdf/p550.pdf",
+          "retrieval_mode": "automated"
+        },
+        {
+          "filename": "irs-pub-590a-contributions-to-iras.pdf",
+          "title": "IRS Publication 590-A: Contributions to Individual Retirement Arrangements (IRAs)",
+          "source_url": "https://www.irs.gov/pub/irs-pdf/p590a.pdf",
+          "retrieval_mode": "automated"
+        },
+        {
+          "filename": "irs-pub-590b-distributions-from-iras.pdf",
+          "title": "IRS Publication 590-B: Distributions from Individual Retirement Arrangements (IRAs)",
+          "source_url": "https://www.irs.gov/pub/irs-pdf/p590b.pdf",
+          "retrieval_mode": "automated"
+        }
+      ]
+    },
+    {
+      "id": "tax-ca",
+      "prefix": "tax-ca/",
+      "data_store_env_var": "DATA_STORE_TAX_CA",
+      "jurisdiction": "US-CA",
+      "jurisdiction_keywords": ["california", "ftb"],
+      "domain": "tax",
+      "agency": "California Franchise Tax Board (FTB)",
+      "official_portal_url": "https://www.ftb.ca.gov/forms/index.html",
+      "status": "indexed",
+      "notes": "20 official FTB documents (13 PDFs + 7 HTML booklets/instructions) staged in data/raw/tax-ca/ and indexed via scripts/upload_local_docs.py.",
+      "starter_questions": [
+        "How does California decide if someone is a resident or part-year resident?",
+        "What is the California Earned Income Tax Credit (CalEITC)?",
+        "How do California tax adjustments on Schedule CA differ from federal rules?"
+      ],
+      "documents": [
+        { "filename": "2025-3514-booklet.html", "title": "2025 FTB 3514 Booklet: California Earned Income Tax Credit (CalEITC)", "retrieval_mode": "manual_local_upload" },
+        { "filename": "2025-3514.pdf", "title": "2025 Form FTB 3514: California Earned Income Tax Credit", "retrieval_mode": "manual_local_upload" },
+        { "filename": "2025-540-2ez-taxtable-household.pdf", "title": "2025 Form 540 2EZ Tax Table (Head of Household)", "retrieval_mode": "manual_local_upload" },
+        { "filename": "2025-540-2ez-taxtable-married.pdf", "title": "2025 Form 540 2EZ Tax Table (Married/RDP Filing Jointly)", "retrieval_mode": "manual_local_upload" },
+        { "filename": "2025-540-2ez-taxtable-single.pdf", "title": "2025 Form 540 2EZ Tax Table (Single)", "retrieval_mode": "manual_local_upload" },
+        { "filename": "2025-540-2ez.pdf", "title": "2025 Form 540 2EZ: California Resident Income Tax Return", "retrieval_mode": "manual_local_upload" },
+        { "filename": "2025-540-booklet.html", "title": "2025 Form 540 Personal Income Tax Booklet", "retrieval_mode": "manual_local_upload" },
+        { "filename": "2025-540-ca-instructions.html", "title": "2025 Schedule CA (540) Instructions: California Adjustments", "retrieval_mode": "manual_local_upload" },
+        { "filename": "2025-540-ca.pdf", "title": "2025 Schedule CA (540): California Adjustments - Residents", "retrieval_mode": "manual_local_upload" },
+        { "filename": "2025-540-taxtable.pdf", "title": "2025 California Tax Table (Form 540)", "retrieval_mode": "manual_local_upload" },
+        { "filename": "2025-540.pdf", "title": "2025 Form 540: California Resident Income Tax Return", "retrieval_mode": "manual_local_upload" },
+        { "filename": "2025-540nr-booklet.html", "title": "2025 Form 540NR Nonresident or Part-Year Resident Booklet", "retrieval_mode": "manual_local_upload" },
+        { "filename": "2025-540nr.pdf", "title": "2025 Form 540NR: California Nonresident or Part-Year Resident Income Tax Return", "retrieval_mode": "manual_local_upload" },
+        { "filename": "2025-568-booklet.html", "title": "2025 Form 568 Limited Liability Company Tax Booklet", "retrieval_mode": "manual_local_upload" },
+        { "filename": "2025-568.pdf", "title": "2025 Form 568: Limited Liability Company Return of Income", "retrieval_mode": "manual_local_upload" },
+        { "filename": "2026-3522.pdf", "title": "2026 Form FTB 3522: LLC Tax Voucher", "retrieval_mode": "manual_local_upload" },
+        { "filename": "2026-540-es-instructions.html", "title": "2026 Form 540-ES Instructions: Estimated Tax for Individuals", "retrieval_mode": "manual_local_upload" },
+        { "filename": "2026-540-es.pdf", "title": "2026 Form 540-ES: Estimated Tax for Individuals", "retrieval_mode": "manual_local_upload" },
+        { "filename": "2026-593-instructions.html", "title": "2026 Form 593 Instructions: Real Estate Withholding Statement", "retrieval_mode": "manual_local_upload" },
+        { "filename": "2026-593.pdf", "title": "2026 Form 593: Real Estate Withholding Statement", "retrieval_mode": "manual_local_upload" }
+      ]
+    },
+    {
+      "id": "legal",
+      "prefix": "legal/",
+      "data_store_env_var": "DATA_STORE_LEGAL",
+      "jurisdiction": "US-Federal",
+      "jurisdiction_keywords": ["federal legal", "consumer rights", "tenant rights"],
+      "domain": "legal",
+      "agency": "Official Public Legal Guides (Planned)",
+      "official_portal_url": "https://www.usa.gov/laws-and-legal-issues",
+      "status": "planned",
+      "starter_questions": [],
+      "documents": []
+    }
+  ]
+}
