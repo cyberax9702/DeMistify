@@ -60,6 +60,30 @@
           "title": "IRS Publication 590-B: Distributions from Individual Retirement Arrangements (IRAs)",
           "source_url": "https://www.irs.gov/pub/irs-pdf/p590b.pdf",
           "retrieval_mode": "automated"
+        },
+        {
+          "filename": "irs-rev-proc-2025-32-tax-year-2026-inflation-adjustments.pdf",
+          "title": "IRS Revenue Procedure 2025-32: Tax Year 2026 Inflation Adjustments (Standard Deduction, Brackets, EITC)",
+          "source_url": "https://www.irs.gov/pub/irs-drop/rp-25-32.pdf",
+          "retrieval_mode": "automated"
+        },
+        {
+          "filename": "irs-notice-2025-67-tax-year-2026-retirement-and-ira-limits.pdf",
+          "title": "IRS Notice 2025-67: Tax Year 2026 Retirement Plan & IRA Contribution Limits",
+          "source_url": "https://www.irs.gov/pub/irs-drop/n-25-67.pdf",
+          "retrieval_mode": "automated"
+        },
+        {
+          "filename": "irs-2026-form-1040-es-estimated-tax-and-rate-schedules.pdf",
+          "title": "IRS Form 1040-ES (2026): Estimated Tax for Individuals & 2026 Rate Schedules",
+          "source_url": "https://www.irs.gov/pub/irs-pdf/f1040es.pdf",
+          "retrieval_mode": "automated"
+        },
+        {
+          "filename": "irs-2026-pub-15t-federal-income-tax-withholding-methods.pdf",
+          "title": "IRS Publication 15-T (2026): Federal Income Tax Withholding Methods",
+          "source_url": "https://www.irs.gov/pub/irs-pdf/p15t.pdf",
+          "retrieval_mode": "automated"
         }
       ]
     },

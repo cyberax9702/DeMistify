@@ -49,6 +49,22 @@ DOCUMENTS: Dict[str, List[Dict[str, str]]] = {
             "filename": "irs-pub-590b-distributions-from-iras.pdf",
             "url": "https://www.irs.gov/pub/irs-pdf/p590b.pdf",
         },
+        {
+            "filename": "irs-rev-proc-2025-32-tax-year-2026-inflation-adjustments.pdf",
+            "url": "https://www.irs.gov/pub/irs-drop/rp-25-32.pdf",
+        },
+        {
+            "filename": "irs-notice-2025-67-tax-year-2026-retirement-and-ira-limits.pdf",
+            "url": "https://www.irs.gov/pub/irs-drop/n-25-67.pdf",
+        },
+        {
+            "filename": "irs-2026-form-1040-es-estimated-tax-and-rate-schedules.pdf",
+            "url": "https://www.irs.gov/pub/irs-pdf/f1040es.pdf",
+        },
+        {
+            "filename": "irs-2026-pub-15t-federal-income-tax-withholding-methods.pdf",
+            "url": "https://www.irs.gov/pub/irs-pdf/p15t.pdf",
+        },
     ],
     "tax-ca/": [
         {
