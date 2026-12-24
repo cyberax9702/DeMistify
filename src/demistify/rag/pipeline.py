@@ -8,6 +8,7 @@ from demistify import spanish
 from demistify.config import GCPConfig
 from demistify.guardrails.legal import (
     EDUCATIONAL_DISCLAIMER,
+    LATEST_TAX_YEAR,
     GuardrailAction,
     IntentAssessment,
     classify_intent,
@@ -20,6 +21,7 @@ from demistify.guardrails.pii import PIIScanResult, scan_and_scrub_pii
 from demistify.rag.discovery_answer import DiscoveryEngineAnswerClient
 from demistify.rag.retriever import GovDocRetriever, RetrievedPassage
 from demistify.rag.synthesizer import PlainEnglishSynthesizer
+from demistify.tax_year import PRIOR_YEARS_URL, plan_years
 from demistify.language import detect_language, has_english, help_for, language_resources
 from demistify.topics import OfficialResource
 
@@ -166,13 +168,62 @@ class DemistifyPipeline:
                 f"Explain federal rules only and leave out California rules.)"
             )
 
+        # Pick the tax year when the federal store can filter on it
+        tax_years = getattr(self.discovery_answer_client, "tax_years", ())
+        plan = None
+        if isinstance(tax_years, tuple) and tax_years and self.synthesis_backend == "discoveryengine":
+            plan = plan_years(safe_question, tax_years)
+            about_tax = intent.is_tax_question or jurisdiction == "tax-fed"
+            if not about_tax:  # a year in "evicted in 2020" is not a tax year
+                plan = plan_years("", tax_years)
+            elif jurisdiction == "tax-ca" and LATEST_TAX_YEAR not in plan.years:
+                return self._early_response(
+                    status="abstained",
+                    short_answer=(
+                        f"Demistify holds California tax documents for {LATEST_TAX_YEAR} only, "
+                        "so it can't answer for another year."
+                    ),
+                    jurisdiction=jurisdiction,
+                    pii_warning=pii_scan.user_warning,
+                    intent_category="tax_year_not_held",
+                    synthesis_backend=self.synthesis_backend,
+                    resources=[OfficialResource("California FTB forms", "https://www.ftb.ca.gov/forms/",
+                                                "Official California forms for earlier tax years.")],
+                )
+            elif not plan.years:
+                return self._early_response(
+                    status="abstained",
+                    short_answer=plan.notice,
+                    jurisdiction=jurisdiction,
+                    pii_warning=pii_scan.user_warning,
+                    intent_category="tax_year_not_held",
+                    synthesis_backend=self.synthesis_backend,
+                    resources=[OfficialResource("IRS prior-year forms", PRIOR_YEARS_URL,
+                                                "Official forms and instructions for earlier tax years.")],
+                )
+        years = plan.years if plan else ()
+        year_notice = plan.notice if plan else ""
+
         # 3 & 4. Retrieval + Plain-English synthesis via selected backend
         if self.synthesis_backend == "discoveryengine":
             raw_answer, passages = self.discovery_answer_client.answer(
                 question=model_question,
                 jurisdiction=jurisdiction,
                 reframe_as_general_criteria=reframe,
+                **({"years": years} if years else {}),
             )
+            if plan and plan.fallback and raw_answer.get("status") != "answered":
+                years = (plan.fallback,)
+                year_notice = (
+                    f"No published source for the year you asked about answers this, "
+                    f"so this uses the {plan.fallback} forms."
+                )
+                raw_answer, passages = self.discovery_answer_client.answer(
+                    question=model_question,
+                    jurisdiction=jurisdiction,
+                    reframe_as_general_criteria=reframe,
+                    years=years,
+                )
         else:
             passages = self.retriever.search(safe_question, jurisdiction=jurisdiction)
             raw_answer = self.synthesizer.synthesize(
@@ -196,12 +247,15 @@ class DemistifyPipeline:
                 resources=nationwide_resources(),
             )
 
+        oldest = min((*years, LATEST_TAX_YEAR))
         for key in ("short_answer", "plain_english_steps", "watch_out_for", "action_checklist"):
             value = raw_answer.get(key)
             if isinstance(value, str):
-                raw_answer[key] = drop_stale_figures(value)
+                raw_answer[key] = drop_stale_figures(value, oldest=oldest)
             elif isinstance(value, list):
-                raw_answer[key] = [v for v in map(drop_stale_figures, value) if v]
+                raw_answer[key] = [
+                    v for v in (drop_stale_figures(x, oldest=oldest) for x in value) if v
+                ]
 
         passage_map: Dict[str, RetrievedPassage] = {p.source_id: p for p in passages}
 
@@ -226,7 +280,12 @@ class DemistifyPipeline:
         verified["jurisdiction_scope"] = jurisdiction
         verified["synthesis_backend"] = self.synthesis_backend
         verified["intent_category"] = intent.category
-        verified["framing_notice"] = intent.framing_notice
+        # Mention the year only when a federal tax document is actually cited
+        if year_notice and not any(p.prefix == "tax-fed/" for p in passages):
+            year_notice = ""
+        elif years and LATEST_TAX_YEAR not in years and intent.is_tax_question:
+            year_notice += f" California documents are held for {LATEST_TAX_YEAR} only and were left out."
+        verified["framing_notice"] = " ".join(filter(None, [intent.framing_notice, year_notice])) or None
         verified["pii_warning"] = pii_scan.user_warning
         verified["privacy_guarantee"] = (
             "Stateless query: Demistify does not save your question, IP profile, "

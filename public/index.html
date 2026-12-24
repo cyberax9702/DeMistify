@@ -21,7 +21,7 @@
 
       <nav aria-label="Primary" class="header-actions">
         <button type="button" id="lang-btn" class="btn btn-secondary" lang="es">Español</button>
-        <a href="#feedback" class="btn btn-secondary">Feedback</a>
+        <button type="button" class="btn btn-secondary" data-tab="feedback">Feedback</button>
         <button type="button" id="open-sources-btn" class="btn btn-secondary">
           Official Sources
         </button>
@@ -47,7 +47,7 @@
 
   <div class="container page-layout">
     <main class="main-column">
-      <section class="hero-card">
+      <section class="hero-card ask-column">
         <h1 id="main-heading" tabindex="-1">Government rules, translated into plain English</h1>
         <p class="hero-lead">
           You shouldn't need a law degree or a tax accountant just to understand public rules.
@@ -56,27 +56,6 @@
 
         <search>
           <form id="ask-form" class="ask-form" novalidate>
-            <fieldset class="jurisdiction-group">
-              <legend>Which official rules should Demistify check?</legend>
-              <div class="radio-row">
-                <label class="radio-pill" for="jur-both">
-                  <input type="radio" id="jur-both" name="jurisdiction" value="both" checked>
-                  <span>Find the right rules for me (Recommended)</span>
-                </label>
-                <label class="radio-pill" for="jur-fed">
-                  <input type="radio" id="jur-fed" name="jurisdiction" value="tax-fed">
-                  <span>US Federal Tax (IRS)</span>
-                </label>
-                <label class="radio-pill" for="jur-ca">
-                  <input type="radio" id="jur-ca" name="jurisdiction" value="tax-ca">
-                  <span>California Tax (FTB)</span>
-                </label>
-                <label class="radio-pill" for="jur-legal">
-                  <input type="radio" id="jur-legal" name="jurisdiction" value="legal">
-                  <span>Housing, Debt, Medical Bills, Benefits, Work &amp; Job Loss</span>
-                </label>
-              </div>
-            </fieldset>
 
             <div class="field-group">
               <label for="question-input" class="field-label">Ask in your own everyday words</label>
@@ -111,11 +90,32 @@
                 <span>Reading official government publications...</span>
               </div>
             </div>
+            <fieldset class="jurisdiction-group">
+              <legend>Which official rules should Demistify check?</legend>
+              <div class="radio-row">
+                <label class="radio-pill" for="jur-both">
+                  <input type="radio" id="jur-both" name="jurisdiction" value="both" checked>
+                  <span>Find the right rules for me (Recommended)</span>
+                </label>
+                <label class="radio-pill" for="jur-fed">
+                  <input type="radio" id="jur-fed" name="jurisdiction" value="tax-fed">
+                  <span>US Federal Tax (IRS)</span>
+                </label>
+                <label class="radio-pill" for="jur-ca">
+                  <input type="radio" id="jur-ca" name="jurisdiction" value="tax-ca">
+                  <span>California Tax (FTB)</span>
+                </label>
+                <label class="radio-pill" for="jur-legal">
+                  <input type="radio" id="jur-legal" name="jurisdiction" value="legal">
+                  <span>Housing, Debt, Medical Bills, Benefits, Work &amp; Job Loss</span>
+                </label>
+              </div>
+            </fieldset>
           </form>
         </search>
 
-        <div class="starter-section">
-          <h2 class="section-eyebrow">Not sure what to ask? Try an everyday question</h2>
+        <details class="starter-section">
+          <summary class="section-eyebrow">Not sure what to ask? Try an everyday question</summary>
           <div class="starter-grid" id="starter-questions">
             <button type="button" class="chip-btn" data-jur="legal">
               What should I know about a 3-day notice to pay rent or quit?
@@ -157,10 +157,21 @@
               What kinds of workplace discrimination are illegal under EEOC rules?
             </button>
           </div>
-        </div>
+        </details>
       </section>
 
+      <div class="view-column">
+      <div class="tabs" role="tablist" aria-label="Views">
+        <button type="button" role="tab" id="tab-answer" aria-controls="view-answer" aria-selected="true">Answer</button>
+        <button type="button" role="tab" id="tab-tests" aria-controls="view-tests" aria-selected="false">Test scenarios</button>
+        <button type="button" role="tab" id="tab-feedback" aria-controls="view-feedback" aria-selected="false">Feedback</button>
+        <button type="button" role="tab" id="tab-notes" aria-controls="view-notes" aria-selected="false">My notes</button>
+      </div>
+
+      <div id="view-answer" class="view" role="tabpanel" aria-labelledby="tab-answer">
+      <p id="answer-empty" class="answer-card muted-note">Ask a question to see the answer here.</p>
       <div id="error-banner" class="inline-alert alert-danger" hidden role="alert"></div>
+
 
       <article id="answer-panel" class="answer-card" hidden>
         <div class="answer-header">
@@ -173,10 +184,19 @@
           </button>
         </div>
 
+        <nav class="jump-links" aria-label="Jump to part of the answer">
+          <a href="#short-answer-section">The Short Answer</a>
+          <a href="#steps-section">The rule</a>
+          <a href="#watchout-section">Watch out</a>
+          <a href="#checklist-section">Checklist</a>
+          <a href="#citations-section">Sources</a>
+          <a href="#resources-section">Human help</a>
+        </nav>
+
         <div id="framing-banner" class="inline-alert alert-info" hidden></div>
         <div id="pii-banner" class="inline-alert alert-warn" hidden></div>
 
-        <section class="answer-block short-answer-box">
+        <section id="short-answer-section" class="answer-block short-answer-box">
           <h3>The Short Answer</h3>
           <p id="short-answer-text"></p>
         </section>
@@ -216,7 +236,17 @@
 
         <p id="disclaimer-box" class="disclaimer-box"></p>
       </article>
+      </div>
 
+      <div id="view-tests" class="view" role="tabpanel" aria-labelledby="tab-tests" hidden>
+        <section class="answer-card">
+          <h2>Help us test</h2>
+          <p class="muted-note">Run a scenario, compare the answer with what to check, then report pass or fail. Never enter your own personal details.</p>
+          <div id="scenario-list"></div>
+        </section>
+      </div>
+
+      <div id="view-feedback" class="view" role="tabpanel" aria-labelledby="tab-feedback" hidden>
       <section id="feedback" class="answer-card feedback-card" aria-labelledby="feedback-heading">
         <h2 id="feedback-heading">Comments and feature requests</h2>
         <p class="muted-note">Everyone testing this site can read and edit these. Unlike your questions, they are saved on our server, so leave out personal details.</p>
@@ -238,9 +268,10 @@
         </form>
         <ul id="feedback-list" class="feedback-list"></ul>
       </section>
-    </main>
+      </div>
 
-    <aside class="side-column" aria-label="Personal device workspace">
+      <div id="view-notes" class="view" role="tabpanel" aria-labelledby="tab-notes" hidden>
+    <div class="side-column" aria-label="Personal device workspace">
       <section class="side-card">
         <h2>My Private Scratchpad</h2>
         <p class="muted-note">
@@ -262,7 +293,11 @@
         </p>
         <div id="saved-list" class="saved-list"></div>
       </section>
-    </aside>
+    </div>
+      </div>
+      </div>
+    </main>
+
   </div>
 
   <footer class="site-footer">
@@ -323,6 +358,7 @@
 
   <script src="/assets/i18n.js" defer></script>
   <script src="/assets/app.js" defer></script>
+  <script src="/assets/scenarios.js" defer></script>
   <script src="/assets/feedback.js" defer></script>
 </body>
 </html>

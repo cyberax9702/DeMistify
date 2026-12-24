@@ -7,6 +7,8 @@ GenAI App Builder / Vertex AI Search trial credits.
 
 from __future__ import annotations
 
+import json
+import os
 import re
 import time
 from pathlib import Path
@@ -19,6 +21,7 @@ from google.cloud import discoveryengine_v1 as discoveryengine
 
 from demistify import spanish
 from demistify.config import GCPConfig
+from demistify.guardrails.legal import LATEST_TAX_YEAR
 from demistify.rag.retriever import (
     AGENCY_PORTAL_FALLBACKS,
     DEFAULT_MANIFEST_PATH,
@@ -27,6 +30,9 @@ from demistify.rag.retriever import (
     _load_source_lookup,
 )
 from demistify.rag.synthesizer import SynthesisError
+from demistify.tax_year import search_filter, year_instruction
+
+_PAST_YEAR_RULE = re.compile(r" Never quote income or dollar limits[^\n]*")
 
 BASE_PREAMBLE = """You are Demistify, a free public-service translator of official government documents.
 Explain the official rules in clear, everyday plain English (around an 8th-grade reading level) so a non-expert can understand and act safely.
@@ -175,6 +181,13 @@ class DiscoveryEngineAnswerClient:
         self.config = config or GCPConfig()
         self._answer_client = answer_client
         self._source_lookup = _load_source_lookup(manifest_path)
+        # Years held by the federal tax store; set only when it carries year metadata
+        self.tax_years = tuple(int(y) for y in re.findall(r"\d{4}", os.environ.get("TAX_YEARS", "")))
+        editions = Path(__file__).resolve().parents[3] / "data" / "manifests" / "tax_fed_editions.json"
+        self._editions = (
+            {d["path"]: d for d in json.loads(editions.read_text(encoding="utf-8"))["documents"]}
+            if editions.exists() else {}
+        )
 
     @property
     def answer_client(self) -> Any:
@@ -225,16 +238,24 @@ class DiscoveryEngineAnswerClient:
         jurisdiction: str = "both",
         reframe_as_general_criteria: bool = False,
         max_return_results: int = 8,
+        years: Tuple[int, ...] = (),
     ) -> discoveryengine.AnswerQueryRequest:
         """Build a Discovery Engine AnswerQueryRequest scoped to selected data stores."""
         prefixes = self.resolve_prefixes(jurisdiction)
+        # California files have no year metadata and are all one year: leave them out of others
+        if years and LATEST_TAX_YEAR not in years and len(prefixes) > 1:
+            prefixes = [p for p in prefixes if p != "tax-ca/"]
         data_store_specs = [
             discoveryengine.SearchRequest.DataStoreSpec(
-                data_store=self.config.data_store_path(prefix)
+                data_store=self.config.data_store_path(prefix),
+                # Only the federal tax store carries year metadata
+                filter=search_filter(years) if years and prefix == "tax-fed/" else "",
             )
             for prefix in prefixes
         ]
         preamble = BASE_PREAMBLE + (REFRAME_ADDON if reframe_as_general_criteria else "")
+        if years and "tax-fed/" in prefixes:
+            preamble = _PAST_YEAR_RULE.sub("", preamble) + year_instruction(years)
         spanish_only = prefixes == [spanish.PREFIX]
         if spanish_only:
             preamble = spanish.PREAMBLE
@@ -266,10 +287,11 @@ class DiscoveryEngineAnswerClient:
         question: str,
         jurisdiction: str = "both",
         reframe_as_general_criteria: bool = False,
+        years: Tuple[int, ...] = (),
     ) -> Tuple[Dict[str, Any], List[RetrievedPassage]]:
         """Run grounded retrieval + summarization strictly inside Discovery Engine."""
         result, passages = self._answer_once(
-            question, jurisdiction, reframe_as_general_criteria
+            question, jurisdiction, reframe_as_general_criteria, years
         )
         # Statements ("I was fired...") are sometimes skipped where questions are answered
         if result["status"] == "abstained" and "?" not in question:
@@ -282,16 +304,22 @@ class DiscoveryEngineAnswerClient:
                 f"{ask} {question}",
                 jurisdiction,
                 reframe_as_general_criteria,
+                years,
             )
         return result, passages
 
     def _answer_once(
-        self, question: str, jurisdiction: str, reframe_as_general_criteria: bool
+        self,
+        question: str,
+        jurisdiction: str,
+        reframe_as_general_criteria: bool,
+        years: Tuple[int, ...] = (),
     ) -> Tuple[Dict[str, Any], List[RetrievedPassage]]:
         req = self.build_answer_request(
             question=question,
             jurisdiction=jurisdiction,
             reframe_as_general_criteria=reframe_as_general_criteria,
+            years=years,
         )
 
         try:
@@ -408,13 +436,18 @@ class DiscoveryEngineAnswerClient:
             if not excerpt and not uri:
                 continue
 
-            filename = _extract_filename_from_link(uri, title_hint or f"ref-{counter}")
+            # Metadata-store files are all named by language, so identify them by path
+            edition = self._editions.get("gov/" + uri.split("/gov/", 1)[1]) if "/gov/" in uri else None
+            filename = edition["path"] if edition else _extract_filename_from_link(uri, title_hint or f"ref-{counter}")
             dedup_key = f"{filename}:{page_num or ''}"
             if dedup_key in seen_keys:
                 continue
             seen_keys.add(dedup_key)
 
             meta = self._source_lookup.get(filename, {})
+            if edition:
+                meta = {"prefix": "tax-fed/", "jurisdiction": "US-Federal", "title": edition["title"],
+                        "source_url": edition["official_url"], "agency": "Internal Revenue Service (IRS)"}
             prefix = meta.get("prefix") or (
                 "tax-ca/" if "tax-ca/" in uri else "tax-fed/" if "tax-fed/" in uri else "legal/"
             )

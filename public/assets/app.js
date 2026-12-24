@@ -93,6 +93,14 @@ const els = {
   clearDialog: document.getElementById("clear-dialog"),
 };
 
+function showTab(name) {
+  for (const tab of document.querySelectorAll('[role="tab"]')) {
+    const selected = tab.id === `tab-${name}`;
+    tab.setAttribute("aria-selected", String(selected));
+    document.getElementById(tab.getAttribute("aria-controls")).hidden = !selected;
+  }
+}
+
 function announce(message) {
   els.announcer.textContent = "";
   window.setTimeout(() => {
@@ -225,6 +233,9 @@ function renderSavedAnswers() {
 function renderAnswer(question, data, moveFocus = true) {
   els.errorBanner.hidden = true;
   els.answerPanel.hidden = false;
+  document.getElementById("answer-empty").hidden = true;
+  showTab("answer");
+  document.getElementById("view-answer").scrollTop = 0;
 
   const statusMap = {
     answered: { text: "Grounded in Official Docs", cls: "pill pill-safe" },
@@ -414,6 +425,7 @@ async function submitQuestion(event) {
   const payloadQuestion = piiCheck.hasPii ? piiCheck.scrubbed : rawQuestion;
   const jurisdiction = getSelectedJurisdiction();
 
+  showTab("answer");
   isSubmitting = true;
   els.submitBtn.setAttribute("aria-disabled", "true");
   els.loading.hidden = false;
@@ -505,6 +517,17 @@ function installClosedByFallback() {
 
 function init() {
   installClosedByFallback();
+
+  document.addEventListener("click", (e) => {
+    const tab = e.target.closest('[role="tab"], [data-tab]');
+    if (tab) showTab(tab.dataset.tab || tab.id.slice(4));
+  });
+  for (const link of document.querySelectorAll(".jump-links a")) {
+    link.addEventListener("click", (e) => {
+      e.preventDefault(); // keep the page still; scroll only the answer
+      document.querySelector(link.getAttribute("href")).scrollIntoView({ block: "start" });
+    });
+  }
 
   // Restore local-only scratchpad & saved answers
   els.scratchpad.value = safeStorageGet(STORAGE_KEYS.scratchpad, "");

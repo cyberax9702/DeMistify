@@ -1,0 +1,138 @@
+{
+ "note": "Federal tax editions for the metadata data store. tax_year 0 = not tied to a year.",
+ "documents": [
+  {
+   "doc_id": "irs-1040",
+   "tax_year": 2024,
+   "title": "IRS Form 1040 (2024)",
+   "official_url": "https://www.irs.gov/pub/irs-prior/f1040--2024.pdf",
+   "path": "gov/us/tax/irs-1040/2024/en.pdf"
+  },
+  {
+   "doc_id": "irs-1040-instructions",
+   "tax_year": 2024,
+   "title": "IRS Instructions for Form 1040 (2024)",
+   "official_url": "https://www.irs.gov/pub/irs-prior/i1040gi--2024.pdf",
+   "path": "gov/us/tax/irs-1040-instructions/2024/en.pdf"
+  },
+  {
+   "doc_id": "irs-pub-17",
+   "tax_year": 2024,
+   "title": "IRS Publication 17: Your Federal Income Tax (2024)",
+   "official_url": "https://www.irs.gov/pub/irs-prior/p17--2024.pdf",
+   "path": "gov/us/tax/irs-pub-17/2024/en.pdf"
+  },
+  {
+   "doc_id": "irs-pub-501",
+   "tax_year": 2024,
+   "title": "IRS Publication 501: Dependents, Standard Deduction, and Filing Information (2024)",
+   "official_url": "https://www.irs.gov/pub/irs-prior/p501--2024.pdf",
+   "path": "gov/us/tax/irs-pub-501/2024/en.pdf"
+  },
+  {
+   "doc_id": "irs-1040",
+   "tax_year": 2025,
+   "title": "IRS Form 1040 (2025)",
+   "official_url": "https://www.irs.gov/pub/irs-prior/f1040--2025.pdf",
+   "path": "gov/us/tax/irs-1040/2025/en.pdf"
+  },
+  {
+   "doc_id": "irs-1040-instructions",
+   "tax_year": 2025,
+   "title": "IRS Instructions for Form 1040 (2025)",
+   "official_url": "https://www.irs.gov/pub/irs-prior/i1040gi--2025.pdf",
+   "path": "gov/us/tax/irs-1040-instructions/2025/en.pdf"
+  },
+  {
+   "doc_id": "irs-pub-17",
+   "tax_year": 2025,
+   "title": "IRS Publication 17: Your Federal Income Tax (2025)",
+   "official_url": "https://www.irs.gov/pub/irs-prior/p17--2025.pdf",
+   "path": "gov/us/tax/irs-pub-17/2025/en.pdf"
+  },
+  {
+   "doc_id": "irs-pub-501",
+   "tax_year": 2025,
+   "title": "IRS Publication 501: Dependents, Standard Deduction, and Filing Information (2025)",
+   "official_url": "https://www.irs.gov/pub/irs-prior/p501--2025.pdf",
+   "path": "gov/us/tax/irs-pub-501/2025/en.pdf"
+  },
+  {
+   "doc_id": "irs-pub-525",
+   "tax_year": 2025,
+   "title": "IRS Publication 525: Taxable and Nontaxable Income (2025)",
+   "official_url": "https://www.irs.gov/pub/irs-prior/p525--2025.pdf",
+   "path": "gov/us/tax/irs-pub-525/2025/en.pdf"
+  },
+  {
+   "doc_id": "irs-pub-550",
+   "tax_year": 2025,
+   "title": "IRS Publication 550: Investment Income and Expenses (2025)",
+   "official_url": "https://www.irs.gov/pub/irs-prior/p550--2025.pdf",
+   "path": "gov/us/tax/irs-pub-550/2025/en.pdf"
+  },
+  {
+   "doc_id": "irs-pub-590a",
+   "tax_year": 2025,
+   "title": "IRS Publication 590-A: Contributions to IRAs (2025)",
+   "official_url": "https://www.irs.gov/pub/irs-prior/p590a--2025.pdf",
+   "path": "gov/us/tax/irs-pub-590a/2025/en.pdf"
+  },
+  {
+   "doc_id": "irs-pub-590b",
+   "tax_year": 2025,
+   "title": "IRS Publication 590-B: Distributions from IRAs (2025)",
+   "official_url": "https://www.irs.gov/pub/irs-prior/p590b--2025.pdf",
+   "path": "gov/us/tax/irs-pub-590b/2025/en.pdf"
+  },
+  {
+   "doc_id": "irs-pub-596",
+   "tax_year": 2025,
+   "title": "IRS Publication 596: Earned Income Credit (2025)",
+   "official_url": "https://www.irs.gov/pub/irs-prior/p596--2025.pdf",
+   "path": "gov/us/tax/irs-pub-596/2025/en.pdf"
+  },
+  {
+   "doc_id": "irs-rev-proc-2025-32",
+   "tax_year": 2026,
+   "title": "IRS Revenue Procedure 2025-32: Tax Year 2026 Inflation Adjustments",
+   "official_url": "https://www.irs.gov/pub/irs-drop/rp-25-32.pdf",
+   "path": "gov/us/tax/irs-rev-proc-2025-32/2026/en.pdf"
+  },
+  {
+   "doc_id": "irs-notice-2025-67",
+   "tax_year": 2026,
+   "title": "IRS Notice 2025-67: Tax Year 2026 Retirement and IRA Limits",
+   "official_url": "https://www.irs.gov/pub/irs-drop/n-25-67.pdf",
+   "path": "gov/us/tax/irs-notice-2025-67/2026/en.pdf"
+  },
+  {
+   "doc_id": "irs-1040-es",
+   "tax_year": 2026,
+   "title": "IRS Form 1040-ES (2026): Estimated Tax for Individuals",
+   "official_url": "https://www.irs.gov/pub/irs-prior/f1040es--2026.pdf",
+   "path": "gov/us/tax/irs-1040-es/2026/en.pdf"
+  },
+  {
+   "doc_id": "irs-pub-15t",
+   "tax_year": 2026,
+   "title": "IRS Publication 15-T (2026): Federal Income Tax Withholding Methods",
+   "official_url": "https://www.irs.gov/pub/irs-prior/p15t--2026.pdf",
+   "path": "gov/us/tax/irs-pub-15t/2026/en.pdf"
+  },
+  {
+   "doc_id": "irs-pub-1",
+   "tax_year": 0,
+   "title": "IRS Publication 1: Your Rights as a Taxpayer",
+   "official_url": "https://www.irs.gov/pub/irs-pdf/p1.pdf",
+   "path": "gov/us/tax/irs-pub-1/current/en.pdf"
+  },
+  {
+   "doc_id": "irs-pub-594",
+   "tax_year": 0,
+   "title": "IRS Publication 594: The IRS Collection Process",
+   "official_url": "https://www.irs.gov/pub/irs-pdf/p594.pdf",
+   "path": "gov/us/tax/irs-pub-594/current/en.pdf"
+  }
+ ]
+}
