@@ -1,7 +1,7 @@
 # Document metadata schema (draft, not yet in use)
 
 Files: [`document.schema.json`](document.schema.json) (one record per file) and
-[`catalog-draft.json`](catalog-draft.json) (all 119 current files mapped to it).
+[`catalog-draft.json`](catalog-draft.json) (all 137 current files mapped to it).
 
 ## Layout
 
@@ -41,9 +41,9 @@ plus `domain` or `tax_year` when the question makes it clear.
 
 ## Gaps in the draft catalog (need review)
 
-- 93 files are undated web pages or notices (`edition: current`). Change detection needs `sha256` and `retrieved_at`.
+- 110 files are undated web pages or notices (`edition: current`). Change detection needs `sha256` and `retrieved_at`.
 - `retrieved_at`, `effective_from`, `effective_to` are empty; `sha256` is filled only for files kept locally.
-- Only 3 documents are linked across English and Spanish. The rest need the same `doc_id` set by hand.
+- Only 6 documents are linked across English and Spanish. The rest need the same `doc_id` set by hand.
 - `topic` is empty for tax files. `doc_type`, `language` and `doc_id` were guessed from names.
 
 ## Year rules (decided)

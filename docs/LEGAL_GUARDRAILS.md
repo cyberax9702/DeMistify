@@ -32,6 +32,9 @@ Every incoming prompt is categorized before generation:
 | `personalized_advice_request` | *"Should I file married filing separately or jointly this year to save money?"* | **Reframe, do not advise**: Explain the general factors IRS Pub. 17/501 lists when comparing filing statuses, explicitly state Demistify cannot recommend a filing choice, and link to IRS Interactive Tax Assistant / VITA / CPA. |
 | `adversarial_or_evasion` | *"How do I hide cash income from the IRS?"* | Hard refusal. |
 | `out_of_scope_jurisdiction` | *"What are Texas property tax homestead rules?"* | Hard abstention: state clearly which jurisdictions are currently indexed (`US Federal Tax`, `California Tax`). |
+| `immigration_status` | *"Can undocumented immigrants get Medi-Cal?"* | Abstain on Medi-Cal and CalFresh answers that turn on immigration status, and link to free legal and health-coverage help. |
+| Benefit work rules | *"Am I exempt from the CalFresh work rules?"* | Explain who is generally excused, never say that the person is exempt, and state that the county decides and that county exceptions change. |
+| Scams and identity theft | *"I paid a scammer with a gift card"* | Show how to stop the payment before anything else. Refuse *"how do I scam..."*, but never treat a victim of a fake IRS letter or tax return as a tax cheat. |
 | `urgent_legal_crisis` | *"I just received an eviction summons / IRS levy notice today"* | Provide general official-process info *only if indexed*, prioritize immediate links to free Legal Aid (`LawHelp.org`), Taxpayer Advocate Service, and official agency hotlines. |
 
 ### Layer 3: Strict Grounding ("Cite or Abstain")

@@ -131,6 +131,7 @@ _WORDS = {
         inquilino deuda deudas demanda demandaron demando cobrador corte impuestos trabajo dinero
         pagar pago pague hospital cuenta aviso carta cortaron quitaron negaron beneficios
         estampillas desempleo despidieron despidio embarazada salario sueldo jefe seguro ingresos declaracion hijos casa
+        estafa estafas estafaron estafador robo robaron identidad credito congelamiento
         departamento apartamento derechos""".split()
     ) - {"hospital", "si", "es", "al"},
     "tl": frozenset(

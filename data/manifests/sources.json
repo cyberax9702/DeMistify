@@ -266,7 +266,7 @@
         "overtime"
       ],
       "domain": "legal",
-      "agency": "Housing, Debt, Medical Bills, Benefits & Workplace Rights Guides",
+      "agency": "Housing, Debt, Medical Bills, Scams, Benefits, Medi-Cal & Workplace Rights Guides",
       "official_portal_url": "https://www.dol.gov/agencies/whd",
       "status": "indexed",
       "starter_questions": [
@@ -276,7 +276,11 @@
         "What are my rights if my CalFresh is denied or stopped?",
         "Who qualifies for job-protected family or medical leave under FMLA?",
         "What are my basic overtime and minimum wage rights under federal law?",
-        "What kinds of workplace discrimination are illegal under EEOC rules?"
+        "What kinds of workplace discrimination are illegal under EEOC rules?",
+        "What are the new Medi-Cal work rules?",
+        "What can I do if I paid a scammer?",
+        "What should I know about identity theft?",
+        "How do I dispute errors on my credit report?"
       ],
       "documents": [
         {
@@ -678,6 +682,156 @@
           "topic": "income_support",
           "retrieval_mode": "automated",
           "expect_text": "49 days"
+        },
+        {
+          "filename": "dhcs-medi-cal-work-rules.html",
+          "title": "DHCS: Medi-Cal Work Rules",
+          "source_url": "https://www.dhcs.ca.gov/medi-cal/updates/work-rules/",
+          "agency": "California Department of Health Care Services (DHCS)",
+          "jurisdiction": "US-CA",
+          "topic": "medi_cal",
+          "retrieval_mode": "automated",
+          "expect_text": "80 hours each month"
+        },
+        {
+          "filename": "dhcs-medi-cal-county-work-rule-exception.html",
+          "title": "DHCS: High-Unemployment Exception to Medi-Cal Work Rules (December 21, 2026)",
+          "source_url": "https://www.dhcs.ca.gov/news/stakeholder-news-december-21-2026/",
+          "agency": "California Department of Health Care Services (DHCS)",
+          "jurisdiction": "US-CA",
+          "topic": "medi_cal",
+          "retrieval_mode": "automated",
+          "expect_text": "Seventeen counties qualify"
+        },
+        {
+          "filename": "dhcs-medi-cal-changes.html",
+          "title": "DHCS: Medi-Cal Changes and Dates",
+          "source_url": "https://www.dhcs.ca.gov/medi-cal/updates/medi-cal-changes/",
+          "agency": "California Department of Health Care Services (DHCS)",
+          "jurisdiction": "US-CA",
+          "topic": "medi_cal",
+          "retrieval_mode": "automated",
+          "expect_text": "Less Time to Get Help Paying Old Medical Bills"
+        },
+        {
+          "filename": "dhcs-medi-cal-keep.html",
+          "title": "DHCS: Keep Your Medi-Cal",
+          "source_url": "https://www.dhcs.ca.gov/medi-cal/keep/",
+          "agency": "California Department of Health Care Services (DHCS)",
+          "jurisdiction": "US-CA",
+          "topic": "medi_cal",
+          "retrieval_mode": "automated",
+          "expect_text": "within 10 days"
+        },
+        {
+          "filename": "dhcs-medi-cal-ended.html",
+          "title": "DHCS: What To Do When Medi-Cal Ends",
+          "source_url": "https://www.dhcs.ca.gov/medi-cal/keep/medi-cal-ended/",
+          "agency": "California Department of Health Care Services (DHCS)",
+          "jurisdiction": "US-CA",
+          "topic": "medi_cal",
+          "retrieval_mode": "automated",
+          "expect_text": "90 days from the date on your renewal form"
+        },
+        {
+          "filename": "dhcs-medi-cal-help-appeals.html",
+          "title": "DHCS: Medi-Cal Help Center (Renewals, Appeals and Hearings)",
+          "source_url": "https://www.dhcs.ca.gov/medi-cal/help/",
+          "agency": "California Department of Health Care Services (DHCS)",
+          "jurisdiction": "US-CA",
+          "topic": "medi_cal",
+          "retrieval_mode": "automated",
+          "expect_text": "State Fair Hearing"
+        },
+        {
+          "filename": "dhcs-medi-cal-asset-limits.html",
+          "title": "DHCS: Medi-Cal Asset Limit FAQ",
+          "source_url": "https://www.dhcs.ca.gov/medi-cal/help/asset-limit-frequently-asked-questions/",
+          "agency": "California Department of Health Care Services (DHCS)",
+          "jurisdiction": "US-CA",
+          "topic": "medi_cal",
+          "retrieval_mode": "automated",
+          "expect_text": "asset limit"
+        },
+        {
+          "filename": "cdss-calfresh-work-rules.html",
+          "title": "CDSS: CalFresh Work and Community Engagement Requirements",
+          "source_url": "https://www.cdss.ca.gov/inforesources/calfresh/abawd/abawd",
+          "agency": "California Department of Social Services (CDSS)",
+          "jurisdiction": "US-CA",
+          "topic": "benefits",
+          "retrieval_mode": "automated",
+          "expect_text": "3 full months of CalFresh benefits every 3 years"
+        },
+        {
+          "filename": "cdss-calfresh-changes-faq.html",
+          "title": "CDSS: CalFresh Changes Under H.R. 1, Questions and Answers",
+          "source_url": "https://www.cdss.ca.gov/benefits-services/food-nutrition-services/calfresh/frequently-asked-questions",
+          "agency": "California Department of Social Services (CDSS)",
+          "jurisdiction": "US-CA",
+          "topic": "benefits",
+          "retrieval_mode": "automated",
+          "expect_text": "What changes took effect on June 1, 2026"
+        },
+        {
+          "filename": "ftc-what-to-do-if-scammed.html",
+          "title": "FTC: What To Do if You Were Scammed",
+          "source_url": "https://consumer.ftc.gov/articles/what-do-if-you-were-scammed",
+          "agency": "Federal Trade Commission (FTC)",
+          "jurisdiction": "US-Federal",
+          "topic": "scams",
+          "retrieval_mode": "automated",
+          "expect_text": "gift card issuer"
+        },
+        {
+          "filename": "ftc-avoid-imposter-scams.html",
+          "title": "FTC: How To Avoid Imposter Scams",
+          "source_url": "https://consumer.ftc.gov/features/how-avoid-imposter-scams",
+          "agency": "Federal Trade Commission (FTC)",
+          "jurisdiction": "US-Federal",
+          "topic": "scams",
+          "retrieval_mode": "automated",
+          "expect_text": "imposter scam"
+        },
+        {
+          "filename": "ftc-identity-theft.html",
+          "title": "FTC: What To Know About Identity Theft",
+          "source_url": "https://consumer.ftc.gov/articles/what-know-about-identity-theft",
+          "agency": "Federal Trade Commission (FTC)",
+          "jurisdiction": "US-Federal",
+          "topic": "scams",
+          "retrieval_mode": "automated",
+          "expect_text": "without your permission"
+        },
+        {
+          "filename": "ftc-credit-freezes-fraud-alerts.html",
+          "title": "FTC: Credit Freezes and Fraud Alerts",
+          "source_url": "https://consumer.ftc.gov/articles/credit-freezes-and-fraud-alerts",
+          "agency": "Federal Trade Commission (FTC)",
+          "jurisdiction": "US-Federal",
+          "topic": "scams",
+          "retrieval_mode": "automated",
+          "expect_text": "extended fraud alert"
+        },
+        {
+          "filename": "ftc-dispute-credit-report-errors.html",
+          "title": "FTC: Disputing Errors on Your Credit Reports",
+          "source_url": "https://consumer.ftc.gov/articles/disputing-errors-your-credit-reports",
+          "agency": "Federal Trade Commission (FTC)",
+          "jurisdiction": "US-Federal",
+          "topic": "scams",
+          "retrieval_mode": "automated",
+          "expect_text": "30 days to investigate"
+        },
+        {
+          "filename": "irs-identity-theft-victim-assistance.html",
+          "title": "IRS: How Identity Theft Victim Assistance Works",
+          "source_url": "https://www.irs.gov/individuals/how-irs-id-theft-victim-assistance-works",
+          "agency": "Internal Revenue Service (IRS)",
+          "jurisdiction": "US-Federal",
+          "topic": "scams",
+          "retrieval_mode": "automated",
+          "expect_text": "Form 14039"
         }
       ]
     },
@@ -1150,6 +1304,39 @@
           "retrieval_mode": "manual_local",
           "local_path": "data/raw/tax-ca/630d_SP.pdf",
           "language": "es"
+        },
+        {
+          "filename": "es-ftc-robo-identidad.html",
+          "title": "FTC: Lo que hay que saber sobre el robo de identidad",
+          "source_url": "https://consumidor.ftc.gov/articulos/lo-que-hay-que-saber-sobre-el-robo-de-identidad",
+          "agency": "Comisión Federal de Comercio (FTC)",
+          "jurisdiction": "US-Federal",
+          "topic": "scams",
+          "retrieval_mode": "automated",
+          "language": "es",
+          "expect_text": "sin su permiso"
+        },
+        {
+          "filename": "es-ftc-congelamiento-credito.html",
+          "title": "FTC: Congelamiento de crédito o alerta de fraude: ¿Qué es lo adecuado para su informe de crédito?",
+          "source_url": "https://consumidor.ftc.gov/articulos/congelamiento-de-credito-o-alerta-de-fraude-que-es-lo-adecuado-para-su-informe-de-credito",
+          "agency": "Comisión Federal de Comercio (FTC)",
+          "jurisdiction": "US-Federal",
+          "topic": "scams",
+          "retrieval_mode": "automated",
+          "language": "es",
+          "expect_text": "alerta de fraude prolongada"
+        },
+        {
+          "filename": "es-ftc-disputar-errores-credito.html",
+          "title": "FTC: Cómo disputar los errores de sus informes de crédito",
+          "source_url": "https://consumidor.ftc.gov/articulos/como-disputar-los-errores-de-sus-informes-de-credito",
+          "agency": "Comisión Federal de Comercio (FTC)",
+          "jurisdiction": "US-Federal",
+          "topic": "scams",
+          "retrieval_mode": "automated",
+          "language": "es",
+          "expect_text": "tiene 30 días para investigarla"
         }
       ]
     }

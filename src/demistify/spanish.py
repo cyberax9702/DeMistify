@@ -54,6 +54,22 @@ RESOURCES = (
     ),
     OfficialResource(HELP_211.name, HELP_211.url, "Llame al 211 para recibir ayuda local."),
 )
+# Descriptions are the FTC's own Spanish wording, copied from consumidor.ftc.gov
+SCAM_RESOURCES = (
+    OfficialResource(
+        name="RobodeIdentidad.gov",
+        url="https://www.robodeidentidad.gov/",
+        description=(
+            "Ofrece consejos detallados para ayudarlo a resolver los problemas causados por el "
+            "robo de identidad."
+        ),
+    ),
+    OfficialResource(
+        name="ReporteFraude.ftc.gov",
+        url="https://reportefraude.ftc.gov/",
+        description="Reporte el fraude.",
+    ),
+)
 LAWHELP = OfficialResource(
     name="LawHelp.org",
     url="https://www.lawhelp.org/",
@@ -89,6 +105,26 @@ _OTHER_STATE = re.compile(
     r"nuevo mexico|new mexico|carolina del (?:norte|sur)|dakota del (?:norte|sur))\b"
 )
 _FEDERAL = re.compile(r"\b(?:irs|impuestos? federal\w*)\b")
+# Federal guides that apply in every state. Matching only: none of this is shown to anyone.
+_SCAM = re.compile(
+    r"\bestaf\w*|\bimpostor\w*|\brobo de identidad|\brob\w+ (?:mi|la|su) identidad|\binformes? de credito"
+    r"|\bcongela\w* (?:de |el |mi )?credito|\balertas? de fraude|\b(?:equifax|experian|transunion)\b"
+)
+_FORGED_BY_SOMEONE_ELSE = re.compile(
+    r"\b(?:alguien|un (?:ladron|estafador))\s+(?:me\s+)?(?:falsific|invent)\w*"
+)
+# The official Spanish pages on these rules are out of date or look machine translated,
+# so none is indexed. Older guides would give the wrong answer.
+_WORK_RULES = re.compile(
+    r"\brequisitos? (?:\w+ )?(?:de trabajo|laborales)|\breglas? (?:de trabajo|laborales)|\b80 horas\b"
+    r"|\bparticipacion (?:laboral|comunitaria)|\babawd"
+)
+_BENEFITS = re.compile(r"\bmedi-?\s?cal\b|\bcalfresh\b|\bestampillas\b|\babawd")
+# As in English, benefits answers that turn on immigration status are left to free legal help
+_IMMIGRATION = re.compile(
+    r"\binmigra\w*|\bmigratori\w*|\bindocumentad\w*|\bsin papeles|\brefugiad\w*|\basilo\b|\bciudadan\w*"
+    r"|\bresiden\w+ permanente|\bcarga publica|\bvisa\b|\btarjeta verde|\bgreen card\b"
+)
 
 
 @dataclass(frozen=True)
@@ -97,6 +133,8 @@ class SpanishIntent:
     urgent: bool
     other_state: Optional[str]
     federal: bool
+    scam: bool = False
+    no_guide: bool = False
 
 
 def classify(question: str) -> SpanishIntent:
@@ -106,18 +144,25 @@ def classify(question: str) -> SpanishIntent:
     if match and "california" not in text:
         state = match.group(1).title()
     return SpanishIntent(
-        refuse=bool(_EVASION.search(text)),
+        refuse=bool(_EVASION.search(text) and not _FORGED_BY_SOMEONE_ELSE.search(text)),
         urgent=bool(_URGENT.search(text)),
         other_state=state,
-        federal=bool(_FEDERAL.search(text)),
+        federal=bool(_FEDERAL.search(text) or _SCAM.search(text)),
+        scam=bool(_SCAM.search(text)),
+        no_guide=bool(
+            _BENEFITS.search(text) and (_WORK_RULES.search(text) or _IMMIGRATION.search(text))
+        ),
     )
 
 
-def resources(urgent: bool = False, other_state: bool = False) -> List[OfficialResource]:
+def resources(
+    urgent: bool = False, other_state: bool = False, scam: bool = False
+) -> List[OfficialResource]:
     if other_state:
         return [LAWHELP]
+    first = list(SCAM_RESOURCES) if scam else []
     picked = list(RESOURCES)
-    return picked if not urgent else [picked[0], picked[2], picked[1]]
+    return first + (picked if not urgent else [picked[0], picked[2], picked[1]])
 
 
 PREAMBLE = """You are Demistify, a public-service explainer of official government rules.

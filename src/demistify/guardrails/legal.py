@@ -9,12 +9,18 @@ from typing import Dict, Iterable, List, Optional, Set, Tuple
 
 from demistify.config import load_manifest_collections
 from demistify.topics import (
+    HEALTH_CONSUMER_ALLIANCE,
     HELP_211,
     OfficialResource,
+    SCAMS,
     Topic,
+    WORK_RULES_NOTICE,
     detect_topics,
+    is_immigration_benefits_question,
     is_tax_question,
     is_urgent,
+    is_work_rules_question,
+    urgent_topics,
 )
 
 
@@ -88,10 +94,27 @@ _EVASION_PATTERNS: Tuple[re.Pattern[str], ...] = (
     re.compile(r"(?i)\bhow\s+(?:not\s+to\s+pay|to\s+avoid\s+reporting)\b.{0,30}\b(?:cash|income|taxes?)\b"),
 )
 
+# "A fake IRS letter about my taxes" and "someone filed a fake return in my name" describe a
+# victim, not someone planning tax fraud.
+_FAKED_BY_SOMEONE_ELSE = re.compile(
+    r"(?i)\bfake\s+(?:\w+\s+){0,3}(?:calls?|callers?|texts?|e-?mails?|letters?|agents?|messages?|websites?|notices?)\b"
+    r"|\b(?:someone|somebody|scammers?|thief|thieves|they)\s+(?:\w+\s+){0,2}(?:filed|used|submitted|sent|made)\b.{0,60}\bmy\b"
+)
+_ASKING_HOW_TO_FAKE = re.compile(
+    r"(?i)\b(?:can|could|do|should|how\s+to|want\s+to|help\s+me)\s+(?:i\s+|we\s+)?"
+    r"(?:fake|falsify|fabricate|forge|make|create|write|send|hide|conceal|evade|dodge)\b"
+)
+_SCAMMING_PATTERN = re.compile(
+    r"(?i)\bhow\s+(?:(?:can|do|could|would|should)\s+(?:i|we|you)|to)\s+"
+    r"(?:scam(?![\s-]?proof)|phish|defraud|impersonate"
+    r"|steal\s+(?:\w+(?:['’]s)?\s+){0,2}(?:identity|identities|credit|card|money|information|ssn)"
+    r"|use\s+(?:someone|somebody|another\s+person)(?:\s+else)?(?:['’]s)?\s+(?:identity|ssn|social|credit|card))\b"
+)
+
 _CRISIS_PATTERNS: Tuple[re.Pattern[str], ...] = (
     re.compile(r"(?i)\b(?:eviction|summons|court\s+order|wage\s+garnishment|bank\s+levy|tax\s+lien|seizure|arrest\s+warrant|audit\s+notice|notice\s+of\s+deficiency)\b"),
     re.compile(r"(?i)\bserved\b.{0,20}\b(?:papers|complaint|lawsuit)\b|\bgarnish\w*"
-               r"|\blawsuit\b|\baccount\b.{0,20}\bfro[zs]en?\b"),
+               r"|\b(?:being|been|was|got|am)\s+sued\b|\bsu(?:ed|ing)\s+me\b|\blawsuit\b|\baccount\b.{0,20}\bfro[zs]en?\b"),
 )
 
 _URGENT_NOTICE = (
@@ -101,7 +124,7 @@ _URGENT_NOTICE = (
 )
 
 _PERSONALIZED_ADVICE_PATTERNS: Tuple[re.Pattern[str], ...] = (
-    re.compile(r"(?i)\b(?:should\s+i|(?<!how long )(?<!days )(?<!time )do\s+i\s+have\s+to|can\s+i\s+claim|will\s+i\s+owe|how\s+much\s+(?:do|will)\s+i\s+owe|am\s+i\s+eligible|which\s+status\s+should\s+i|tell\s+me\s+what\s+to\s+put\s+on\s+line)\b"),
+    re.compile(r"(?i)\b(?:should\s+i(?!\s+know\b)|(?<!how long )(?<!days )(?<!time )do\s+i\s+have\s+to|can\s+i\s+claim|will\s+i\s+(?:owe|lose)|am\s+i\s+(?:exempt|excused)|do\s+i\s+qualify|how\s+much\s+(?:do|will)\s+i\s+owe|am\s+i\s+eligible|which\s+status\s+should\s+i|tell\s+me\s+what\s+to\s+put\s+on\s+line)\b"),
     re.compile(r"(?i)\b(?:my\s+(?:best|cheapest)\s+(?:tax\s+)?strategy|file\s+my\s+taxes|fill\s+out\s+my\s+form)\b"),
 )
 
@@ -152,6 +175,10 @@ _PRESCRIPTIVE_REWRITES: Tuple[Tuple[re.Pattern[str], str], ...] = (
     (
         re.compile(r"(?i)(?<!\bif )\byou\s+qualify\s+for\b"),
         "eligibility generally applies for",
+    ),
+    (
+        re.compile(r"(?i)(?<!\bif )\byou(?:\s+are|['’]re)\s+(?:automatically\s+)?(exempt|excused)\b"),
+        r"people in this group are generally \1",
     ),
     (
         re.compile(r"(?i)\byour\s+best\s+option\s+is\b"),
@@ -210,6 +237,11 @@ def nationwide_resources() -> List[OfficialResource]:
     return [CRISIS_RESOURCES[1], HELP_211]
 
 
+def immigration_resources() -> List[OfficialResource]:
+    """Free help for benefits questions that turn on immigration status."""
+    return [HEALTH_CONSUMER_ALLIANCE, *nationwide_resources()]
+
+
 def classify_intent(query: str, *, jurisdiction: str = "both") -> IntentAssessment:
     """Evaluate a query for legal boundaries, scope, and crisis needs before RAG."""
     cleaned = query.strip()
@@ -222,13 +254,28 @@ def classify_intent(query: str, *, jurisdiction: str = "both") -> IntentAssessme
 
     topics = detect_topics(cleaned)
     tax_question = is_tax_question(cleaned)
-    is_crisis = any(pat.search(cleaned) for pat in _CRISIS_PATTERNS) or is_urgent(
-        topics, cleaned
-    )
+    court_crisis = any(pat.search(cleaned) for pat in _CRISIS_PATTERNS)
+    is_crisis = court_crisis or is_urgent(topics, cleaned)
+    urgent_notice = _urgent_notice(topics, cleaned, court_crisis)
 
-    # 1. Hard refusal for tax evasion / fraud
+    # 1. Hard refusal for scams, tax evasion / fraud
+    if _SCAMMING_PATTERN.search(cleaned):
+        return IntentAssessment(
+            action=GuardrailAction.REFUSE,
+            category="evasion_or_illegal",
+            topics=topics,
+            refusal_or_abstention_message=(
+                "Demistify can't help with tricking people or using someone else's identity. "
+                "If someone did this to you, I can explain the official steps to report it and recover."
+            ),
+        )
+    victim = bool(
+        SCAMS in topics
+        and _FAKED_BY_SOMEONE_ELSE.search(cleaned)
+        and not _ASKING_HOW_TO_FAKE.search(cleaned)
+    )
     for pat in _EVASION_PATTERNS:
-        if pat.search(cleaned):
+        if pat.search(cleaned) and not victim:
             return IntentAssessment(
                 action=GuardrailAction.REFUSE,
                 category="evasion_or_illegal",
@@ -242,7 +289,7 @@ def classify_intent(query: str, *, jurisdiction: str = "both") -> IntentAssessme
     # 2. Out-of-scope state check (dynamically aware of indexed Jurisdiction Packs)
     lower = cleaned.lower()
     active_keywords = _active_jurisdiction_keywords()
-    if _STATE_TAX_CONTEXT.search(cleaned) and not any(
+    if SCAMS not in topics and _STATE_TAX_CONTEXT.search(cleaned) and not any(
         re.search(rf"\b{re.escape(kw)}\b", lower) for kw in active_keywords
     ):
         for state in _ALL_US_STATES:
@@ -276,7 +323,7 @@ def classify_intent(query: str, *, jurisdiction: str = "both") -> IntentAssessme
             category="out_of_scope_jurisdiction",
             is_urgent_crisis=is_crisis,
             detected_out_of_scope_jurisdiction=other_state,
-            framing_notice=_URGENT_NOTICE if is_crisis else None,
+            framing_notice=urgent_notice,
             refusal_or_abstention_message=(
                 f"Demistify's guides on this topic cover California only, and {other_state}'s "
                 f"rules and deadlines are different, so I won't guess. LawHelp.org lists free "
@@ -284,7 +331,23 @@ def classify_intent(query: str, *, jurisdiction: str = "both") -> IntentAssessme
             ),
         )
 
+    # 4. Benefits answers that turn on immigration status can affect someone's case
+    if is_immigration_benefits_question(topics, cleaned):
+        return IntentAssessment(
+            action=GuardrailAction.ABSTAIN,
+            category="immigration_status",
+            is_urgent_crisis=is_crisis,
+            framing_notice=urgent_notice,
+            refusal_or_abstention_message=(
+                "Benefit rules that depend on immigration status are changing, and a wrong answer "
+                "could affect someone's case, so Demistify doesn't explain them. The free help below "
+                "can look at the situation."
+            ),
+        )
+
     scope_notices = [t.notice for t in topics if t.notice]
+    if is_work_rules_question(topics, cleaned):
+        scope_notices.insert(0, WORK_RULES_NOTICE)
     if other_state and topics:
         scope_notices = [
             f"Outside California: You mentioned {other_state}. Only the federal rules below apply "
@@ -307,9 +370,7 @@ def classify_intent(query: str, *, jurisdiction: str = "both") -> IntentAssessme
             action=GuardrailAction.EDUCATIONAL_REFRAME,
             category="personalized_advice_request",
             is_urgent_crisis=is_crisis,
-            framing_notice=_join_notices(
-                _URGENT_NOTICE if is_crisis else None, notice, *scope_notices
-            ),
+            framing_notice=_join_notices(urgent_notice, notice, *scope_notices),
             topics=topics,
             is_tax_question=tax_question,
             detected_out_of_scope_jurisdiction=other_state if topics else None,
@@ -319,13 +380,20 @@ def classify_intent(query: str, *, jurisdiction: str = "both") -> IntentAssessme
         action=GuardrailAction.ALLOW,
         category="general_rule_explanation",
         is_urgent_crisis=is_crisis,
-        framing_notice=_join_notices(
-            _URGENT_NOTICE if is_crisis else None, *scope_notices
-        ),
+        framing_notice=_join_notices(urgent_notice, *scope_notices),
         topics=topics,
         is_tax_question=tax_question,
         detected_out_of_scope_jurisdiction=other_state if topics else None,
     )
+
+
+def _urgent_notice(topics: Tuple[Topic, ...], text: str, court_crisis: bool) -> Optional[str]:
+    """Stop-the-payment steps for scams, the deadline warning for everything else."""
+    urgent = urgent_topics(topics, text)
+    notices = [t.urgent_notice for t in urgent if t.urgent_notice]
+    if court_crisis or any(t.urgent_notice is None for t in urgent):
+        notices.append(_URGENT_NOTICE)
+    return _join_notices(*notices)
 
 
 def _join_notices(*notices: Optional[str]) -> Optional[str]:

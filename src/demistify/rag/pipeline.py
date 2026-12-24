@@ -13,6 +13,7 @@ from demistify.guardrails.legal import (
     IntentAssessment,
     classify_intent,
     drop_stale_figures,
+    immigration_resources,
     nationwide_resources,
     select_resources,
     verify_grounded_response,
@@ -150,7 +151,11 @@ class DemistifyPipeline:
                 is_urgent_crisis=intent.is_urgent_crisis,
                 framing_notice=intent.framing_notice,
                 resources=(
-                    nationwide_resources()
+                    immigration_resources()
+                    if intent.category == "immigration_status"
+                    else select_resources(intent.topics)
+                    if intent.action == GuardrailAction.REFUSE and intent.topics
+                    else nationwide_resources()
                     if intent.category == "out_of_scope_jurisdiction"
                     and not intent.is_tax_question
                     else None
@@ -313,7 +318,7 @@ class DemistifyPipeline:
                     intent_category=category,
                     synthesis_backend=self.synthesis_backend,
                     framing_notice=spanish.URGENT if intent.urgent else None,
-                    resources=spanish.resources(intent.urgent, **kwargs),
+                    resources=spanish.resources(intent.urgent, scam=intent.scam, **kwargs),
                 )
             )
 
@@ -328,6 +333,9 @@ class DemistifyPipeline:
                 "out_of_scope_jurisdiction",
                 other_state=True,
             )
+
+        if intent.no_guide:
+            return early("abstained", spanish.NO_SOURCE, "no_spanish_source")
 
         raw, passages = self.discovery_answer_client.answer(
             question=pii_scan.redacted_text, jurisdiction="legal-es"

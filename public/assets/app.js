@@ -18,7 +18,7 @@ const CLIENT_PII_RULES = [
     label: "labeled SSN/ITIN",
     placeholder: "[REDACTED_SSN]",
     highRisk: true,
-    pattern: /\b(?:ssn|social\s+security(?:\s+number)?|seguro\s+social|itin)\s*[:#-]?\s*\d{9}\b/gi,
+    pattern: /\b(?:ssn|social(?:\s+security)?(?:\s+number)?|seguro\s+social|itin)\s*(?:is|was|es|[:#-])?\s*\d{9}\b/gi,
   },
   {
     label: "EIN",
@@ -30,7 +30,8 @@ const CLIENT_PII_RULES = [
     label: "bank or card number",
     placeholder: "[REDACTED_ACCOUNT]",
     highRisk: true,
-    pattern: /\b(?:routing|account|acct|card|cuenta|tarjeta|ruta)\s*(?:number|num|no\.?|#)?\s*[:#-]?\s*\d[\d\s-]{6,18}\d\b|\b(?:\d{4}[-\s]?){3}\d{4}\b/gi,
+    // Also 15-digit cards and Medi-Cal card (BIC) numbers
+    pattern: /\b(?:routing|account|acct|card|cuenta|tarjeta|ruta)\s*(?:number|num|no\.?|#)?\s*(?:is|was|es|[:#-])?\s*\d[\d\s-]{6,18}\d\b|\b(?:\d{4}[-\s]?){3}\d{4}\b|\b3[47]\d{2}[-\s]?\d{6}[-\s]?\d{5}\b|\b9\d{7}[a-z](?:\d{5})?\b/gi,
   },
   {
     label: "email address",

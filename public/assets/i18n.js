@@ -31,6 +31,9 @@ const ES = {
   "What happens if a debt collector sues me?": "¿Qué pasa si un cobrador de deudas me demanda?",
   "Can a hospital lower a bill I can't afford?": "¿Puede un hospital reducir una cuenta que no puedo pagar?",
   "What are my rights if my CalFresh is denied or stopped?": "¿Qué derechos tengo si me niegan o me cortan CalFresh?",
+  // The next two are the FTC's own Spanish page titles, copied from consumidor.ftc.gov
+  "What should I know about identity theft?": "Lo que hay que saber sobre el robo de identidad",
+  "How do I dispute errors on my credit report?": "Cómo disputar los errores de sus informes de crédito",
   "What is the standard deduction and how does it work?": "¿Qué es la deducción estándar y cómo funciona?",
   "Who counts as a dependent on a federal tax return?": "¿Quién cuenta como dependiente en la declaración federal de impuestos?",
   "What is the difference between a Traditional IRA and a Roth IRA?": "¿Cuál es la diferencia entre una IRA tradicional y una Roth IRA?",
@@ -170,7 +173,8 @@ const ES = {
   "Vote down": "Votar en contra",
   "Tester": "Probador",
   "Housing & Renting": "Vivienda y alquiler",
-  "Debt & Medical Bills": "Deudas y cuentas médicas",
+  // Needs a person's Spanish that also names scams. Until then this shows the earlier label.
+  "Debt, Medical Bills & Scams": "Deudas y cuentas médicas",
   "Food, Health & Cash Benefits": "Beneficios de comida, salud y dinero",
   "Work & Job Loss": "Trabajo y desempleo",
   "Try each item, compare with what to check, then press Pass or Fail. It is passed after 3 testers pass it with no fails. Never enter your own personal details.": "Pruebe cada punto, compare con lo que debe revisar y presione Aprobado o Falló. Queda aprobado cuando 3 probadores lo aprueban y nadie lo marca como fallo. Nunca escriba sus datos personales.",
@@ -240,6 +244,10 @@ function t(text) {
   if (uiLanguage !== "es") return;
 
   document.documentElement.lang = "es";
+  // A starter question with no Spanish text yet stays off the Spanish page
+  for (const chip of document.querySelectorAll("#starter-questions .chip-btn")) {
+    chip.hidden = t(chip.textContent) === chip.textContent;
+  }
   const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
   for (let node = walker.nextNode(); node; node = walker.nextNode()) {
     const translated = t(node.nodeValue);

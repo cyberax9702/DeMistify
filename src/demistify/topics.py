@@ -32,6 +32,7 @@ class Topic:
     resources: Tuple[OfficialResource, ...]
     notice: Optional[str] = None
     california_only: bool = False
+    urgent_notice: Optional[str] = None  # Replaces the court-deadline warning
 
 
 def _rx(body: str) -> Pattern[str]:
@@ -43,6 +44,21 @@ HELP_211 = OfficialResource(
     name="211 (Free Local Help)",
     url="https://www.211.org/",
     description="Call 211 for local rent, food, utility, and shelter help.",
+)
+HEALTH_CONSUMER_ALLIANCE = OfficialResource(
+    name="Health Consumer Alliance (888-804-3536)",
+    url="https://healthconsumer.org/",
+    description="Free help for Californians with health coverage and medical bills.",
+)
+STATE_HEARINGS = OfficialResource(
+    name="California State Hearings (800-743-8525)",
+    url="https://www.cdss.ca.gov/inforesources/Civil-Rights/Your-Rights-Under-California-Welfare-Programs",
+    description="Your official rights if benefits are denied, cut, or stopped.",
+)
+CFPB_COMPLAINT = OfficialResource(
+    name="CFPB: Submit a Complaint",
+    url="https://www.consumerfinance.gov/complaint/",
+    description="Report a debt collector, lender, or credit bureau to the federal consumer agency.",
 )
 
 HOUSING = Topic(
@@ -108,11 +124,7 @@ DEBT = Topic(
             url="https://selfhelp.courts.ca.gov/resources-debt-lawsuits",
             description="Legal aid and self-help resources for people sued over a debt.",
         ),
-        OfficialResource(
-            name="CFPB: Submit a Complaint",
-            url="https://www.consumerfinance.gov/complaint/",
-            description="Report a debt collector or lender to the federal consumer agency.",
-        ),
+        CFPB_COMPLAINT,
     ),
     notice=(
         "Federal and California Rules: Debt-collector rules are federal, but the court steps "
@@ -133,11 +145,7 @@ MEDICAL = Topic(
             url="https://hcai.ca.gov/affordability/hospital-fair-billing-program/hospital-bill-complaint-program/",
             description="For patients wrongly denied help paying a California hospital bill.",
         ),
-        OfficialResource(
-            name="Health Consumer Alliance (888-804-3536)",
-            url="https://healthconsumer.org/",
-            description="Free help for Californians with health coverage and medical bills.",
-        ),
+        HEALTH_CONSUMER_ALLIANCE,
     ),
     notice=(
         "California Rules: Demistify's guides on lowering a hospital bill cover California "
@@ -151,7 +159,7 @@ BENEFITS = Topic(
     id="benefits",
     pattern=_rx(
         r"calfresh|food\s+stamps?|snap\s+benefits?|snap\b(?=.*\b(?:food|benefits?|eligib\w*))|ebt\b"
-        r"|calworks|medi-?cal\b(?!\s+(?:bill|debt))|general\s+assistance|state\s+hearing|fair\s+hearing"
+        r"|calworks|general\s+assistance|state\s+hearing|fair\s+hearing"
         r"|notice\s+of\s+action|public\s+benefits"
         r"|(?:my|our)\s+benefits\b|help\s+(?:buying|getting|paying\s+for)\s+(?:food|groceries)|(?:no|out\s+of)\s+food\b"
     ),
@@ -160,11 +168,7 @@ BENEFITS = Topic(
         r"|notice\s+of\s+action|no\s+food|out\s+of\s+food"
     ),
     resources=(
-        OfficialResource(
-            name="California State Hearings (800-743-8525)",
-            url="https://www.cdss.ca.gov/inforesources/Civil-Rights/Your-Rights-Under-California-Welfare-Programs",
-            description="Your official rights if benefits are denied, cut, or stopped.",
-        ),
+        STATE_HEARINGS,
         HELP_211,
     ),
     notice=(
@@ -172,6 +176,82 @@ BENEFITS = Topic(
         "Other states run these programs differently."
     ),
     california_only=True,
+)
+
+MEDI_CAL = Topic(
+    id="medi_cal",
+    pattern=_rx(
+        r"medi[-\s]cal\b|medicaid\b|denti-?cal\b"
+        # People also write "my medical ended", but "medical leave" and "medical bill" are not Medi-Cal
+        r"|(?:my|our|on|get|getting|keep|lose|losing|lost|renew|renewing)\s+medical\b"
+        r"(?=\s*(?:[?.!,]|$|(?:was|is|has|got|will|if|when|because|after|in|under|ended|stopped|benefits?"
+        r"|coverage|renewal|application|work\s+(?:rules?|requirements?))\b))"
+    ),
+    urgent=_rx(
+        r"(?:lost|ended|terminat\w+|stopp?ed|cut|cancel+ed|den(?:y|ied|ying)|discontinued|dropped"
+        r"|kicked\s+(?:me\s+)?off)\b|notice\s+of\s+action|miss(?:ed|ing)\b.{0,30}\b(?:renew\w*|deadline|packet)"
+    ),
+    resources=(
+        OfficialResource(
+            name="Find Your County Medi-Cal Office",
+            url="https://www.dhcs.ca.gov/medi-cal/contact/find-a-county-office/",
+            description="Your county decides Medi-Cal cases and can take renewals and proof.",
+        ),
+        HEALTH_CONSUMER_ALLIANCE,
+        STATE_HEARINGS,
+    ),
+    notice=(
+        "California Rules: Demistify's Medi-Cal guides cover California only. "
+        "Other states run Medicaid differently."
+    ),
+    california_only=True,
+)
+
+SCAMS = Topic(
+    id="scams",
+    pattern=_rx(
+        r"scam\w*|phish\w*|impost[eo]rs?\b|impersonat\w*|pretend\w*\s+to\s+be|robo-?calls?\b|data\s+breach\w*"
+        r"|defrauded|victim\s+of\s+(?:\w+\s+)?fraud|(?:card|bank|check|online|wire|phone)\s+fraud|fraud\s+alerts?|fraudulent\w*|unauthorized\s+(?:charge|payment|transfer|account)s?"
+        r"|(?:identity|id)\s+(?:theft|thief|thieves|stolen)|st(?:ole|olen|eal|ealing)\s+(?:(?:my|our|your|an)\s+)?identity"
+        r"|credit\s+(?:reports?|bureaus?|freezes?|scores?|file)\b|(?:un)?fr(?:eeze|oze|ozen|eezing)\s+(?:my|your)\s+credit"
+        r"|equifax|experian|transunion"
+        r"|fake\s+(?:\w+\s+){0,2}(?:calls?|callers?|texts?|e-?mails?|letters?|agents?|messages?|websites?|checks?|jobs?|invoices?)\b"
+        r"|(?:someone|somebody|they|he|she|thief)\s+(?:\w+\s+){0,2}(?:used|using|stole|has|got|opened)\s+(?:\w+\s+){0,4}"
+        r"(?:my\s+(?:ssn|social|identity|name|information|info|credit|debit|card)|in\s+my\s+name)\b"
+        r"|(?:accounts?|loans?|cards?|tax\s+returns?)\s+(?:(?:was|were|opened|filed|taken)\s+){0,2}(?:out\s+)?in\s+my\s+name"
+    ),
+    urgent=_rx(
+        r"(?:sent|paid|wired|transferred|gave|given|bought|shared|clicked)\b|scammed\b|defrauded"
+        r"|stole\w*|hacked|in\s+my\s+name|(?:used|using)\s+my\b|unauthorized|fraudulent\w*\s+(?:charge|account)"
+    ),
+    resources=(
+        OfficialResource(
+            name="IdentityTheft.gov (Free Recovery Plan)",
+            url="https://www.identitytheft.gov/",
+            description="Report identity theft to the FTC and get a step-by-step recovery plan.",
+        ),
+        OfficialResource(
+            name="ReportFraud.ftc.gov",
+            url="https://reportfraud.ftc.gov/",
+            description="Report a scam to the Federal Trade Commission.",
+        ),
+        OfficialResource(
+            name="AnnualCreditReport.com (Free Credit Reports)",
+            url="https://www.annualcreditreport.com/index.action",
+            description="The site the FTC sends people to for free reports from all three credit bureaus.",
+        ),
+        CFPB_COMPLAINT,
+    ),
+    notice=(
+        "Federal Rules: These scam, identity theft, and credit report guides come from federal "
+        "agencies and apply in every state. Your state may add protections."
+    ),
+    urgent_notice=(
+        "Act Quickly: If you sent money or shared account details, contact your bank, card company, "
+        "payment app, wire service, or gift card company right away. Tell them it was a scam and ask "
+        "them to reverse the payment. If someone used your identity, call the company where it "
+        "happened. Then report it using the links below."
+    ),
 )
 
 WORKPLACE = Topic(
@@ -226,7 +306,26 @@ JOB_LOSS = Topic(
     california_only=True,
 )
 
-TOPICS: Tuple[Topic, ...] = (HOUSING, DEBT, MEDICAL, BENEFITS, WORKPLACE, JOB_LOSS)
+TOPICS: Tuple[Topic, ...] = (
+    HOUSING, SCAMS, DEBT, MEDICAL, MEDI_CAL, BENEFITS, WORKPLACE, JOB_LOSS
+)
+
+_WORK_RULES = _rx(
+    r"(?:work|activity)\s+requirements?\b|community\s+engagement|abawds?\b|able-?\s?bodied\s+adults?"
+    r"|(?:80|eighty)[\s-]+hours?\s+(?:a|per|each|every)\s+month|(?:80|eighty)[\s-]+hour\s+(?:work\s+)?(?:rule|requirement)"
+)
+_WORK_RULES_IN_BENEFITS = _rx(r"work(?:ing)?\s+(?:rules?|hours?)\b|exempt\w*|excused\b|volunteer\w*")
+WORK_RULES_NOTICE = (
+    "Who Decides: Your county decides who must follow the benefit work rules and who is excused, "
+    "not Demistify. Some counties have temporary exceptions, and the dates can change, so check "
+    "with your county office."
+)
+
+_IMMIGRATION = _rx(
+    r"immigra\w*|undocumented|green\s+cards?\b|visas?\b(?!\s+(?:cards?|debit|credit))|asylum|asylees?\b"
+    r"|refugees?\b|parolees?\b|daca\b|public\s+charge|(?<!senior\s)(?:non-?)?citizen\w*|permanent\s+residen\w*"
+    r"|uscis\b|\bice\s+agents?\b|deport\w*"
+)
 
 _TAX_CONTEXT = re.compile(
     r"(?i)\b(?:tax\w*|irs|ftb|deductible|standard\s+deduction|1099\w*|w-?2s?|eitc|caleitc|schedule\s+[a-e]\b)"
@@ -235,7 +334,11 @@ _TAX_CONTEXT = re.compile(
 
 def detect_topics(text: str) -> Tuple[Topic, ...]:
     """Return every everyday-problem topic mentioned in the question."""
-    return tuple(t for t in TOPICS if t.pattern.search(text) or _implied(t, text))
+    found = tuple(t for t in TOPICS if t.pattern.search(text) or _implied(t, text))
+    if not found and _WORK_RULES.search(text):
+        # "the new 80 hours a month rule" names no program, and both programs have one
+        found = (MEDI_CAL, BENEFITS)
+    return found
 
 
 def _implied(topic: Topic, text: str) -> bool:
@@ -243,9 +346,25 @@ def _implied(topic: Topic, text: str) -> bool:
     return topic is HOUSING and bool(HOUSING.urgent and HOUSING.urgent.search(text))
 
 
+def is_work_rules_question(topics: Tuple[Topic, ...], text: str) -> bool:
+    """True for questions about working to keep Medi-Cal or CalFresh."""
+    return bool({MEDI_CAL, BENEFITS} & set(topics)) and bool(
+        _WORK_RULES.search(text) or _WORK_RULES_IN_BENEFITS.search(text)
+    )
+
+
+def is_immigration_benefits_question(topics: Tuple[Topic, ...], text: str) -> bool:
+    """True when a benefits answer would turn on someone's immigration status."""
+    return bool({MEDI_CAL, BENEFITS} & set(topics)) and bool(_IMMIGRATION.search(text))
+
+
 def is_tax_question(text: str) -> bool:
     return bool(_TAX_CONTEXT.search(text))
 
 
+def urgent_topics(topics: Tuple[Topic, ...], text: str) -> Tuple[Topic, ...]:
+    return tuple(t for t in topics if t.urgent is not None and t.urgent.search(text))
+
+
 def is_urgent(topics: Tuple[Topic, ...], text: str) -> bool:
-    return any(t.urgent is not None and t.urgent.search(text) for t in topics)
+    return bool(urgent_topics(topics, text))
