@@ -12,6 +12,6 @@ args.add_argument("name")
 args.add_argument("--spanish", action="store_true", help="fluent in Spanish")
 a = args.parse_args()
 load_dotenv_file()
-bucket = os.environ["FEEDBACK_BUCKET"]
+bucket = os.environ.get("FEEDBACK_BUCKET") or "gv-mutation-e6d172-demistify-feedback"
 tracker = ScenarioTracker(BucketBackend(bucket, "testers"), BucketBackend(bucket, "results"))
 print(f"{a.name}: {tracker.invite(a.name, ['en', 'es'] if a.spanish else ['en'])}")
