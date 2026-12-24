@@ -37,3 +37,6 @@ Thumbs.db
 *.bak
 *.tmp
 *~
+
+# Local pointer to the private architecture document
+docs/ARCHITECTURE_LINK.md
