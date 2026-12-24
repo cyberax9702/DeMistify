@@ -1,0 +1,27 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Demistify document record (draft): one record per published file",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "doc_id", "jurisdiction", "domain", "doc_type", "language", "edition", "status", "agency", "title", "official_url", "storage_path"],
+  "properties": {
+    "id": {"type": "string", "pattern": "^[a-z0-9-]+--[a-z0-9-]+--[a-z]{2}$", "description": "doc_id--edition--language"},
+    "doc_id": {"type": "string", "pattern": "^[a-z0-9-]+$", "description": "Stable across years and languages"},
+    "jurisdiction": {"type": "string", "pattern": "^us(-[a-z]{2})?$"},
+    "domain": {"enum": ["tax", "legal"]},
+    "topic": {"type": ["string", "null"]},
+    "doc_type": {"enum": ["form", "instructions", "publication", "guide"]},
+    "language": {"enum": ["en", "es", "tl"]},
+    "edition": {"type": "string", "description": "Tax or revision year; 'current' for undated web pages"},
+    "tax_year": {"type": ["integer", "null"]},
+    "effective_from": {"type": ["string", "null"], "format": "date"},
+    "effective_to": {"type": ["string", "null"], "format": "date"},
+    "status": {"enum": ["current", "superseded", "draft"]},
+    "agency": {"type": "string"},
+    "title": {"type": "string"},
+    "official_url": {"type": "string", "pattern": "^https://[^/]+\\.gov/"},
+    "retrieved_at": {"type": ["string", "null"], "format": "date"},
+    "sha256": {"type": ["string", "null"], "pattern": "^[0-9a-f]{64}$"},
+    "storage_path": {"type": "string", "pattern": "^gov/"}
+  }
+}

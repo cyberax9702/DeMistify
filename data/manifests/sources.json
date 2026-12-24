@@ -132,101 +132,121 @@
       "documents": [
         {
           "filename": "2025-3514-booklet.html",
+          "source_url": "https://www.ftb.ca.gov/forms/2025/2025-3514-booklet.html",
           "title": "2025 FTB 3514 Booklet: California Earned Income Tax Credit (CalEITC)",
           "retrieval_mode": "manual_local_upload"
         },
         {
           "filename": "2025-3514.pdf",
+          "source_url": "https://www.ftb.ca.gov/forms/2025/2025-3514.pdf",
           "title": "2025 Form FTB 3514: California Earned Income Tax Credit",
           "retrieval_mode": "manual_local_upload"
         },
         {
           "filename": "2025-540-2ez-taxtable-household.pdf",
+          "source_url": "https://www.ftb.ca.gov/forms/2025/2025-540-2ez-taxtable-household.pdf",
           "title": "2025 Form 540 2EZ Tax Table (Head of Household)",
           "retrieval_mode": "manual_local_upload"
         },
         {
           "filename": "2025-540-2ez-taxtable-married.pdf",
+          "source_url": "https://www.ftb.ca.gov/forms/2025/2025-540-2ez-taxtable-married.pdf",
           "title": "2025 Form 540 2EZ Tax Table (Married/RDP Filing Jointly)",
           "retrieval_mode": "manual_local_upload"
         },
         {
           "filename": "2025-540-2ez-taxtable-single.pdf",
+          "source_url": "https://www.ftb.ca.gov/forms/2025/2025-540-2ez-taxtable-single.pdf",
           "title": "2025 Form 540 2EZ Tax Table (Single)",
           "retrieval_mode": "manual_local_upload"
         },
         {
           "filename": "2025-540-2ez.pdf",
+          "source_url": "https://www.ftb.ca.gov/forms/2025/2025-540-2ez.pdf",
           "title": "2025 Form 540 2EZ: California Resident Income Tax Return",
           "retrieval_mode": "manual_local_upload"
         },
         {
           "filename": "2025-540-booklet.html",
+          "source_url": "https://www.ftb.ca.gov/forms/2025/2025-540-booklet.html",
           "title": "2025 Form 540 Personal Income Tax Booklet",
           "retrieval_mode": "manual_local_upload"
         },
         {
           "filename": "2025-540-ca-instructions.html",
+          "source_url": "https://www.ftb.ca.gov/forms/2025/2025-540-ca-instructions.html",
           "title": "2025 Schedule CA (540) Instructions: California Adjustments",
           "retrieval_mode": "manual_local_upload"
         },
         {
           "filename": "2025-540-ca.pdf",
+          "source_url": "https://www.ftb.ca.gov/forms/2025/2025-540-ca.pdf",
           "title": "2025 Schedule CA (540): California Adjustments - Residents",
           "retrieval_mode": "manual_local_upload"
         },
         {
           "filename": "2025-540-taxtable.pdf",
+          "source_url": "https://www.ftb.ca.gov/forms/2025/2025-540-taxtable.pdf",
           "title": "2025 California Tax Table (Form 540)",
           "retrieval_mode": "manual_local_upload"
         },
         {
           "filename": "2025-540.pdf",
+          "source_url": "https://www.ftb.ca.gov/forms/2025/2025-540.pdf",
           "title": "2025 Form 540: California Resident Income Tax Return",
           "retrieval_mode": "manual_local_upload"
         },
         {
           "filename": "2025-540nr-booklet.html",
+          "source_url": "https://www.ftb.ca.gov/forms/2025/2025-540nr-booklet.html",
           "title": "2025 Form 540NR Nonresident or Part-Year Resident Booklet",
           "retrieval_mode": "manual_local_upload"
         },
         {
           "filename": "2025-540nr.pdf",
+          "source_url": "https://www.ftb.ca.gov/forms/2025/2025-540nr.pdf",
           "title": "2025 Form 540NR: California Nonresident or Part-Year Resident Income Tax Return",
           "retrieval_mode": "manual_local_upload"
         },
         {
           "filename": "2025-568-booklet.html",
+          "source_url": "https://www.ftb.ca.gov/forms/2025/2025-568-booklet.html",
           "title": "2025 Form 568 Limited Liability Company Tax Booklet",
           "retrieval_mode": "manual_local_upload"
         },
         {
           "filename": "2025-568.pdf",
+          "source_url": "https://www.ftb.ca.gov/forms/2025/2025-568.pdf",
           "title": "2025 Form 568: Limited Liability Company Return of Income",
           "retrieval_mode": "manual_local_upload"
         },
         {
           "filename": "2026-3522.pdf",
+          "source_url": "https://www.ftb.ca.gov/forms/2026/2026-3522.pdf",
           "title": "2026 Form FTB 3522: LLC Tax Voucher",
           "retrieval_mode": "manual_local_upload"
         },
         {
           "filename": "2026-540-es-instructions.html",
+          "source_url": "https://www.ftb.ca.gov/forms/2026/2026-540-es-instructions.html",
           "title": "2026 Form 540-ES Instructions: Estimated Tax for Individuals",
           "retrieval_mode": "manual_local_upload"
         },
         {
           "filename": "2026-540-es.pdf",
+          "source_url": "https://www.ftb.ca.gov/forms/2026/2026-540-es.pdf",
           "title": "2026 Form 540-ES: Estimated Tax for Individuals",
           "retrieval_mode": "manual_local_upload"
         },
         {
           "filename": "2026-593-instructions.html",
+          "source_url": "https://www.ftb.ca.gov/forms/2026/2026-593-instructions.html",
           "title": "2026 Form 593 Instructions: Real Estate Withholding Statement",
           "retrieval_mode": "manual_local_upload"
         },
         {
           "filename": "2026-593.pdf",
+          "source_url": "https://www.ftb.ca.gov/forms/2026/2026-593.pdf",
           "title": "2026 Form 593: Real Estate Withholding Statement",
           "retrieval_mode": "manual_local_upload"
         }
