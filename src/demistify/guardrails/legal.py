@@ -46,8 +46,8 @@ FREE_NOTICE = "Demistify is free. No one should charge you to use it. If anyone 
 EDUCATIONAL_DISCLAIMER = (
     f"{FREE_NOTICE} "
     "Demistify explains published government rules in plain English for educational "
-    "purposes only. It is not a lawyer, CPA, enrolled agent, or government agency, "
-    "and does not provide legal or tax advice. Always verify against the official "
+    "purposes only. Demistify.app is a product of Gilded Ventures LLC, which is not a "
+    "law firm, CPA, enrolled agent, or government agency, and does not provide legal or tax advice. Always verify against the official "
     "linked government publication before taking action."
 )
 

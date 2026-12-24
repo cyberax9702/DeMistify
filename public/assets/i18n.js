@@ -60,7 +60,7 @@ const ES = {
   "Saved on This Device": "Guardado en este dispositivo",
   "Saved plain-English explanations appear here so you can revisit them offline anytime.": "Las explicaciones que guarde aparecerán aquí para verlas cuando quiera.",
   "Educational Public Service Only:": "Solo un servicio público educativo:",
-  "Demistify translates official government documents into plain English. It is not a law firm, CPA, or government agency, and does not provide legal or tax advice.": "Demistify explica documentos oficiales del gobierno. No es un despacho de abogados, contador ni agencia del gobierno, y no da asesoría legal ni de impuestos.",
+  "Demistify translates official government documents into plain English. Demistify.app is a product of Gilded Ventures LLC, which is not a law firm, CPA, or government agency, and does not provide legal or tax advice.": "Demistify traduce documentos oficiales del gobierno a un lenguaje sencillo. Demistify.app es un producto de Gilded Ventures LLC, que no es un bufete de abogados, contador ni agencia del gobierno, y no da asesoría legal ni de impuestos.",
   "Zero-tracking architecture · Grounded in official federal & California publications.": "Sin rastreo · Basado en publicaciones oficiales federales y de California.",
   "Official Government Documents Indexed": "Documentos oficiales incluidos",
   "Demistify only answers from these primary government publications — never from unverified blogs.": "Demistify solo responde con estas publicaciones del gobierno, nunca con blogs sin verificar.",
