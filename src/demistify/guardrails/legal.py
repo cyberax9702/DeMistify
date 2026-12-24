@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import re
-from datetime import date
 from dataclasses import dataclass, field
 from enum import Enum
 from typing import Dict, Iterable, List, Optional, Set, Tuple
@@ -341,14 +340,17 @@ def soften_prescriptive_language(text: str) -> Tuple[str, List[str]]:
     return updated, rewrites
 
 
+# Newest tax year whose forms are indexed. Follows publications, not the calendar:
+# raise it when the next year's forms are added.
+LATEST_TAX_YEAR = 2025
+
 _DATED_FIGURE = re.compile(r"\s*\b(?:In|En) (20\d\d), [^.]*\$[^.]*\.")
 
 
-def drop_stale_figures(text: str, *, year: Optional[int] = None) -> str:
-    """Remove "In 2022, this was $X" sentences that are more than a year old."""
-    current = year or date.today().year
+def drop_stale_figures(text: str, *, oldest: int = LATEST_TAX_YEAR) -> str:
+    """Remove "In 2022, this was $X" sentences older than the newest published tax year."""
     return _DATED_FIGURE.sub(
-        lambda m: "" if int(m.group(1)) < current - 1 else m.group(0), text
+        lambda m: "" if int(m.group(1)) < oldest else m.group(0), text
     ).strip()
 
 

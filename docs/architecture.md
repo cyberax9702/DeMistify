@@ -80,10 +80,13 @@ erDiagram
     string topic
     string doc_type
     string agency
+    string program "health, benefits"
+    string legal_citation "legal"
   }
   EDITION {
     string edition
-    int tax_year
+    int tax_year "tax"
+    int plan_year "health, benefits"
     date effective_from
     date effective_to
     string status

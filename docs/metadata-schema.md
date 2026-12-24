@@ -15,7 +15,24 @@ Folders keep files tidy. Search filters come from the metadata, not the path.
 2. When a new edition arrives, the old record becomes `superseded` and gets `effective_to`.
 3. `doc_id` is the same across years and languages.
 4. Spanish and English are separate records, filtered by `language`. No translation.
-5. Every record needs an official `.gov` address.
+5. Every record needs an official government address (`.gov` in the US).
+
+## Shared core and subject fields
+
+Every record has the same core: id, jurisdiction, domain, topic, doc_type, language, dates, status and source.
+Each subject adds only what it needs, so a new subject needs no new layout.
+
+| Subject | Extra fields | What makes a version old | Example path |
+|---|---|---|---|
+| Tax | `tax_year` | a new tax year | `gov/us-ca/tax/ftb-540/2025/en.pdf` |
+| Legal | `legal_citation` | law amended (`effective_from`, `effective_to`) | `gov/us-ca/legal/security-deposits/current/es.html` |
+| Health and benefits | `program`, `plan_year` | a new plan year or rule change | `gov/us/health/medicare-and-you/2027/en.pdf` |
+| City rules | none | ordinance amended | `gov/us-ca-san-francisco/legal/rent-ordinance/current/en.html` |
+| Another country | none | as above | `gov/in/tax/{doc_id}/{edition}/en.pdf` |
+
+The four-year window applies to tax. Legal documents stay searchable while in force.
+A question searches its own jurisdiction and every level above it (city, state, country).
+Health means government program and coverage rules, not medical advice.
 
 ## Default search filter
 

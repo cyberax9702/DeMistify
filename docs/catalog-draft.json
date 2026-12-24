@@ -16,6 +16,9 @@
   "title": "IRS Publication 17: Your Federal Income Tax",
   "official_url": "https://www.irs.gov/pub/irs-pdf/p17.pdf",
   "retrieved_at": null,
+  "plan_year": null,
+  "program": null,
+  "legal_citation": null,
   "sha256": null,
   "storage_path": "gov/us/tax/irs-pub-17-your-federal-income-tax/current/en.pdf",
   "_old": "tax-fed/irs-pub-17-your-federal-income-tax.pdf"
@@ -37,6 +40,9 @@
   "title": "IRS Publication 501: Dependents, Standard Deduction, and Filing Information",
   "official_url": "https://www.irs.gov/pub/irs-pdf/p501.pdf",
   "retrieved_at": null,
+  "plan_year": null,
+  "program": null,
+  "legal_citation": null,
   "sha256": null,
   "storage_path": "gov/us/tax/irs-pub-501-dependents-standard-deduction/current/en.pdf",
   "_old": "tax-fed/irs-pub-501-dependents-standard-deduction.pdf"
@@ -58,6 +64,9 @@
   "title": "IRS Publication 525: Taxable and Nontaxable Income",
   "official_url": "https://www.irs.gov/pub/irs-pdf/p525.pdf",
   "retrieved_at": null,
+  "plan_year": null,
+  "program": null,
+  "legal_citation": null,
   "sha256": null,
   "storage_path": "gov/us/tax/irs-pub-525-taxable-and-nontaxable-income/current/en.pdf",
   "_old": "tax-fed/irs-pub-525-taxable-and-nontaxable-income.pdf"
@@ -79,6 +88,9 @@
   "title": "IRS Publication 550: Investment Income and Expenses",
   "official_url": "https://www.irs.gov/pub/irs-pdf/p550.pdf",
   "retrieved_at": null,
+  "plan_year": null,
+  "program": null,
+  "legal_citation": null,
   "sha256": null,
   "storage_path": "gov/us/tax/irs-pub-550-investment-income-and-expenses/current/en.pdf",
   "_old": "tax-fed/irs-pub-550-investment-income-and-expenses.pdf"
@@ -100,6 +112,9 @@
   "title": "IRS Publication 590-A: Contributions to Individual Retirement Arrangements (IRAs)",
   "official_url": "https://www.irs.gov/pub/irs-pdf/p590a.pdf",
   "retrieved_at": null,
+  "plan_year": null,
+  "program": null,
+  "legal_citation": null,
   "sha256": null,
   "storage_path": "gov/us/tax/irs-pub-590a-contributions-to-iras/current/en.pdf",
   "_old": "tax-fed/irs-pub-590a-contributions-to-iras.pdf"
@@ -121,6 +136,9 @@
   "title": "IRS Publication 590-B: Distributions from Individual Retirement Arrangements (IRAs)",
   "official_url": "https://www.irs.gov/pub/irs-pdf/p590b.pdf",
   "retrieved_at": null,
+  "plan_year": null,
+  "program": null,
+  "legal_citation": null,
   "sha256": null,
   "storage_path": "gov/us/tax/irs-pub-590b-distributions-from-iras/current/en.pdf",
   "_old": "tax-fed/irs-pub-590b-distributions-from-iras.pdf"
@@ -142,6 +160,9 @@
   "title": "IRS Revenue Procedure 2025-32: Tax Year 2026 Inflation Adjustments (Standard Deduction, Brackets, EITC)",
   "official_url": "https://www.irs.gov/pub/irs-drop/rp-25-32.pdf",
   "retrieved_at": null,
+  "plan_year": null,
+  "program": null,
+  "legal_citation": null,
   "sha256": null,
   "storage_path": "gov/us/tax/irs-rev-proc-2025-32-tax-year-2026-inflation-adjustments/current/en.pdf",
   "_old": "tax-fed/irs-rev-proc-2025-32-tax-year-2026-inflation-adjustments.pdf"
@@ -163,6 +184,9 @@
   "title": "IRS Notice 2025-67: Tax Year 2026 Retirement Plan & IRA Contribution Limits",
   "official_url": "https://www.irs.gov/pub/irs-drop/n-25-67.pdf",
   "retrieved_at": null,
+  "plan_year": null,
+  "program": null,
+  "legal_citation": null,
   "sha256": null,
   "storage_path": "gov/us/tax/irs-notice-2025-67-tax-year-2026-retirement-and-ira-limits/current/en.pdf",
   "_old": "tax-fed/irs-notice-2025-67-tax-year-2026-retirement-and-ira-limits.pdf"
@@ -184,6 +208,9 @@
   "title": "IRS Form 1040-ES (2026): Estimated Tax for Individuals & 2026 Rate Schedules",
   "official_url": "https://www.irs.gov/pub/irs-pdf/f1040es.pdf",
   "retrieved_at": null,
+  "plan_year": null,
+  "program": null,
+  "legal_citation": null,
   "sha256": null,
   "storage_path": "gov/us/tax/irs-2026-form-1040-es-estimated-tax-and-rate-schedules/current/en.pdf",
   "_old": "tax-fed/irs-2026-form-1040-es-estimated-tax-and-rate-schedules.pdf"
@@ -205,6 +232,9 @@
   "title": "IRS Publication 15-T (2026): Federal Income Tax Withholding Methods",
   "official_url": "https://www.irs.gov/pub/irs-pdf/p15t.pdf",
   "retrieved_at": null,
+  "plan_year": null,
+  "program": null,
+  "legal_citation": null,
   "sha256": null,
   "storage_path": "gov/us/tax/irs-2026-pub-15t-federal-income-tax-withholding-methods/current/en.pdf",
   "_old": "tax-fed/irs-2026-pub-15t-federal-income-tax-withholding-methods.pdf"
@@ -226,6 +256,9 @@
   "title": "IRS Publication 1: Your Rights as a Taxpayer",
   "official_url": "https://www.irs.gov/pub/irs-pdf/p1.pdf",
   "retrieved_at": null,
+  "plan_year": null,
+  "program": null,
+  "legal_citation": null,
   "sha256": null,
   "storage_path": "gov/us/tax/irs-pub-1-your-rights-as-a-taxpayer/current/en.pdf",
   "_old": "tax-fed/irs-pub-1-your-rights-as-a-taxpayer.pdf"
@@ -247,6 +280,9 @@
   "title": "IRS Publication 594: The IRS Collection Process",
   "official_url": "https://www.irs.gov/pub/irs-pdf/p594.pdf",
   "retrieved_at": null,
+  "plan_year": null,
+  "program": null,
+  "legal_citation": null,
   "sha256": null,
   "storage_path": "gov/us/tax/irs-pub-594-collection-process/current/en.pdf",
   "_old": "tax-fed/irs-pub-594-collection-process.pdf"
@@ -268,6 +304,9 @@
   "title": "IRS Publication 596: Earned Income Credit (EIC)",
   "official_url": "https://www.irs.gov/pub/irs-pdf/p596.pdf",
   "retrieved_at": null,
+  "plan_year": null,
+  "program": null,
+  "legal_citation": null,
   "sha256": null,
   "storage_path": "gov/us/tax/irs-pub-596-earned-income-credit/current/en.pdf",
   "_old": "tax-fed/irs-pub-596-earned-income-credit.pdf"
@@ -289,6 +328,9 @@
   "title": "2025 FTB 3514 Booklet: California Earned Income Tax Credit (CalEITC)",
   "official_url": "https://www.ftb.ca.gov/forms/2025/2025-3514-booklet.html",
   "retrieved_at": null,
+  "plan_year": null,
+  "program": null,
+  "legal_citation": null,
   "sha256": "109d805086395d427e92f19fdcda8b5671a7457b620e0b3b14087bb834f02342",
   "storage_path": "gov/us-ca/tax/ftb-3514-booklet/2025/en.html",
   "_old": "tax-ca/2025-3514-booklet.html"
@@ -310,6 +352,9 @@
   "title": "2025 Form FTB 3514: California Earned Income Tax Credit",
   "official_url": "https://www.ftb.ca.gov/forms/2025/2025-3514.pdf",
   "retrieved_at": null,
+  "plan_year": null,
+  "program": null,
+  "legal_citation": null,
   "sha256": "6aebc0e26320bd3cf06b601b6437a29f63237b14ac86ab1b1406bf292e0e37a4",
   "storage_path": "gov/us-ca/tax/ftb-3514/2025/en.pdf",
   "_old": "tax-ca/2025-3514.pdf"
@@ -331,6 +376,9 @@
   "title": "2025 Form 540 2EZ Tax Table (Head of Household)",
   "official_url": "https://www.ftb.ca.gov/forms/2025/2025-540-2ez-taxtable-household.pdf",
   "retrieved_at": null,
+  "plan_year": null,
+  "program": null,
+  "legal_citation": null,
   "sha256": "ee8c612dce7839cb7d64291d83b3ea094e772385adc597aeab3160d05761f91a",
   "storage_path": "gov/us-ca/tax/ftb-540-2ez-taxtable-household/2025/en.pdf",
   "_old": "tax-ca/2025-540-2ez-taxtable-household.pdf"
@@ -352,6 +400,9 @@
   "title": "2025 Form 540 2EZ Tax Table (Married/RDP Filing Jointly)",
   "official_url": "https://www.ftb.ca.gov/forms/2025/2025-540-2ez-taxtable-married.pdf",
   "retrieved_at": null,
+  "plan_year": null,
+  "program": null,
+  "legal_citation": null,
   "sha256": "c70487ca260314bbc4f7efc9f1785555df62c9e6aaff23e68b93dae910ca24cf",
   "storage_path": "gov/us-ca/tax/ftb-540-2ez-taxtable-married/2025/en.pdf",
   "_old": "tax-ca/2025-540-2ez-taxtable-married.pdf"
@@ -373,6 +424,9 @@
   "title": "2025 Form 540 2EZ Tax Table (Single)",
   "official_url": "https://www.ftb.ca.gov/forms/2025/2025-540-2ez-taxtable-single.pdf",
   "retrieved_at": null,
+  "plan_year": null,
+  "program": null,
+  "legal_citation": null,
   "sha256": "67026a3be623c0d7b1bfdaaf62b9630bfc8975b24a8a331495fd99bc08c24a67",
   "storage_path": "gov/us-ca/tax/ftb-540-2ez-taxtable-single/2025/en.pdf",
   "_old": "tax-ca/2025-540-2ez-taxtable-single.pdf"
@@ -394,6 +448,9 @@
   "title": "2025 Form 540 2EZ: California Resident Income Tax Return",
   "official_url": "https://www.ftb.ca.gov/forms/2025/2025-540-2ez.pdf",
   "retrieved_at": null,
+  "plan_year": null,
+  "program": null,
+  "legal_citation": null,
   "sha256": "cad903397f178d02758473f19842cd8063ba13f1b2f098612f34d2b0a4240aed",
   "storage_path": "gov/us-ca/tax/ftb-540-2ez/2025/en.pdf",
   "_old": "tax-ca/2025-540-2ez.pdf"
@@ -415,6 +472,9 @@
   "title": "2025 Form 540 Personal Income Tax Booklet",
   "official_url": "https://www.ftb.ca.gov/forms/2025/2025-540-booklet.html",
   "retrieved_at": null,
+  "plan_year": null,
+  "program": null,
+  "legal_citation": null,
   "sha256": "d4a25659819327aa0bd9c2927385c9f1ff386344f8f7ef3142ddd1b2cdb68436",
   "storage_path": "gov/us-ca/tax/ftb-540-booklet/2025/en.html",
   "_old": "tax-ca/2025-540-booklet.html"
@@ -436,6 +496,9 @@
   "title": "2025 Schedule CA (540) Instructions: California Adjustments",
   "official_url": "https://www.ftb.ca.gov/forms/2025/2025-540-ca-instructions.html",
   "retrieved_at": null,
+  "plan_year": null,
+  "program": null,
+  "legal_citation": null,
   "sha256": "ee6fb5d84b9034cd20dc2e1ffba8682173b6ed55b81d646126012faa592a1bce",
   "storage_path": "gov/us-ca/tax/ftb-540-ca-instructions/2025/en.html",
   "_old": "tax-ca/2025-540-ca-instructions.html"
@@ -457,6 +520,9 @@
   "title": "2025 Schedule CA (540): California Adjustments - Residents",
   "official_url": "https://www.ftb.ca.gov/forms/2025/2025-540-ca.pdf",
   "retrieved_at": null,
+  "plan_year": null,
+  "program": null,
+  "legal_citation": null,
   "sha256": "0927485bff61e49f21623c2df4f1e92b3b4d20ed52377814684f9bf814980660",
   "storage_path": "gov/us-ca/tax/ftb-540-ca/2025/en.pdf",
   "_old": "tax-ca/2025-540-ca.pdf"
@@ -478,6 +544,9 @@
   "title": "2025 California Tax Table (Form 540)",
   "official_url": "https://www.ftb.ca.gov/forms/2025/2025-540-taxtable.pdf",
   "retrieved_at": null,
+  "plan_year": null,
+  "program": null,
+  "legal_citation": null,
   "sha256": "0414ffb02dbcd209966f5fe9bbdfeffd55816cc8d86a08501fd9ef7d79e7087d",
   "storage_path": "gov/us-ca/tax/ftb-540-taxtable/2025/en.pdf",
   "_old": "tax-ca/2025-540-taxtable.pdf"
@@ -499,6 +568,9 @@
   "title": "2025 Form 540: California Resident Income Tax Return",
   "official_url": "https://www.ftb.ca.gov/forms/2025/2025-540.pdf",
   "retrieved_at": null,
+  "plan_year": null,
+  "program": null,
+  "legal_citation": null,
   "sha256": "3be81dcc5d2be3d303596f6fa528e8fdb7cda6644afac6ccf869fc5ebeb7bf1c",
   "storage_path": "gov/us-ca/tax/ftb-540/2025/en.pdf",
   "_old": "tax-ca/2025-540.pdf"
@@ -520,6 +592,9 @@
   "title": "2025 Form 540NR Nonresident or Part-Year Resident Booklet",
   "official_url": "https://www.ftb.ca.gov/forms/2025/2025-540nr-booklet.html",
   "retrieved_at": null,
+  "plan_year": null,
+  "program": null,
+  "legal_citation": null,
   "sha256": "690bb8f9fe4872a1a154bcbc79bb587aebffe79edde17ae301c7fbe8516bd485",
   "storage_path": "gov/us-ca/tax/ftb-540nr-booklet/2025/en.html",
   "_old": "tax-ca/2025-540nr-booklet.html"
@@ -541,6 +616,9 @@
   "title": "2025 Form 540NR: California Nonresident or Part-Year Resident Income Tax Return",
   "official_url": "https://www.ftb.ca.gov/forms/2025/2025-540nr.pdf",
   "retrieved_at": null,
+  "plan_year": null,
+  "program": null,
+  "legal_citation": null,
   "sha256": "00c5c7491e5a1dec521e8ae70b29b47558f1a81325674956319b468631c93c0b",
   "storage_path": "gov/us-ca/tax/ftb-540nr/2025/en.pdf",
   "_old": "tax-ca/2025-540nr.pdf"
@@ -562,6 +640,9 @@
   "title": "2025 Form 568 Limited Liability Company Tax Booklet",
   "official_url": "https://www.ftb.ca.gov/forms/2025/2025-568-booklet.html",
   "retrieved_at": null,
+  "plan_year": null,
+  "program": null,
+  "legal_citation": null,
   "sha256": "eefa42bd17d4c429060ec5be22611d63df42e5e1457c5e6f21db30b2a0557472",
   "storage_path": "gov/us-ca/tax/ftb-568-booklet/2025/en.html",
   "_old": "tax-ca/2025-568-booklet.html"
@@ -583,6 +664,9 @@
   "title": "2025 Form 568: Limited Liability Company Return of Income",
   "official_url": "https://www.ftb.ca.gov/forms/2025/2025-568.pdf",
   "retrieved_at": null,
+  "plan_year": null,
+  "program": null,
+  "legal_citation": null,
   "sha256": "9e4451f6b68f8b50ab2db82e701be68d54dc38803bae1e10d6ae2cc3981ed4c3",
   "storage_path": "gov/us-ca/tax/ftb-568/2025/en.pdf",
   "_old": "tax-ca/2025-568.pdf"
@@ -604,6 +688,9 @@
   "title": "2026 Form FTB 3522: LLC Tax Voucher",
   "official_url": "https://www.ftb.ca.gov/forms/2026/2026-3522.pdf",
   "retrieved_at": null,
+  "plan_year": null,
+  "program": null,
+  "legal_citation": null,
   "sha256": "7095b46590008be15a505565f785d46ec11d3cb17fff609714169342c0cba8b8",
   "storage_path": "gov/us-ca/tax/ftb-3522/2026/en.pdf",
   "_old": "tax-ca/2026-3522.pdf"
@@ -625,6 +712,9 @@
   "title": "2026 Form 540-ES Instructions: Estimated Tax for Individuals",
   "official_url": "https://www.ftb.ca.gov/forms/2026/2026-540-es-instructions.html",
   "retrieved_at": null,
+  "plan_year": null,
+  "program": null,
+  "legal_citation": null,
   "sha256": "40b1e694c7719ca3624a4d7d15472f533c8209a68b83872779aa2e497db23eae",
   "storage_path": "gov/us-ca/tax/ftb-540-es-instructions/2026/en.html",
   "_old": "tax-ca/2026-540-es-instructions.html"
@@ -646,6 +736,9 @@
   "title": "2026 Form 540-ES: Estimated Tax for Individuals",
   "official_url": "https://www.ftb.ca.gov/forms/2026/2026-540-es.pdf",
   "retrieved_at": null,
+  "plan_year": null,
+  "program": null,
+  "legal_citation": null,
   "sha256": "41d159d31f667861747140cf4740112c6d9168d69396bf3f7d6fa108631542f4",
   "storage_path": "gov/us-ca/tax/ftb-540-es/2026/en.pdf",
   "_old": "tax-ca/2026-540-es.pdf"
@@ -667,6 +760,9 @@
   "title": "2026 Form 593 Instructions: Real Estate Withholding Statement",
   "official_url": "https://www.ftb.ca.gov/forms/2026/2026-593-instructions.html",
   "retrieved_at": null,
+  "plan_year": null,
+  "program": null,
+  "legal_citation": null,
   "sha256": "859fd2494a25a147cdc6abae62332bb5d59f5c4a3bd393dc9b07b17cf2960cc2",
   "storage_path": "gov/us-ca/tax/ftb-593-instructions/2026/en.html",
   "_old": "tax-ca/2026-593-instructions.html"
@@ -688,6 +784,9 @@
   "title": "2026 Form 593: Real Estate Withholding Statement",
   "official_url": "https://www.ftb.ca.gov/forms/2026/2026-593.pdf",
   "retrieved_at": null,
+  "plan_year": null,
+  "program": null,
+  "legal_citation": null,
   "sha256": "38852d3d7295e469f933d58fda59b97e5f685274fb8e7e4019b83e0ec972885a",
   "storage_path": "gov/us-ca/tax/ftb-593/2026/en.pdf",
   "_old": "tax-ca/2026-593.pdf"
@@ -709,6 +808,9 @@
   "title": "EEOC Know Your Rights: Workplace Discrimination is Illegal",
   "official_url": "https://www.eeoc.gov/sites/default/files/2023-06/22-088_EEOC_KnowYourRights6.12ScreenRdr.pdf",
   "retrieved_at": null,
+  "plan_year": null,
+  "program": null,
+  "legal_citation": null,
   "sha256": null,
   "storage_path": "gov/us/legal/eeoc-know-your-rights-workplace-discrimination/current/en.pdf",
   "_old": "legal/eeoc-know-your-rights-workplace-discrimination.pdf"
@@ -730,6 +832,9 @@
   "title": "U.S. Department of Labor: Handy Reference Guide to the Fair Labor Standards Act (FLSA)",
   "official_url": "https://www.dol.gov/sites/dolgov/files/WHD/legacy/files/FairLaborStandAct.pdf",
   "retrieved_at": null,
+  "plan_year": null,
+  "program": null,
+  "legal_citation": null,
   "sha256": null,
   "storage_path": "gov/us/legal/dol-handy-reference-guide-fair-labor-standards-act/current/en.pdf",
   "_old": "legal/dol-handy-reference-guide-fair-labor-standards-act.pdf"
@@ -751,6 +856,9 @@
   "title": "U.S. Department of Labor: The Employee's Guide to the Family and Medical Leave Act (FMLA)",
   "official_url": "https://www.dol.gov/sites/dolgov/files/WHD/legacy/files/employeeguide.pdf",
   "retrieved_at": null,
+  "plan_year": null,
+  "program": null,
+  "legal_citation": null,
   "sha256": null,
   "storage_path": "gov/us/legal/dol-employee-guide-fmla-family-medical-leave/current/en.pdf",
   "_old": "legal/dol-employee-guide-fmla-family-medical-leave.pdf"
@@ -772,6 +880,9 @@
   "title": "California Tenants: A Guide to Residential Tenants' and Landlords' Rights and Responsibilities (2026 Edition)",
   "official_url": "https://www.dre.ca.gov/publications/ResourceGuidebook/2026_Landlord_Tenant_Guide.pdf",
   "retrieved_at": null,
+  "plan_year": null,
+  "program": null,
+  "legal_citation": null,
   "sha256": null,
   "storage_path": "gov/us-ca/legal/dre-2026-ca-landlord-tenant-guide/current/en.pdf",
   "_old": "legal/dre-2026-ca-landlord-tenant-guide.pdf"
@@ -793,6 +904,9 @@
   "title": "California Attorney General: Know Your Rights as a California Tenant",
   "official_url": "https://www.oag.ca.gov/system/files/media/Know-Your-Rights-Tenants-English.pdf",
   "retrieved_at": null,
+  "plan_year": null,
+  "program": null,
+  "legal_citation": null,
   "sha256": null,
   "storage_path": "gov/us-ca/legal/ca-ag-know-your-rights-tenants/current/en.pdf",
   "_old": "legal/ca-ag-know-your-rights-tenants.pdf"
@@ -814,6 +928,9 @@
   "title": "California Courts Self-Help: Eviction Process for Tenants",
   "official_url": "https://selfhelp.courts.ca.gov/eviction-tenant",
   "retrieved_at": null,
+  "plan_year": null,
+  "program": null,
+  "legal_citation": null,
   "sha256": null,
   "storage_path": "gov/us-ca/legal/ca-courts-eviction-tenant-overview/current/en.html",
   "_old": "legal/ca-courts-eviction-tenant-overview.html"
@@ -835,6 +952,9 @@
   "title": "California Courts Self-Help: Eviction Notices for Tenants",
   "official_url": "https://selfhelp.courts.ca.gov/eviction-tenant/notice",
   "retrieved_at": null,
+  "plan_year": null,
+  "program": null,
+  "legal_citation": null,
   "sha256": null,
   "storage_path": "gov/us-ca/legal/ca-courts-eviction-tenant-notice/current/en.html",
   "_old": "legal/ca-courts-eviction-tenant-notice.html"
@@ -856,6 +976,9 @@
   "title": "California Courts Self-Help: Summons in an Eviction Case (form SUM-130)",
   "official_url": "https://selfhelp.courts.ca.gov/eviction-tenant/summons-complaint",
   "retrieved_at": null,
+  "plan_year": null,
+  "program": null,
+  "legal_citation": null,
   "sha256": null,
   "storage_path": "gov/us-ca/legal/ca-courts-eviction-tenant-summons-complaint/current/en.html",
   "_old": "legal/ca-courts-eviction-tenant-summons-complaint.html"
@@ -877,6 +1000,9 @@
   "title": "California Courts Self-Help: Respond to an Eviction Case",
   "official_url": "https://selfhelp.courts.ca.gov/eviction-tenant/respond",
   "retrieved_at": null,
+  "plan_year": null,
+  "program": null,
+  "legal_citation": null,
   "sha256": null,
   "storage_path": "gov/us-ca/legal/ca-courts-eviction-tenant-respond/current/en.html",
   "_old": "legal/ca-courts-eviction-tenant-respond.html"
@@ -898,6 +1024,9 @@
   "title": "California Courts Self-Help: Eviction Trial for Tenants",
   "official_url": "https://selfhelp.courts.ca.gov/eviction-tenant/trial",
   "retrieved_at": null,
+  "plan_year": null,
+  "program": null,
+  "legal_citation": null,
   "sha256": null,
   "storage_path": "gov/us-ca/legal/ca-courts-eviction-tenant-trial/current/en.html",
   "_old": "legal/ca-courts-eviction-tenant-trial.html"
@@ -919,6 +1048,9 @@
   "title": "California Courts Self-Help: After a Judge Decides an Eviction Case",
   "official_url": "https://selfhelp.courts.ca.gov/eviction-tenant/lose-case",
   "retrieved_at": null,
+  "plan_year": null,
+  "program": null,
+  "legal_citation": null,
   "sha256": null,
   "storage_path": "gov/us-ca/legal/ca-courts-eviction-tenant-lose-case/current/en.html",
   "_old": "legal/ca-courts-eviction-tenant-lose-case.html"
@@ -940,6 +1072,9 @@
   "title": "California Courts Self-Help: Debt Lawsuits in California",
   "official_url": "https://selfhelp.courts.ca.gov/debt-lawsuits",
   "retrieved_at": null,
+  "plan_year": null,
+  "program": null,
+  "legal_citation": null,
   "sha256": null,
   "storage_path": "gov/us-ca/legal/ca-courts-debt-lawsuits-overview/current/en.html",
   "_old": "legal/ca-courts-debt-lawsuits-overview.html"
@@ -961,6 +1096,9 @@
   "title": "California Courts Self-Help: Summons (form SUM-100) and Complaint in a Debt Case",
   "official_url": "https://selfhelp.courts.ca.gov/summons-form-sum-100-and-complaint",
   "retrieved_at": null,
+  "plan_year": null,
+  "program": null,
+  "legal_citation": null,
   "sha256": null,
   "storage_path": "gov/us-ca/legal/ca-courts-debt-summons-complaint/current/en.html",
   "_old": "legal/ca-courts-debt-summons-complaint.html"
@@ -982,6 +1120,9 @@
   "title": "California Courts Self-Help: Respond to a Debt Lawsuit",
   "official_url": "https://selfhelp.courts.ca.gov/respond-debt-lawsuit",
   "retrieved_at": null,
+  "plan_year": null,
+  "program": null,
+  "legal_citation": null,
   "sha256": null,
   "storage_path": "gov/us-ca/legal/ca-courts-respond-debt-lawsuit/current/en.html",
   "_old": "legal/ca-courts-respond-debt-lawsuit.html"
@@ -1003,6 +1144,9 @@
   "title": "FTC: Debt Collection FAQs",
   "official_url": "https://consumer.ftc.gov/articles/debt-collection-faqs",
   "retrieved_at": null,
+  "plan_year": null,
+  "program": null,
+  "legal_citation": null,
   "sha256": null,
   "storage_path": "gov/us/legal/ftc-debt-collection-faqs/current/en.html",
   "_old": "legal/ftc-debt-collection-faqs.html"
@@ -1024,6 +1168,9 @@
   "title": "FTC: What To Do if a Debt Collector Sues You",
   "official_url": "https://consumer.ftc.gov/articles/what-do-if-debt-collector-sues-you",
   "retrieved_at": null,
+  "plan_year": null,
+  "program": null,
+  "legal_citation": null,
   "sha256": null,
   "storage_path": "gov/us/legal/ftc-debt-collector-sues-you/current/en.html",
   "_old": "legal/ftc-debt-collector-sues-you.html"
@@ -1045,6 +1192,9 @@
   "title": "CFPB: If a Creditor or Debt Collector Sues You",
   "official_url": "https://www.consumerfinance.gov/consumer-tools/debt-collection/if-creditor-sues-you/",
   "retrieved_at": null,
+  "plan_year": null,
+  "program": null,
+  "legal_citation": null,
   "sha256": null,
   "storage_path": "gov/us/legal/cfpb-if-creditor-sues-you/current/en.html",
   "_old": "legal/cfpb-if-creditor-sues-you.html"
@@ -1066,6 +1216,9 @@
   "title": "California DFPI: Know Your Debt Collection Rights",
   "official_url": "https://dfpi.ca.gov/news/insights/know-your-debt-collection-rights/",
   "retrieved_at": null,
+  "plan_year": null,
+  "program": null,
+  "legal_citation": null,
   "sha256": null,
   "storage_path": "gov/us-ca/legal/ca-dfpi-debt-collection-rights/current/en.html",
   "_old": "legal/ca-dfpi-debt-collection-rights.html"
@@ -1087,6 +1240,9 @@
   "title": "California Courts Self-Help: Medical Debt in California",
   "official_url": "https://selfhelp.courts.ca.gov/medical-debt-california",
   "retrieved_at": null,
+  "plan_year": null,
+  "program": null,
+  "legal_citation": null,
   "sha256": null,
   "storage_path": "gov/us-ca/legal/ca-courts-medical-debt/current/en.html",
   "_old": "legal/ca-courts-medical-debt.html"
@@ -1108,6 +1264,9 @@
   "title": "California HCAI: Hospital Bill Financial Assistance FAQ",
   "official_url": "https://hcai.ca.gov/affordability/hospital-fair-billing-program/hospital-bill-complaint-program/frequently-asked-questions",
   "retrieved_at": null,
+  "plan_year": null,
+  "program": null,
+  "legal_citation": null,
   "sha256": null,
   "storage_path": "gov/us-ca/legal/ca-hcai-hospital-bill-faq/current/en.html",
   "_old": "legal/ca-hcai-hospital-bill-faq.html"
@@ -1129,6 +1288,9 @@
   "title": "California Attorney General: Free or Reduced Price Healthcare Through Charity Care Programs",
   "official_url": "https://oag.ca.gov/system/files/attachments/press-docs/Charity%20Care%20-%20Patient%20FAQ%20Bulletin%20(2).pdf",
   "retrieved_at": null,
+  "plan_year": null,
+  "program": null,
+  "legal_citation": null,
   "sha256": null,
   "storage_path": "gov/us-ca/legal/ca-ag-charity-care-patient-faq/current/en.pdf",
   "_old": "legal/ca-ag-charity-care-patient-faq.pdf"
@@ -1150,6 +1312,9 @@
   "title": "CDSS: CalFresh Rights and Responsibilities",
   "official_url": "https://www.cdss.ca.gov/inforesources/calfresh/rights-and-responsibilities",
   "retrieved_at": null,
+  "plan_year": null,
+  "program": null,
+  "legal_citation": null,
   "sha256": null,
   "storage_path": "gov/us-ca/legal/cdss-calfresh-rights-responsibilities/current/en.html",
   "_old": "legal/cdss-calfresh-rights-responsibilities.html"
@@ -1171,6 +1336,9 @@
   "title": "CDSS: State Hearing Requests",
   "official_url": "https://www.cdss.ca.gov/hearing-requests",
   "retrieved_at": null,
+  "plan_year": null,
+  "program": null,
+  "legal_citation": null,
   "sha256": null,
   "storage_path": "gov/us-ca/legal/cdss-state-hearing-requests/current/en.html",
   "_old": "legal/cdss-state-hearing-requests.html"
@@ -1192,6 +1360,9 @@
   "title": "CDSS PUB 13: Your Rights Under California Public Benefits Programs",
   "official_url": "https://www.cdss.ca.gov/Portals/9/Additional-Resources/Forms-and-Brochures/2020/M-P/PUB13.pdf",
   "retrieved_at": null,
+  "plan_year": null,
+  "program": null,
+  "legal_citation": null,
   "sha256": null,
   "storage_path": "gov/us-ca/legal/cdss-pub-13-your-rights-public-benefits/current/en.pdf",
   "_old": "legal/cdss-pub-13-your-rights-public-benefits.pdf"
@@ -1213,6 +1384,9 @@
   "title": "California Labor Commissioner: How to File a Wage Claim",
   "official_url": "https://www.dir.ca.gov/dlse/howtofilewageclaim.htm",
   "retrieved_at": null,
+  "plan_year": null,
+  "program": null,
+  "legal_citation": null,
   "sha256": null,
   "storage_path": "gov/us-ca/legal/ca-dir-file-wage-claim/current/en.html",
   "_old": "legal/ca-dir-file-wage-claim.html"
@@ -1234,6 +1408,9 @@
   "title": "California Labor Commissioner: Paydays, Pay Periods, and Final Wages",
   "official_url": "https://www.dir.ca.gov/dlse/faq_paydays.htm",
   "retrieved_at": null,
+  "plan_year": null,
+  "program": null,
+  "legal_citation": null,
   "sha256": null,
   "storage_path": "gov/us-ca/legal/ca-dir-paydays-final-wages/current/en.html",
   "_old": "legal/ca-dir-paydays-final-wages.html"
@@ -1255,6 +1432,9 @@
   "title": "California Labor Commissioner: Overtime",
   "official_url": "https://www.dir.ca.gov/dlse/faq_overtime.htm",
   "retrieved_at": null,
+  "plan_year": null,
+  "program": null,
+  "legal_citation": null,
   "sha256": null,
   "storage_path": "gov/us-ca/legal/ca-dir-overtime/current/en.html",
   "_old": "legal/ca-dir-overtime.html"
@@ -1276,6 +1456,9 @@
   "title": "California Labor Commissioner: Minimum Wage",
   "official_url": "https://www.dir.ca.gov/dlse/faq_minimumwage.htm",
   "retrieved_at": null,
+  "plan_year": null,
+  "program": null,
+  "legal_citation": null,
   "sha256": null,
   "storage_path": "gov/us-ca/legal/ca-dir-minimum-wage/current/en.html",
   "_old": "legal/ca-dir-minimum-wage.html"
@@ -1297,6 +1480,9 @@
   "title": "California Labor Commissioner: Paid Sick Leave",
   "official_url": "https://www.dir.ca.gov/dlse/paid_sick_leave.htm",
   "retrieved_at": null,
+  "plan_year": null,
+  "program": null,
+  "legal_citation": null,
   "sha256": null,
   "storage_path": "gov/us-ca/legal/ca-dir-paid-sick-leave/current/en.html",
   "_old": "legal/ca-dir-paid-sick-leave.html"
@@ -1318,6 +1504,9 @@
   "title": "California Civil Rights Department: Employment Discrimination",
   "official_url": "https://calcivilrights.ca.gov/employment/",
   "retrieved_at": null,
+  "plan_year": null,
+  "program": null,
+  "legal_citation": null,
   "sha256": null,
   "storage_path": "gov/us-ca/legal/ca-crd-employment-discrimination/current/en.html",
   "_old": "legal/ca-crd-employment-discrimination.html"
@@ -1339,6 +1528,9 @@
   "title": "EEOC: How to File a Charge of Employment Discrimination",
   "official_url": "https://www.eeoc.gov/how-file-charge-employment-discrimination",
   "retrieved_at": null,
+  "plan_year": null,
+  "program": null,
+  "legal_citation": null,
   "sha256": null,
   "storage_path": "gov/us/legal/eeoc-how-to-file-charge/current/en.html",
   "_old": "legal/eeoc-how-to-file-charge.html"
@@ -1360,6 +1552,9 @@
   "title": "California Civil Rights Department: Housing Discrimination",
   "official_url": "https://calcivilrights.ca.gov/housing/",
   "retrieved_at": null,
+  "plan_year": null,
+  "program": null,
+  "legal_citation": null,
   "sha256": null,
   "storage_path": "gov/us-ca/legal/ca-crd-housing-discrimination/current/en.html",
   "_old": "legal/ca-crd-housing-discrimination.html"
@@ -1381,6 +1576,9 @@
   "title": "California Courts Self-Help: Guide to Security Deposits",
   "official_url": "https://selfhelp.courts.ca.gov/guide-security-deposits-california",
   "retrieved_at": null,
+  "plan_year": null,
+  "program": null,
+  "legal_citation": null,
   "sha256": null,
   "storage_path": "gov/us-ca/legal/ca-courts-security-deposits/current/en.html",
   "_old": "legal/ca-courts-security-deposits.html"
@@ -1402,6 +1600,9 @@
   "title": "California Courts Self-Help: Claim of Exemption for Wage Garnishment",
   "official_url": "https://selfhelp.courts.ca.gov/wage-garnishment",
   "retrieved_at": null,
+  "plan_year": null,
+  "program": null,
+  "legal_citation": null,
   "sha256": null,
   "storage_path": "gov/us-ca/legal/ca-courts-wage-garnishment-exemption/current/en.html",
   "_old": "legal/ca-courts-wage-garnishment-exemption.html"
@@ -1423,6 +1624,9 @@
   "title": "California Courts Self-Help: Ask for a Fee Waiver",
   "official_url": "https://selfhelp.courts.ca.gov/fee-waiver",
   "retrieved_at": null,
+  "plan_year": null,
+  "program": null,
+  "legal_citation": null,
   "sha256": null,
   "storage_path": "gov/us-ca/legal/ca-courts-fee-waiver/current/en.html",
   "_old": "legal/ca-courts-fee-waiver.html"
@@ -1444,6 +1648,9 @@
   "title": "CFPB: Can a Debt Collector Take or Garnish My Wages or Benefits?",
   "official_url": "https://www.consumerfinance.gov/ask-cfpb/can-a-debt-collector-take-or-garnish-my-wages-or-benefits-en-1439/",
   "retrieved_at": null,
+  "plan_year": null,
+  "program": null,
+  "legal_citation": null,
   "sha256": null,
   "storage_path": "gov/us/legal/cfpb-garnish-wages-or-benefits/current/en.html",
   "_old": "legal/cfpb-garnish-wages-or-benefits.html"
@@ -1465,6 +1672,9 @@
   "title": "CMS: Medical Bill Rights (No Surprises Act)",
   "official_url": "https://www.cms.gov/initiatives/your-patient-rights/medical-bill-rights",
   "retrieved_at": null,
+  "plan_year": null,
+  "program": null,
+  "legal_citation": null,
   "sha256": null,
   "storage_path": "gov/us/legal/cms-medical-bill-rights/current/en.html",
   "_old": "legal/cms-medical-bill-rights.html"
@@ -1486,6 +1696,9 @@
   "title": "California EDD: Unemployment Eligibility Requirements",
   "official_url": "https://edd.ca.gov/en/unemployment/eligibility/",
   "retrieved_at": null,
+  "plan_year": null,
+  "program": null,
+  "legal_citation": null,
   "sha256": null,
   "storage_path": "gov/us-ca/legal/ca-edd-unemployment-eligibility/current/en.html",
   "_old": "legal/ca-edd-unemployment-eligibility.html"
@@ -1507,6 +1720,9 @@
   "title": "California EDD: Unemployment Insurance Appeals",
   "official_url": "https://edd.ca.gov/en/unemployment/appeals/",
   "retrieved_at": null,
+  "plan_year": null,
+  "program": null,
+  "legal_citation": null,
   "sha256": null,
   "storage_path": "gov/us-ca/legal/ca-edd-unemployment-appeals/current/en.html",
   "_old": "legal/ca-edd-unemployment-appeals.html"
@@ -1528,6 +1744,9 @@
   "title": "California EDD: Paid Family Leave",
   "official_url": "https://edd.ca.gov/en/disability/paid-family-leave/",
   "retrieved_at": null,
+  "plan_year": null,
+  "program": null,
+  "legal_citation": null,
   "sha256": null,
   "storage_path": "gov/us-ca/legal/ca-edd-paid-family-leave/current/en.html",
   "_old": "legal/ca-edd-paid-family-leave.html"
@@ -1549,6 +1768,9 @@
   "title": "California EDD: Disability Insurance Eligibility",
   "official_url": "https://edd.ca.gov/en/disability/am_i_eligible_for_di_benefits/",
   "retrieved_at": null,
+  "plan_year": null,
+  "program": null,
+  "legal_citation": null,
   "sha256": null,
   "storage_path": "gov/us-ca/legal/ca-edd-disability-insurance-eligibility/current/en.html",
   "_old": "legal/ca-edd-disability-insurance-eligibility.html"
@@ -1570,6 +1792,9 @@
   "title": "Cortes de California: Desalojo (inquilinos)",
   "official_url": "https://selfhelp.courts.ca.gov/es/desalojo-inquilino",
   "retrieved_at": null,
+  "plan_year": null,
+  "program": null,
+  "legal_citation": null,
   "sha256": null,
   "storage_path": "gov/us-ca/legal/cortes-desalojo/current/es.html",
   "_old": "legal-es/es-cortes-desalojo.html"
@@ -1591,6 +1816,9 @@
   "title": "Cortes de California: Avisos de desalojo",
   "official_url": "https://selfhelp.courts.ca.gov/es/desalojo-inquilino/aviso",
   "retrieved_at": null,
+  "plan_year": null,
+  "program": null,
+  "legal_citation": null,
   "sha256": null,
   "storage_path": "gov/us-ca/legal/cortes-desalojo-aviso/current/es.html",
   "_old": "legal-es/es-cortes-desalojo-aviso.html"
@@ -1612,6 +1840,9 @@
   "title": "Cortes de California: Citación y demanda de desalojo",
   "official_url": "https://selfhelp.courts.ca.gov/es/desalojo-inquilino/citacion-demanda",
   "retrieved_at": null,
+  "plan_year": null,
+  "program": null,
+  "legal_citation": null,
   "sha256": null,
   "storage_path": "gov/us-ca/legal/cortes-desalojo-citacion/current/es.html",
   "_old": "legal-es/es-cortes-desalojo-citacion.html"
@@ -1633,6 +1864,9 @@
   "title": "Cortes de California: Responder a un desalojo",
   "official_url": "https://selfhelp.courts.ca.gov/es/desalojo-inquilino/respuesta",
   "retrieved_at": null,
+  "plan_year": null,
+  "program": null,
+  "legal_citation": null,
   "sha256": null,
   "storage_path": "gov/us-ca/legal/cortes-desalojo-respuesta/current/es.html",
   "_old": "legal-es/es-cortes-desalojo-respuesta.html"
@@ -1654,6 +1888,9 @@
   "title": "Cortes de California: El juicio de desalojo",
   "official_url": "https://selfhelp.courts.ca.gov/es/desalojo-inquilino/juicio",
   "retrieved_at": null,
+  "plan_year": null,
+  "program": null,
+  "legal_citation": null,
   "sha256": null,
   "storage_path": "gov/us-ca/legal/cortes-desalojo-juicio/current/es.html",
   "_old": "legal-es/es-cortes-desalojo-juicio.html"
@@ -1675,6 +1912,9 @@
   "title": "Cortes de California: Depósitos de seguridad",
   "official_url": "https://selfhelp.courts.ca.gov/es/guia-sobre-depositos-de-seguridad-en-california",
   "retrieved_at": null,
+  "plan_year": null,
+  "program": null,
+  "legal_citation": null,
   "sha256": null,
   "storage_path": "gov/us-ca/legal/cortes-depositos/current/es.html",
   "_old": "legal-es/es-cortes-depositos.html"
@@ -1696,6 +1936,9 @@
   "title": "Fiscal General de California: Conozca sus derechos como inquilino",
   "official_url": "https://oag.ca.gov/system/files/media/Know-Your-Rights-Tenants-Spanish.pdf",
   "retrieved_at": null,
+  "plan_year": null,
+  "program": null,
+  "legal_citation": null,
   "sha256": null,
   "storage_path": "gov/us-ca/legal/ag-derechos-inquilino/current/es.pdf",
   "_old": "legal-es/es-ag-derechos-inquilino.pdf"
@@ -1717,6 +1960,9 @@
   "title": "Cortes de California: Demandas por deudas",
   "official_url": "https://selfhelp.courts.ca.gov/es/demandas-judiciales-deuda",
   "retrieved_at": null,
+  "plan_year": null,
+  "program": null,
+  "legal_citation": null,
   "sha256": null,
   "storage_path": "gov/us-ca/legal/cortes-deudas/current/es.html",
   "_old": "legal-es/es-cortes-deudas.html"
@@ -1738,6 +1984,9 @@
   "title": "Cortes de California: Citación en una demanda por deuda",
   "official_url": "https://selfhelp.courts.ca.gov/es/demandas-por-deuda/citacion-demanda",
   "retrieved_at": null,
+  "plan_year": null,
+  "program": null,
+  "legal_citation": null,
   "sha256": null,
   "storage_path": "gov/us-ca/legal/cortes-deudas-citacion/current/es.html",
   "_old": "legal-es/es-cortes-deudas-citacion.html"
@@ -1759,6 +2008,9 @@
   "title": "Cortes de California: Responder a una demanda por deuda",
   "official_url": "https://selfhelp.courts.ca.gov/es/demandas-judiciales-por-deuda/responda",
   "retrieved_at": null,
+  "plan_year": null,
+  "program": null,
+  "legal_citation": null,
   "sha256": null,
   "storage_path": "gov/us-ca/legal/cortes-deudas-responder/current/es.html",
   "_old": "legal-es/es-cortes-deudas-responder.html"
@@ -1780,6 +2032,9 @@
   "title": "Cortes de California: Embargo de sueldo",
   "official_url": "https://selfhelp.courts.ca.gov/es/embargo-de-sueldo",
   "retrieved_at": null,
+  "plan_year": null,
+  "program": null,
+  "legal_citation": null,
   "sha256": null,
   "storage_path": "gov/us-ca/legal/cortes-embargo/current/es.html",
   "_old": "legal-es/es-cortes-embargo.html"
@@ -1801,6 +2056,9 @@
   "title": "Cortes de California: Exención de cuotas",
   "official_url": "https://selfhelp.courts.ca.gov/es/exencion-de-cuotas",
   "retrieved_at": null,
+  "plan_year": null,
+  "program": null,
+  "legal_citation": null,
   "sha256": null,
   "storage_path": "gov/us-ca/legal/cortes-exencion-cuotas/current/es.html",
   "_old": "legal-es/es-cortes-exencion-cuotas.html"
@@ -1822,6 +2080,9 @@
   "title": "Cortes de California: Deudas médicas",
   "official_url": "https://selfhelp.courts.ca.gov/es/deudas-medicas-en-california",
   "retrieved_at": null,
+  "plan_year": null,
+  "program": null,
+  "legal_citation": null,
   "sha256": null,
   "storage_path": "gov/us-ca/legal/cortes-deudas-medicas/current/es.html",
   "_old": "legal-es/es-cortes-deudas-medicas.html"
@@ -1843,6 +2104,9 @@
   "title": "FTC: Preguntas frecuentes sobre la cobranza de deudas",
   "official_url": "https://consumidor.ftc.gov/articulos/preguntas-frecuentes-sobre-la-cobranza-de-deudas",
   "retrieved_at": null,
+  "plan_year": null,
+  "program": null,
+  "legal_citation": null,
   "sha256": null,
   "storage_path": "gov/us/legal/ftc-cobranza/current/es.html",
   "_old": "legal-es/es-ftc-cobranza.html"
@@ -1864,6 +2128,9 @@
   "title": "FTC: Qué hacer si lo demanda un cobrador de deudas",
   "official_url": "https://consumidor.ftc.gov/articulos/que-hacer-si-lo-demanda-un-cobrador-de-deudas",
   "retrieved_at": null,
+  "plan_year": null,
+  "program": null,
+  "legal_citation": null,
   "sha256": null,
   "storage_path": "gov/us/legal/ftc-demandado/current/es.html",
   "_old": "legal-es/es-ftc-demandado.html"
@@ -1885,6 +2152,9 @@
   "title": "CFPB: ¿Puede un cobrador embargar mi cuenta o mi salario?",
   "official_url": "https://www.consumerfinance.gov/es/obtener-respuestas/puede-un-cobrador-embargar-mi-cuenta-bancaria-o-mi-salario-es-1439/",
   "retrieved_at": null,
+  "plan_year": null,
+  "program": null,
+  "legal_citation": null,
   "sha256": null,
   "storage_path": "gov/us/legal/cfpb-embargo/current/es.html",
   "_old": "legal-es/es-cfpb-embargo.html"
@@ -1906,6 +2176,9 @@
   "title": "CMS: Conozca sus derechos contra facturas médicas",
   "official_url": "https://www.cms.gov/derechos-facturas-medicas/conozca-sus-derechos/usando-seguro",
   "retrieved_at": null,
+  "plan_year": null,
+  "program": null,
+  "legal_citation": null,
   "sha256": null,
   "storage_path": "gov/us/legal/cms-sin-sorpresas/current/es.html",
   "_old": "legal-es/es-cms-sin-sorpresas.html"
@@ -1927,6 +2200,9 @@
   "title": "CMS: Sin sorpresas, sus derechos",
   "official_url": "https://www.cms.gov/files/document/nosurpriseactfactsheet-final-spanish-united-states.pdf",
   "retrieved_at": null,
+  "plan_year": null,
+  "program": null,
+  "legal_citation": null,
   "sha256": null,
   "storage_path": "gov/us/legal/cms-sin-sorpresas-hoja/current/es.pdf",
   "_old": "legal-es/es-cms-sin-sorpresas-hoja.pdf"
@@ -1948,6 +2224,9 @@
   "title": "CDSS PUB 13: Sus derechos bajo los programas de asistencia pública",
   "official_url": "https://www.cdss.ca.gov/Portals/9/TranslatedForms/Spanish/PUB_13_SP.pdf",
   "retrieved_at": null,
+  "plan_year": null,
+  "program": null,
+  "legal_citation": null,
   "sha256": null,
   "storage_path": "gov/us-ca/legal/cdss-pub13/current/es.pdf",
   "_old": "legal-es/es-cdss-pub13.pdf"
@@ -1969,6 +2248,9 @@
   "title": "CDSS: Derechos, responsabilidades y otra información importante",
   "official_url": "https://www.cdss.ca.gov/cdssweb/entres/forms/spanish/saws2a_sar_sp.pdf",
   "retrieved_at": null,
+  "plan_year": null,
+  "program": null,
+  "legal_citation": null,
   "sha256": null,
   "storage_path": "gov/us-ca/legal/cdss-saws2a/current/es.pdf",
   "_old": "legal-es/es-cdss-saws2a.pdf"
@@ -1990,6 +2272,9 @@
   "title": "CDSS: Sus derechos a una audiencia con el estado",
   "official_url": "https://www.cdss.ca.gov/cdssweb/entres/forms/Spanish/NA300SP.pdf",
   "retrieved_at": null,
+  "plan_year": null,
+  "program": null,
+  "legal_citation": null,
   "sha256": null,
   "storage_path": "gov/us-ca/legal/cdss-na-audiencia/current/es.pdf",
   "_old": "legal-es/es-cdss-na-audiencia.pdf"
@@ -2011,6 +2296,9 @@
   "title": "Comisionada Laboral: Cómo presentar un reclamo de sueldo",
   "official_url": "https://dir.ca.gov/dlse/Spanish/HowToFileWageClaim.htm",
   "retrieved_at": null,
+  "plan_year": null,
+  "program": null,
+  "legal_citation": null,
   "sha256": null,
   "storage_path": "gov/us-ca/legal/dir-reclamo/current/es.html",
   "_old": "legal-es/es-dir-reclamo.html"
@@ -2032,6 +2320,9 @@
   "title": "EDD: Apelaciones de incapacidad o permiso familiar pagado",
   "official_url": "https://edd.ca.gov/es/disability/appeals_espanol/",
   "retrieved_at": null,
+  "plan_year": null,
+  "program": null,
+  "legal_citation": null,
   "sha256": null,
   "storage_path": "gov/us-ca/legal/edd-apelaciones-di/current/es.html",
   "_old": "legal-es/es-edd-apelaciones-di.html"
@@ -2053,6 +2344,9 @@
   "title": "EDD: Programas para las personas desempleadas (DE 2320/S)",
   "official_url": "https://edd.ca.gov/siteassets/files/pdf_pub_ctr/de2320s.pdf",
   "retrieved_at": null,
+  "plan_year": null,
+  "program": null,
+  "legal_citation": null,
   "sha256": null,
   "storage_path": "gov/us-ca/legal/edd-desempleados/current/es.pdf",
   "_old": "legal-es/es-edd-desempleados.pdf"
@@ -2074,6 +2368,9 @@
   "title": "EDD: Disposiciones del Seguro de Incapacidad (DE 2515/S)",
   "official_url": "https://edd.ca.gov/siteassets/files/pdf_pub_ctr/de2515s.pdf",
   "retrieved_at": null,
+  "plan_year": null,
+  "program": null,
+  "legal_citation": null,
   "sha256": null,
   "storage_path": "gov/us-ca/legal/edd-incapacidad/current/es.pdf",
   "_old": "legal-es/es-edd-incapacidad.pdf"
@@ -2095,6 +2392,9 @@
   "title": "EDD: Permiso Familiar Pagado (DE 2511/S)",
   "official_url": "https://edd.ca.gov/siteassets/files/pdf_pub_ctr/de2511s.pdf",
   "retrieved_at": null,
+  "plan_year": null,
+  "program": null,
+  "legal_citation": null,
   "sha256": null,
   "storage_path": "gov/us-ca/legal/edd-permiso-familiar/current/es.pdf",
   "_old": "legal-es/es-edd-permiso-familiar.pdf"
@@ -2116,6 +2416,9 @@
   "title": "EDD: Guía de beneficios de desempleo (DE 1275B/S)",
   "official_url": "https://edd.ca.gov/siteassets/files/pdf_pub_ctr/de1275bs.pdf",
   "retrieved_at": null,
+  "plan_year": null,
+  "program": null,
+  "legal_citation": null,
   "sha256": null,
   "storage_path": "gov/us-ca/legal/edd-ui-guia/current/es.pdf",
   "_old": "legal-es/es-edd-ui-guia.pdf"
@@ -2137,6 +2440,9 @@
   "title": "Departamento de Derechos Civiles: La discriminación es ilegal",
   "official_url": "https://calcivilrights.ca.gov/wp-content/uploads/sites/32/2022/11/Discrimination-is-Against-the-Law-Brochure_SP.pdf",
   "retrieved_at": null,
+  "plan_year": null,
+  "program": null,
+  "legal_citation": null,
   "sha256": null,
   "storage_path": "gov/us-ca/legal/crd-discriminacion/current/es.pdf",
   "_old": "legal-es/es-crd-discriminacion.pdf"
@@ -2158,6 +2464,9 @@
   "title": "Departamento de Derechos Civiles: Proceso de quejas",
   "official_url": "https://calcivilrights.ca.gov/espanol/procesodequejas/",
   "retrieved_at": null,
+  "plan_year": null,
+  "program": null,
+  "legal_citation": null,
   "sha256": null,
   "storage_path": "gov/us-ca/legal/crd-quejas/current/es.html",
   "_old": "legal-es/es-crd-quejas.html"
@@ -2179,6 +2488,9 @@
   "title": "EEOC: Cómo presentar un cargo de discriminación",
   "official_url": "https://www.eeoc.gov/es/como-presentar-un-cargo-de-discriminacion-laboral",
   "retrieved_at": null,
+  "plan_year": null,
+  "program": null,
+  "legal_citation": null,
   "sha256": null,
   "storage_path": "gov/us/legal/eeoc-cargo/current/es.html",
   "_old": "legal-es/es-eeoc-cargo.html"
@@ -2200,6 +2512,9 @@
   "title": "DOL: Salario mínimo y horas extras (Ley FLSA)",
   "official_url": "https://www.dol.gov/sites/dolgov/files/WHD/legacy/files/minwagesp.pdf",
   "retrieved_at": null,
+  "plan_year": null,
+  "program": null,
+  "legal_citation": null,
   "sha256": null,
   "storage_path": "gov/us/legal/dol-flsa/current/es.pdf",
   "_old": "legal-es/es-dol-flsa.pdf"
@@ -2221,6 +2536,9 @@
   "title": "DOL: Guía de la FMLA para el empleado",
   "official_url": "https://www.dol.gov/sites/dolgov/files/WHD/legacy/files/fmlasp.pdf",
   "retrieved_at": null,
+  "plan_year": null,
+  "program": null,
+  "legal_citation": null,
   "sha256": null,
   "storage_path": "gov/us/legal/dol-fmla/current/es.pdf",
   "_old": "legal-es/es-dol-fmla.pdf"
@@ -2242,6 +2560,9 @@
   "title": "IRS Pub. 1: Sus derechos como contribuyente",
   "official_url": "https://www.irs.gov/pub/irs-pdf/p1sp.pdf",
   "retrieved_at": null,
+  "plan_year": null,
+  "program": null,
+  "legal_citation": null,
   "sha256": null,
   "storage_path": "gov/us/tax/irs-p1/current/es.pdf",
   "_old": "legal-es/es-irs-p1.pdf"
@@ -2263,6 +2584,9 @@
   "title": "IRS Pub. 594: El proceso de cobro",
   "official_url": "https://www.irs.gov/pub/irs-pdf/p594sp.pdf",
   "retrieved_at": null,
+  "plan_year": null,
+  "program": null,
+  "legal_citation": null,
   "sha256": null,
   "storage_path": "gov/us/tax/irs-p594/current/es.pdf",
   "_old": "legal-es/es-irs-p594.pdf"
@@ -2284,6 +2608,9 @@
   "title": "IRS Pub. 596: Crédito por ingreso del trabajo",
   "official_url": "https://www.irs.gov/pub/irs-pdf/p596sp.pdf",
   "retrieved_at": null,
+  "plan_year": null,
+  "program": null,
+  "legal_citation": null,
   "sha256": null,
   "storage_path": "gov/us/tax/irs-p596/current/es.pdf",
   "_old": "legal-es/es-irs-p596.pdf"
@@ -2305,6 +2632,9 @@
   "title": "IRS Pub. 17: El impuesto federal sobre los ingresos",
   "official_url": "https://www.irs.gov/pub/irs-pdf/p17sp.pdf",
   "retrieved_at": null,
+  "plan_year": null,
+  "program": null,
+  "legal_citation": null,
   "sha256": null,
   "storage_path": "gov/us/tax/irs-p17/current/es.pdf",
   "_old": "legal-es/es-irs-p17.pdf"
@@ -2326,6 +2656,9 @@
   "title": "FTB 3514 SP: Folleto del Crédito Tributario por Ingreso del Trabajo de California",
   "official_url": "https://www.ftb.ca.gov/forms/2025/2025-3514-sp-booklet.pdf",
   "retrieved_at": null,
+  "plan_year": null,
+  "program": null,
+  "legal_citation": null,
   "sha256": "70bd0c9efb29a4a8832a5facbde1f2719d71a3d6a462568dd5b510495d440779",
   "storage_path": "gov/us-ca/tax/ftb-3514-booklet/2025/es.pdf",
   "_old": "legal-es/2025-3514-sp-booklet.pdf"
@@ -2347,6 +2680,9 @@
   "title": "FTB 3514 SP: Formulario del Crédito Tributario por Ingreso del Trabajo",
   "official_url": "https://www.ftb.ca.gov/forms/2025/2025-3514-sp.pdf",
   "retrieved_at": null,
+  "plan_year": null,
+  "program": null,
+  "legal_citation": null,
   "sha256": "38dbf95662a3129abab85926a44acf07206ff29d94dc21991e6a102283f346cb",
   "storage_path": "gov/us-ca/tax/ftb-3514/2025/es.pdf",
   "_old": "legal-es/2025-3514-sp.pdf"
@@ -2368,6 +2704,9 @@
   "title": "FTB 3519 SP: Pago por la extensión automática",
   "official_url": "https://www.ftb.ca.gov/forms/2025/2025-3519-sp.pdf",
   "retrieved_at": null,
+  "plan_year": null,
+  "program": null,
+  "legal_citation": null,
   "sha256": "49a1dc7dc12d551a843d301ed842d7f02ddd04a3eb69e8d16a25f2f58a81b4c1",
   "storage_path": "gov/us-ca/tax/ftb-3519/2025/es.pdf",
   "_old": "legal-es/2025-3519-sp.pdf"
@@ -2389,6 +2728,9 @@
   "title": "FTB 3532 SP: Cabeza de familia",
   "official_url": "https://www.ftb.ca.gov/forms/2025/2025-3532-sp.pdf",
   "retrieved_at": null,
+  "plan_year": null,
+  "program": null,
+  "legal_citation": null,
   "sha256": "38b79548bec65e6f85538ae40e6b95fb2a8ce1cc6e3863e21fe4a54e3b71aa53",
   "storage_path": "gov/us-ca/tax/ftb-3532/2025/es.pdf",
   "_old": "legal-es/2025-3532-sp.pdf"
@@ -2410,6 +2752,9 @@
   "title": "FTB 540 2EZ SP: Folleto del impuesto sobre el ingreso personal",
   "official_url": "https://www.ftb.ca.gov/forms/2025/2025-540-2ez-booklet-sp.pdf",
   "retrieved_at": null,
+  "plan_year": null,
+  "program": null,
+  "legal_citation": null,
   "sha256": "8c9caadcd8f0a73f3522de73edce7fa485920bcab0eb9a29b47e2a78d76769c5",
   "storage_path": "gov/us-ca/tax/ftb-540-2ez-booklet/2025/es.pdf",
   "_old": "legal-es/2025-540-2ez-booklet-sp.pdf"
@@ -2431,6 +2776,9 @@
   "title": "FTB 540 2EZ SP: Declaración de impuestos para residentes",
   "official_url": "https://www.ftb.ca.gov/forms/2025/2025-540-2ez-sp.pdf",
   "retrieved_at": null,
+  "plan_year": null,
+  "program": null,
+  "legal_citation": null,
   "sha256": "41882165cde0e113bc3ec9928aeb8a48602f4d6165a4a9604dcfb26a415b95b4",
   "storage_path": "gov/us-ca/tax/ftb-540-2ez/2025/es.pdf",
   "_old": "legal-es/2025-540-2ez-sp.pdf"
@@ -2452,6 +2800,9 @@
   "title": "FTB 3561C SP: Estado financiero",
   "official_url": "https://www.ftb.ca.gov/forms/misc/3561c-sp-pc.pdf",
   "retrieved_at": null,
+  "plan_year": null,
+  "program": null,
+  "legal_citation": null,
   "sha256": "021c8033308b533bd13a81cddfa0039ba4ba7bd9a17c61759484fa65f41df626",
   "storage_path": "gov/us-ca/tax/ftb-3561c-pc/current/es.pdf",
   "_old": "legal-es/3561c-sp-pc.pdf"
@@ -2473,6 +2824,9 @@
   "title": "FTB 3567 SP: Solicitud de acuerdo de pagos a plazos",
   "official_url": "https://www.ftb.ca.gov/forms/misc/3567-SP.pdf",
   "retrieved_at": null,
+  "plan_year": null,
+  "program": null,
+  "legal_citation": null,
   "sha256": "ce32d7d48e49e195308cd8a73b40a06f940a402c23f84e1668ccadf9ed67b7cb",
   "storage_path": "gov/us-ca/tax/ftb-3567/current/es.pdf",
   "_old": "legal-es/3567-SP.pdf"
@@ -2494,6 +2848,9 @@
   "title": "FTB 630D SP: Queja sobre intérprete o traducción",
   "official_url": "https://www.ftb.ca.gov/forms/misc/630d_SP.pdf",
   "retrieved_at": null,
+  "plan_year": null,
+  "program": null,
+  "legal_citation": null,
   "sha256": "c9af2c22c3627ddaa04adb1ee82c87b97b2b0c137afc111eefc08a9c2d3340d5",
   "storage_path": "gov/us-ca/tax/ftb-630d/current/es.pdf",
   "_old": "legal-es/630d_SP.pdf"

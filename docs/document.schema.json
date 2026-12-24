@@ -3,25 +3,160 @@
   "title": "Demistify document record (draft): one record per published file",
   "type": "object",
   "additionalProperties": false,
-  "required": ["id", "doc_id", "jurisdiction", "domain", "doc_type", "language", "edition", "status", "agency", "title", "official_url", "storage_path"],
+  "required": [
+    "id",
+    "doc_id",
+    "jurisdiction",
+    "domain",
+    "doc_type",
+    "language",
+    "edition",
+    "status",
+    "agency",
+    "title",
+    "official_url",
+    "storage_path"
+  ],
   "properties": {
-    "id": {"type": "string", "pattern": "^[a-z0-9-]+--[a-z0-9-]+--[a-z]{2}$", "description": "doc_id--edition--language"},
-    "doc_id": {"type": "string", "pattern": "^[a-z0-9-]+$", "description": "Stable across years and languages"},
-    "jurisdiction": {"type": "string", "pattern": "^us(-[a-z]{2})?$"},
-    "domain": {"enum": ["tax", "legal"]},
-    "topic": {"type": ["string", "null"]},
-    "doc_type": {"enum": ["form", "instructions", "publication", "guide"]},
-    "language": {"enum": ["en", "es", "tl"]},
-    "edition": {"type": "string", "description": "Tax or revision year; 'current' for undated web pages"},
-    "tax_year": {"type": ["integer", "null"]},
-    "effective_from": {"type": ["string", "null"], "format": "date"},
-    "effective_to": {"type": ["string", "null"], "format": "date"},
-    "status": {"enum": ["current", "superseded", "draft"]},
-    "agency": {"type": "string"},
-    "title": {"type": "string"},
-    "official_url": {"type": "string", "pattern": "^https://[^/]+\\.gov/"},
-    "retrieved_at": {"type": ["string", "null"], "format": "date"},
-    "sha256": {"type": ["string", "null"], "pattern": "^[0-9a-f]{64}$"},
-    "storage_path": {"type": "string", "pattern": "^gov/"}
-  }
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9-]+--[a-z0-9-]+--[a-z]{2}$",
+      "description": "doc_id--edition--language"
+    },
+    "doc_id": {
+      "type": "string",
+      "pattern": "^[a-z0-9-]+$",
+      "description": "Stable across years and languages"
+    },
+    "jurisdiction": {
+      "type": "string",
+      "pattern": "^[a-z]{2}(-[a-z0-9]{1,3}(-[a-z0-9-]+)?)?$",
+      "description": "ISO 3166 country, then state or province, then optional county or city: us, us-ca, us-ca-san-francisco, in-mh"
+    },
+    "domain": {
+      "type": "string",
+      "pattern": "^[a-z]+(-[a-z]+)*$",
+      "description": "tax, legal, health, benefits, immigration, ..."
+    },
+    "topic": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "doc_type": {
+      "enum": [
+        "statute",
+        "regulation",
+        "court-form",
+        "form",
+        "instructions",
+        "publication",
+        "guide",
+        "notice"
+      ]
+    },
+    "language": {
+      "type": "string",
+      "pattern": "^[a-z]{2,3}$"
+    },
+    "edition": {
+      "type": "string",
+      "description": "Year or revision date of this version; 'current' for undated web pages"
+    },
+    "tax_year": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "description": "domain=tax only"
+    },
+    "effective_from": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "date"
+    },
+    "effective_to": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "date"
+    },
+    "status": {
+      "enum": [
+        "current",
+        "superseded",
+        "draft"
+      ]
+    },
+    "agency": {
+      "type": "string"
+    },
+    "title": {
+      "type": "string"
+    },
+    "official_url": {
+      "type": "string",
+      "pattern": "^https://",
+      "description": "Government source; allowed hosts are checked per country"
+    },
+    "retrieved_at": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "date"
+    },
+    "sha256": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "storage_path": {
+      "type": "string",
+      "pattern": "^gov/"
+    },
+    "plan_year": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "description": "domain=health or benefits"
+    },
+    "program": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "domain=health or benefits, e.g. medicare, medi-cal, calfresh"
+    },
+    "legal_citation": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "domain=legal, e.g. Cal. Civ. Code 1950.5"
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "domain": {
+            "const": "tax"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "tax_year"
+        ]
+      }
+    }
+  ]
 }

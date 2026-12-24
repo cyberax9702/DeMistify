@@ -25,8 +25,10 @@ CONFIG = GCPConfig(project_id="p", data_store_map={"tax-fed/": "a", "tax-ca/": "
 class CleanupTests(unittest.TestCase):
     def test_stale_figures_removed(self):
         text = "Limit is 400%. In 2022, this was equal to $4,530 a month. Ask."
-        self.assertEqual(drop_stale_figures(text, year=2026), "Limit is 400%. Ask.")
-        self.assertIn("$4,530", drop_stale_figures(text, year=2023))
+        self.assertEqual(drop_stale_figures(text, oldest=2025), "Limit is 400%. Ask.")
+        self.assertIn("$4,530", drop_stale_figures(text, oldest=2022))
+        latest = "In 2025, the limit was $100."
+        self.assertEqual(drop_stale_figures(latest), latest)
 
 
 def spanish_pipeline(passages):
