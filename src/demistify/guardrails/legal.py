@@ -41,7 +41,10 @@ class IntentAssessment:
     is_tax_question: bool = False
 
 
+FREE_NOTICE = "Demistify is free. No one should charge you to use it. If anyone asks you to pay, do not pay them: go straight to demistify.app."
+
 EDUCATIONAL_DISCLAIMER = (
+    f"{FREE_NOTICE} "
     "Demistify explains published government rules in plain English for educational "
     "purposes only. It is not a lawyer, CPA, enrolled agent, or government agency, "
     "and does not provide legal or tax advice. Always verify against the official "

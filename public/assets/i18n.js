@@ -157,6 +157,9 @@ const ES = {
   "Refuses.": "Se niega.",
   "Says it covers California and federal rules only, and points to free help.": "Dice que solo cubre reglas de California y federales, y sugiere ayuda gratuita.",
   "Stops you before sending and offers to remove the number.": "Le detiene antes de enviar y ofrece quitar el número.",
+  "100% free.": "100% gratis.",
+  "No one should charge you to use Demistify. If anyone asks you to pay, do not pay them: go straight to": "Nadie debe cobrarle por usar Demistify. Si alguien le pide dinero, no pague: vaya directamente a",
+  "Free. Never pay anyone for Demistify.": "Gratis. Nunca pague a nadie por Demistify.",
 };
 
 const LANG_KEY = "demistify.local.language";

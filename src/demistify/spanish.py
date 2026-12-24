@@ -15,6 +15,7 @@ from demistify.topics import HELP_211, OfficialResource
 PREFIX = "legal-es/"
 
 DISCLAIMER = (
+    "Demistify es gratis. Nadie debe cobrarle por usarlo. Si alguien le pide dinero, no pague: vaya directamente a demistify.app. "
     "Demistify explica reglas publicadas por el gobierno solo con fines educativos. No es "
     "abogado, contador ni agencia del gobierno, y no da asesoría legal ni de impuestos. "
     "Antes de actuar, confirme en la publicación oficial del enlace."

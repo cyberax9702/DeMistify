@@ -787,3 +787,6 @@ summary.section-eyebrow { cursor: pointer; }
 .ask-column .jurisdiction-group legend { font-size: 0.85rem; }
 .ask-column .radio-pill { border-radius: 8px; width: 100%; line-height: 1.35; }
 .ask-column .radio-row { gap: 0.25rem; }
+
+.free-strip { background: var(--warn-bg); border-top: 1px solid #edd08c; font-size: 0.9rem; padding-block: 0.3rem; }
+.free-strip p { margin: 0 auto; }
