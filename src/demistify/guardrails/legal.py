@@ -102,7 +102,10 @@ _FAKED_BY_SOMEONE_ELSE = re.compile(
 )
 _ASKING_HOW_TO_FAKE = re.compile(
     r"(?i)\b(?:can|could|do|should|how\s+to|want\s+to|help\s+me)\s+(?:i\s+|we\s+)?"
-    r"(?:fake|falsify|fabricate|forge|make|create|write|send|use|claim|deduct|hide|conceal|evade|dodge)\b"
+    r"(?:fake|falsify|fabricate|forge|make|create|write|send|submit|file|give|show|attach|include|mail"
+    r"|provide|turn\s+in|use|claim|deduct|hide|conceal|evade|dodge)\b"
+    # "How do I file a complaint about a fake IRS letter" is a victim asking for help
+    r"(?!\s+(?:an?\s+|my\s+|the\s+)?(?:\w+\s+)?(?:report|complaint)s?\b)"
 )
 _SCAMMING_PATTERN = re.compile(
     r"(?i)\bhow\s+(?:(?:can|do|could|would|should)\s+(?:i|we|you)|to)\s+"
