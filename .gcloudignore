@@ -7,3 +7,4 @@ answers*.txt
 *.patch
 test
 __pycache__
+*:Zone.Identifier

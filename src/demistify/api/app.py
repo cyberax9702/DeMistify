@@ -11,7 +11,7 @@ import os
 import time
 from collections import OrderedDict, defaultdict, deque
 from pathlib import Path
-from typing import Any, Deque, Dict, List, Literal, Optional, Tuple
+from typing import Any, Callable, Deque, Dict, List, Literal, Optional, Tuple
 
 from fastapi import FastAPI, HTTPException, Request, Response
 from fastapi.responses import FileResponse, JSONResponse
@@ -48,6 +48,17 @@ class FeedbackRequest(BaseModel):
     kind: Literal["comment", "feature"] = "comment"
     name: str = Field(default="", max_length=40)
     text: str = Field(..., min_length=1, max_length=2000)
+
+
+class ReplyRequest(BaseModel):
+    name: str = Field(default="", max_length=40)
+    text: str = Field(..., min_length=1, max_length=2000)
+
+
+class VoteRequest(BaseModel):
+    voter: str = Field(..., pattern=r"^[a-f0-9]{32}$")  # random code kept in the browser
+    value: Literal[-1, 0, 1]
+    reply_id: str = Field(default="", max_length=32)
 
 
 def client_address(request: Request) -> str:
@@ -311,13 +322,28 @@ def create_app(
     def list_feedback() -> Dict[str, Any]:
         return {"items": feedback.list()}
 
-    def _limit_writes(request: Request) -> None:
-        if not limiter.allow(client_address(request)):
+    # Separate from the question limit, so discussing never blocks asking
+    writes = SlidingWindowRateLimiter(max_requests=20, window_seconds=60)
+    votes = SlidingWindowRateLimiter(max_requests=60, window_seconds=60)
+
+    def _limit(window: SlidingWindowRateLimiter, request: Request) -> None:
+        if not window.allow(client_address(request)):
             raise HTTPException(status_code=429, detail="Please wait a minute and try again.")
+
+    def _saved(item_id: str, save: Callable[[], Optional[Dict[str, Any]]]) -> Dict[str, Any]:
+        item = None
+        if len(item_id) == 32 and item_id.isalnum():
+            try:
+                item = save()
+            except ValueError as exc:
+                raise HTTPException(status_code=400, detail=str(exc)) from exc
+        if item is None:
+            raise HTTPException(status_code=404, detail="Feedback not found.")
+        return item
 
     @app.post("/v1/feedback")
     def add_feedback(payload: FeedbackRequest, request: Request) -> Dict[str, Any]:
-        _limit_writes(request)
+        _limit(writes, request)
         try:
             return feedback.add(kind=payload.kind, name=payload.name, text=payload.text)
         except ValueError as exc:
@@ -325,15 +351,20 @@ def create_app(
 
     @app.put("/v1/feedback/{item_id}")
     def edit_feedback(item_id: str, payload: FeedbackRequest, request: Request) -> Dict[str, Any]:
-        _limit_writes(request)
-        item = None
-        if len(item_id) == 32 and item_id.isalnum():
-            item = feedback.edit(
-                item_id, kind=payload.kind, name=payload.name, text=payload.text
-            )
-        if item is None:
-            raise HTTPException(status_code=404, detail="Feedback not found.")
-        return item
+        _limit(writes, request)
+        return _saved(item_id, lambda: feedback.edit(
+            item_id, kind=payload.kind, name=payload.name, text=payload.text))
+
+    @app.post("/v1/feedback/{item_id}/replies")
+    def reply_feedback(item_id: str, payload: ReplyRequest, request: Request) -> Dict[str, Any]:
+        _limit(writes, request)
+        return _saved(item_id, lambda: feedback.reply(item_id, name=payload.name, text=payload.text))
+
+    @app.post("/v1/feedback/{item_id}/vote")
+    def vote_feedback(item_id: str, payload: VoteRequest, request: Request) -> Dict[str, Any]:
+        _limit(votes, request)
+        return _saved(item_id, lambda: feedback.vote(
+            item_id, voter=payload.voter, value=payload.value, reply_id=payload.reply_id))
 
     if public_dir.exists():
         assets_dir = public_dir / "assets"

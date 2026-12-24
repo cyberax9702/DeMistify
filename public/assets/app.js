@@ -141,7 +141,8 @@ function updateClientPiiBanner() {
 
 function getSelectedJurisdiction() {
   const checked = els.form.querySelector('input[name="jurisdiction"]:checked');
-  return checked ? checked.value : "both";
+  // "legal:housing" and the other everyday groups all search the legal guides
+  return checked ? checked.value.split(":")[0] : "both";
 }
 
 function setSelectedJurisdiction(value) {

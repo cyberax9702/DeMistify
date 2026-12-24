@@ -4,6 +4,10 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Demistify | Plain-English Government Rules</title>
+  <meta name="color-scheme" content="light dark">
+  <link rel="icon" type="image/png" href="/assets/favicon.png">
+  <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg">
+  <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
   <link rel="stylesheet" href="/assets/styles.css">
 </head>
 <body>
@@ -12,7 +16,7 @@
   <header class="site-header">
     <div class="container header-inner">
       <div class="brand-group">
-        <span class="brand-mark" aria-hidden="true">D</span>
+        <img class="brand-mark" src="/assets/icon.svg" alt="" width="40" height="40">
         <div>
           <p class="brand-name">Demistify</p>
           <p class="brand-tagline">Free public-service translator for official government rules</p>
@@ -109,9 +113,21 @@
                   <input type="radio" id="jur-ca" name="jurisdiction" value="tax-ca">
                   <span>California Tax (FTB)</span>
                 </label>
-                <label class="radio-pill" for="jur-legal">
-                  <input type="radio" id="jur-legal" name="jurisdiction" value="legal">
-                  <span>Housing, Debt, Medical Bills, Benefits, Work &amp; Job Loss</span>
+                <label class="radio-pill" for="jur-housing">
+                  <input type="radio" id="jur-housing" name="jurisdiction" value="legal:housing">
+                  <span>Housing &amp; Renting</span>
+                </label>
+                <label class="radio-pill" for="jur-money">
+                  <input type="radio" id="jur-money" name="jurisdiction" value="legal:money">
+                  <span>Debt &amp; Medical Bills</span>
+                </label>
+                <label class="radio-pill" for="jur-benefits">
+                  <input type="radio" id="jur-benefits" name="jurisdiction" value="legal:benefits">
+                  <span>Food, Health &amp; Cash Benefits</span>
+                </label>
+                <label class="radio-pill" for="jur-work">
+                  <input type="radio" id="jur-work" name="jurisdiction" value="legal:work">
+                  <span>Work &amp; Job Loss</span>
                 </label>
               </div>
             </fieldset>
@@ -121,16 +137,16 @@
         <details class="starter-section">
           <summary class="section-eyebrow">Not sure what to ask? Try an everyday question</summary>
           <div class="starter-grid" id="starter-questions">
-            <button type="button" class="chip-btn" data-jur="legal">
+            <button type="button" class="chip-btn" data-jur="legal:housing">
               What should I know about a 3-day notice to pay rent or quit?
             </button>
-            <button type="button" class="chip-btn" data-jur="legal">
+            <button type="button" class="chip-btn" data-jur="legal:money">
               What happens if a debt collector sues me?
             </button>
-            <button type="button" class="chip-btn" data-jur="legal">
+            <button type="button" class="chip-btn" data-jur="legal:money">
               Can a hospital lower a bill I can't afford?
             </button>
-            <button type="button" class="chip-btn" data-jur="legal">
+            <button type="button" class="chip-btn" data-jur="legal:benefits">
               What are my rights if my CalFresh is denied or stopped?
             </button>
             <button type="button" class="chip-btn" data-jur="tax-fed">
@@ -151,13 +167,13 @@
             <button type="button" class="chip-btn" data-jur="both">
               How do California tax adjustments on Schedule CA differ from federal rules?
             </button>
-            <button type="button" class="chip-btn" data-jur="legal">
+            <button type="button" class="chip-btn" data-jur="legal:work">
               Who qualifies for job-protected family or medical leave under FMLA?
             </button>
-            <button type="button" class="chip-btn" data-jur="legal">
+            <button type="button" class="chip-btn" data-jur="legal:work">
               What are my basic overtime and minimum wage rights under federal law?
             </button>
-            <button type="button" class="chip-btn" data-jur="legal">
+            <button type="button" class="chip-btn" data-jur="legal:work">
               What kinds of workplace discrimination are illegal under EEOC rules?
             </button>
           </div>
@@ -270,6 +286,13 @@
           </div>
           <p id="feedback-status" class="tiny-status" role="status"></p>
         </form>
+        <div class="feedback-sort">
+          <label for="feedback-order">Sort by</label>
+          <select id="feedback-order">
+            <option value="top">Most votes</option>
+            <option value="new">Newest</option>
+          </select>
+        </div>
         <ul id="feedback-list" class="feedback-list"></ul>
       </section>
       </div>

@@ -160,6 +160,19 @@ const ES = {
   "100% free.": "100% gratis.",
   "No one should charge you to use Demistify. If anyone asks you to pay, do not pay them: go straight to": "Nadie debe cobrarle por usar Demistify. Si alguien le pide dinero, no pague: vaya directamente a",
   "Free. Never pay anyone for Demistify.": "Gratis. Nunca pague a nadie por Demistify.",
+  "Sort by": "Ordenar por",
+  "Most votes": "Más votados",
+  "Newest": "Más recientes",
+  "Reply": "Responder",
+  "Post reply": "Publicar respuesta",
+  "Your reply": "Su respuesta",
+  "Vote up": "Votar a favor",
+  "Vote down": "Votar en contra",
+  "Tester": "Probador",
+  "Housing & Renting": "Vivienda y alquiler",
+  "Debt & Medical Bills": "Deudas y cuentas médicas",
+  "Food, Health & Cash Benefits": "Beneficios de comida, salud y dinero",
+  "Work & Job Loss": "Trabajo y desempleo",
 };
 
 const LANG_KEY = "demistify.local.language";

@@ -109,6 +109,24 @@ class AccessAndFeedbackTests(unittest.TestCase):
         missing = self.client.put(f"/v1/feedback/{'0' * 32}", headers=self.auth, json={"text": "x"})
         self.assertEqual(missing.status_code, 404)
 
+    def test_replies_and_votes(self):
+        post = lambda url, body: self.client.post(url, headers=self.auth, json=body)
+        item = post("/v1/feedback", {"kind": "feature", "text": "Add Tagalog"}).json()
+        url = f"/v1/feedback/{item['id']}"
+        reply = post(url + "/replies", {"text": "Yes, call 415-555-1212"}).json()["replies"][0]
+        self.assertNotIn("555-1212", reply["text"])
+        one, two = "a" * 32, "b" * 32
+        post(url + "/vote", {"voter": one, "value": 1})
+        post(url + "/vote", {"voter": one, "value": 1})  # the same browser counts once
+        saved = post(url + "/vote", {"voter": two, "value": -1}).json()
+        self.assertEqual((saved["up"], saved["down"]), (1, 1))
+        self.assertNotIn("votes", saved)
+        saved = post(url + "/vote", {"voter": one, "value": 1, "reply_id": reply["id"]}).json()
+        self.assertEqual(saved["replies"][0]["up"], 1)
+        self.assertEqual(post(url + "/vote", {"voter": one, "value": 0}).json()["up"], 0)
+        self.assertEqual(post(url + "/vote", {"voter": one, "value": 5}).status_code, 422)
+        self.assertEqual(post(url + "/vote", {"voter": one, "value": 1, "reply_id": "nope"}).status_code, 404)
+
 
 if __name__ == "__main__":
     unittest.main()
