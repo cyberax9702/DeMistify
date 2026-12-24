@@ -125,6 +125,14 @@
   "expected": "The free warning and Gilded Ventures LLC wording show on the page and under answers."
  },
  {
+  "id": "E4",
+  "group": "Spanish wording",
+  "rev": 1,
+  "jur": "both",
+  "question": "donde estas espanol",
+  "expected": "Offers a button to the Spanish page instead of answering a rules question."
+ },
+ {
   "id": "E1",
   "group": "Spanish wording",
   "rev": 1,

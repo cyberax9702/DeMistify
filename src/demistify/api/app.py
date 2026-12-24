@@ -249,8 +249,10 @@ def create_app(
         response.headers["X-Content-Type-Options"] = "nosniff"
         response.headers["X-Frame-Options"] = "DENY"
         response.headers["Referrer-Policy"] = "no-referrer"
-        if request.url.path.startswith("/v1/ask"):
-            response.headers["Cache-Control"] = "no-store, max-age=0"
+        # Answers are never stored. Everything else is rechecked, so a new page never runs old scripts.
+        response.headers["Cache-Control"] = (
+            "no-store, max-age=0" if request.url.path.startswith("/v1/ask")
+            else response.headers.get("Cache-Control", "no-cache"))
         return response
 
     @app.get("/v1/health")

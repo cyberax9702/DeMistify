@@ -204,6 +204,8 @@ const ES = {
   "The free, privacy and legal notices are correct and natural.": "Los avisos de gratuidad, privacidad y legales son correctos y naturales.",
   "Spanish: Feedback, Test scenarios and My notes tabs": "Español: pestañas de comentarios, pruebas y notas",
   "Wording reads naturally and no English is left.": "El texto suena natural y no queda nada en inglés.",
+  "Offers a button to the Spanish page instead of answering a rules question.": "Ofrece un botón para ir a la página en español en vez de contestar sobre reglas.",
+  "Not available yet. Demistify is available in:": "Todavía no está disponible. Demistify está disponible en:",
 };
 
 const LANG_KEY = "demistify.local.language";

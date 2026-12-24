@@ -139,6 +139,25 @@ function updateClientPiiBanner() {
   return scan;
 }
 
+function showLanguageHelp(language) {
+  const open = LANGUAGES.filter((l) => l.available);
+  const text = language.available ? language.offer
+    : `${language.label}: ${t("Not available yet. Demistify is available in:")} ${open.map((l) => l.label).join(", ")}.`;
+  els.errorBanner.replaceChildren(text + " ");
+  if (language.available && language.code !== uiLanguage) {
+    const go = document.createElement("button");
+    go.type = "button";
+    go.className = "btn btn-primary btn-small";
+    go.textContent = language.label;
+    go.addEventListener("click", () => {
+      safeStorageSet(LANG_KEY, language.code);
+      window.location.reload();
+    });
+    els.errorBanner.append(go);
+  }
+  els.errorBanner.hidden = false;
+}
+
 function getSelectedJurisdiction() {
   const checked = els.form.querySelector('input[name="jurisdiction"]:checked');
   // "legal:housing" and the other everyday groups all search the legal guides
@@ -413,6 +432,13 @@ async function submitQuestion(event) {
     els.errorBanner.hidden = false;
     els.errorBanner.textContent = t("Please type a short question about a government rule first.");
     els.questionInput.focus();
+    return;
+  }
+
+  const language = requestedLanguage(rawQuestion);
+  if (language) {
+    showTab("answer");
+    showLanguageHelp(language);
     return;
   }
 
