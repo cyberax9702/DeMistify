@@ -261,7 +261,10 @@
       <div id="view-tests" class="view" role="tabpanel" aria-labelledby="tab-tests" hidden>
         <section class="answer-card">
           <h2>Help us test</h2>
-          <p class="muted-note">Run a scenario, compare the answer with what to check, then report pass or fail. Never enter your own personal details.</p>
+          <p class="muted-note">Try each item, compare with what to check, then press Pass or Fail. It is passed after 3 testers pass it with no fails. Never enter your own personal details.</p>
+          <label for="tester-code">Your tester code</label>
+          <input id="tester-code" maxlength="40" autocomplete="off">
+          <p id="tester-status" class="tiny-status" role="status"></p>
           <div id="scenario-list"></div>
         </section>
       </div>

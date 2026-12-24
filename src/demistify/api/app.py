@@ -20,6 +20,7 @@ from pydantic import BaseModel, Field
 
 from demistify.config import GCPConfig
 from demistify.feedback import BucketBackend, FeedbackStore, MemoryBackend
+from demistify.testing import ScenarioTracker
 from demistify.rag.pipeline import DemistifyPipeline
 from demistify.rag.retriever import DEFAULT_MANIFEST_PATH, RetrievalError
 from demistify.rag.synthesizer import SynthesisError
@@ -48,6 +49,13 @@ class FeedbackRequest(BaseModel):
     kind: Literal["comment", "feature"] = "comment"
     name: str = Field(default="", max_length=40)
     text: str = Field(..., min_length=1, max_length=2000)
+
+
+class ResultRequest(BaseModel):
+    code: str = Field(..., min_length=1, max_length=40)
+    scenario: str = Field(..., max_length=8)
+    verdict: Literal["pass", "fail"]
+    note: str = Field(default="", max_length=500)
 
 
 class ReplyRequest(BaseModel):
@@ -197,6 +205,10 @@ def create_app(
     if feedback is None:
         bucket = os.environ.get("FEEDBACK_BUCKET", "")
         feedback = FeedbackStore(BucketBackend(bucket) if bucket else MemoryBackend())
+    bucket = os.environ.get("FEEDBACK_BUCKET", "")
+    tracker = ScenarioTracker(*(
+        BucketBackend(bucket, folder) if bucket else MemoryBackend()
+        for folder in ("testers", "results")))
     wrong_passwords = SlidingWindowRateLimiter(max_requests=10, window_seconds=300)
     limit_per_min = int(os.environ.get("RATE_LIMIT_PER_MINUTE", "15"))
     limiter = rate_limiter or SlidingWindowRateLimiter(
@@ -340,6 +352,24 @@ def create_app(
         if item is None:
             raise HTTPException(status_code=404, detail="Feedback not found.")
         return item
+
+    app.state.tracker = tracker
+
+    @app.get("/v1/results")
+    def test_results() -> Dict[str, Any]:
+        return {"status": tracker.status()}
+
+    @app.post("/v1/results")
+    def add_result(payload: ResultRequest, request: Request) -> Dict[str, Any]:
+        _limit(writes, request)
+        try:
+            tracker.record(code=payload.code, scenario=payload.scenario,
+                           verdict=payload.verdict, note=payload.note)
+        except PermissionError as exc:
+            raise HTTPException(status_code=403, detail=str(exc)) from exc
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        return {"status": tracker.status()}
 
     @app.post("/v1/feedback")
     def add_feedback(payload: FeedbackRequest, request: Request) -> Dict[str, Any]:

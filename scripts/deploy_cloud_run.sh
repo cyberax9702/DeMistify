@@ -90,3 +90,6 @@ gcloud run deploy "${SERVICE_NAME}" \
 
 echo ""
 echo "Deployment complete."
+
+echo "Running safety and dollar-figure checks..."
+PYTHONPATH="${ROOT_DIR}/src" "${ROOT_DIR}/.venv/bin/python" "${ROOT_DIR}/scripts/check_live.py"

@@ -37,20 +37,21 @@ class MemoryBackend:
 class BucketBackend:
     """A private Cloud Storage bucket; object versioning keeps earlier edits."""
 
-    def __init__(self, bucket_name: str) -> None:
+    def __init__(self, bucket_name: str, folder: str = "feedback") -> None:
         from google.cloud import storage
 
         self.bucket = storage.Client().bucket(bucket_name)
+        self.folder = folder
 
     def read_all(self) -> List[str]:
-        return [b.download_as_text() for b in self.bucket.list_blobs(prefix="feedback/")]
+        return [b.download_as_text() for b in self.bucket.list_blobs(prefix=f"{self.folder}/")]
 
     def read(self, key: str) -> Optional[str]:
-        blob = self.bucket.get_blob(f"feedback/{key}.json")
+        blob = self.bucket.get_blob(f"{self.folder}/{key}.json")
         return blob.download_as_text() if blob else None
 
     def write(self, key: str, value: str) -> None:
-        self.bucket.blob(f"feedback/{key}.json").upload_from_string(
+        self.bucket.blob(f"{self.folder}/{key}.json").upload_from_string(
             value, content_type="application/json"
         )
 
@@ -59,7 +60,7 @@ class BucketBackend:
         from google.api_core.exceptions import PreconditionFailed
 
         for attempt in range(5):
-            blob = self.bucket.get_blob(f"feedback/{key}.json")
+            blob = self.bucket.get_blob(f"{self.folder}/{key}.json")
             if blob is None:
                 return None
             try:
