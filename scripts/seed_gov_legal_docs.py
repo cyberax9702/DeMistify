@@ -1,19 +1,19 @@
-"""Download official US Federal & California public legal rights PDFs into GCS and index them.
+"""Download the official everyday-legal guides listed in sources.json and index them.
 
-Targets high-impact, plain-text-friendly official government legal handbooks (tenant rights,
-workplace rights, fair labor / wage rights, consumer & bankruptcy basics) under the `legal/`
-prefix and triggers Vertex AI Search indexing on DATA_STORE_LEGAL.
+Covers housing, debt, medical bills, public benefits, and workplace rights. Every PDF or
+HTML page is checked before upload, then imported into DATA_STORE_LEGAL.
 """
 
 from __future__ import annotations
 
 import argparse
+import html
 import logging
 import os
+import re
 import sys
-import tempfile
 from pathlib import Path
-from typing import Dict, List, Optional
+from typing import Dict, List, Optional, Tuple
 
 import google.auth
 import requests
@@ -26,49 +26,67 @@ SRC_DIR = PROJECT_ROOT / "src"
 if str(SRC_DIR) not in sys.path:
     sys.path.insert(0, str(SRC_DIR))
 
-from demistify.config import GCPConfig  # noqa: E402
+from demistify.config import GCPConfig, load_manifest_collections  # noqa: E402
+from demistify.html_clean import main_content_html  # noqa: E402
 
 logger = logging.getLogger(__name__)
 
 LEGAL_PREFIX = "legal/"
 
-LEGAL_DOCUMENTS: List[Dict[str, str]] = [
-    {
-        "filename": "ca-tenants-guide-residential-rights-and-responsibilities.pdf",
-        "title": "California Tenants: A Guide to Residential Tenants' and Landlords' Rights and Responsibilities",
-        "agency": "California Department of Real Estate / California Courts",
-        "jurisdiction": "US-CA",
-        "url": "https://www.courts.ca.gov/documents/California-Tenants-Guide.pdf",
-    },
-    {
-        "filename": "eeoc-know-your-rights-workplace-discrimination.pdf",
-        "title": "EEOC Know Your Rights: Workplace Discrimination is Illegal",
-        "agency": "U.S. Equal Employment Opportunity Commission (EEOC)",
-        "jurisdiction": "US-Federal",
-        "url": "https://www.eeoc.gov/sites/default/files/2023-06/22-088_EEOC_KnowYourRights6.12ScreenRdr.pdf",
-    },
-    {
-        "filename": "dol-handy-reference-guide-fair-labor-standards-act.pdf",
-        "title": "U.S. Department of Labor: Handy Reference Guide to the Fair Labor Standards Act (FLSA)",
-        "agency": "U.S. Department of Labor (DOL)",
-        "jurisdiction": "US-Federal",
-        "url": "https://www.dol.gov/sites/dolgov/files/WHD/legacy/files/FairLaborStandAct.pdf",
-    },
-    {
-        "filename": "dol-employee-guide-fmla-family-medical-leave.pdf",
-        "title": "U.S. Department of Labor: The Employee's Guide to the Family and Medical Leave Act (FMLA)",
-        "agency": "U.S. Department of Labor (DOL)",
-        "jurisdiction": "US-Federal",
-        "url": "https://www.dol.gov/sites/dolgov/files/WHD/legacy/files/employeeguide.pdf",
-    },
-    {
-        "filename": "cfpb-consumer-guide-debt-collection-rights.pdf",
-        "title": "CFPB: Know Your Rights When a Debt Collector Calls",
-        "agency": "Consumer Financial Protection Bureau (CFPB)",
-        "jurisdiction": "US-Federal",
-        "url": "https://files.consumerfinance.gov/f/documents/cfpb_your-money-your-goals_debt_collection_handout.pdf",
-    },
-]
+CONTENT_TYPES = {".pdf": "application/pdf", ".html": "text/html"}
+
+
+def load_legal_documents(prefix: str = LEGAL_PREFIX) -> List[Dict[str, str]]:
+    """Read the `legal/` guides from sources.json, the single source of truth."""
+    return [
+        doc
+        for col in load_manifest_collections()
+        if col.get("prefix") == prefix
+        for doc in col.get("documents", [])
+        if doc.get("source_url")
+        and (doc.get("retrieval_mode") == "automated" or doc.get("local_path"))
+    ]
+
+
+def payload_problem(filename: str, payload: bytes, expect_text: str = "") -> str:
+    """Return why a download must not be indexed, or "" when it looks right.
+
+    Government sites often answer bots with an HTML error or "verify you are human"
+    page and a 200 status. Indexing one would let Demistify cite it as official text.
+    """
+    if not payload:
+        return "Zero-byte file"
+    if filename.endswith(".pdf"):
+        return "" if payload.startswith(b"%PDF-") else "Non-PDF payload"
+    text = payload.decode("utf-8", errors="replace")
+    visible = re.sub(r"(?is)<(script|style)\b.*?</\1>|<[^>]+>", " ", text)
+    visible = " ".join(html.unescape(visible).split())
+    if "<html" not in text[:5000].lower():
+        return "Not an HTML page"
+    if len(visible) < 800:
+        return "Page has almost no text (possible bot check or script-only page)"
+    if expect_text and expect_text.lower() not in visible.lower():
+        return f"Expected text not found: {expect_text!r}"
+    return ""
+
+
+def decode_page(payload: bytes) -> str:
+    try:
+        return payload.decode("utf-8")
+    except UnicodeDecodeError:
+        return payload.decode("cp1252", errors="replace")
+
+
+def prepare_payload(doc: Dict[str, str], payload: bytes) -> Tuple[bytes, str]:
+    """Check a download and strip web menus. Returns (bytes to index, problem or "")."""
+    filename, expect_text = doc["filename"], doc.get("expect_text", "")
+    problem = payload_problem(filename, payload, expect_text)
+    if problem or filename.endswith(".pdf"):
+        return payload, problem
+    cleaned = main_content_html(decode_page(payload), doc["title"], doc.get("language", "en")).encode("utf-8")
+    problem = payload_problem(filename, cleaned, expect_text)
+    return cleaned, f"After removing menus: {problem}" if problem else ""
+
 
 HEADERS = {
     "User-Agent": os.environ.get(
@@ -83,17 +101,19 @@ def seed_legal_documents(
     config: Optional[GCPConfig] = None,
     dry_run: bool = False,
     wait_for_completion: bool = True,
+    prefix: str = LEGAL_PREFIX,
 ) -> Dict[str, object]:
     """Download available official legal PDFs, upload to GCS `legal/`, and index them."""
     cfg = config or GCPConfig()
-    data_store_id = cfg.data_store_for_prefix(LEGAL_PREFIX)
+    data_store_id = cfg.data_store_for_prefix(prefix)
+    documents = load_legal_documents(prefix)
 
     if dry_run:
         return {
             "dry_run": True,
             "bucket": cfg.bucket_name,
             "data_store_id": data_store_id,
-            "planned_documents": [d["filename"] for d in LEGAL_DOCUMENTS],
+            "planned_documents": [d["filename"] for d in documents],
         }
 
     creds, _ = google.auth.default(
@@ -106,57 +126,39 @@ def seed_legal_documents(
     uploaded: List[Dict[str, str]] = []
     skipped: List[Dict[str, str]] = []
 
-    with tempfile.TemporaryDirectory() as tmpdir:
-        tmp_path = Path(tmpdir)
-        for doc in LEGAL_DOCUMENTS:
-            filename = doc["filename"]
-            url = doc["url"]
-            local_file = tmp_path / filename
-            gcs_path = f"{LEGAL_PREFIX}{filename}"
+    for doc in documents:
+        filename = doc["filename"]
+        url = doc["source_url"]
+        gcs_path = f"{prefix}{filename}"
+        payload = b""
 
-            print(f"Downloading {url} ...")
-            try:
-                with requests.get(url, headers=HEADERS, stream=True, timeout=60) as resp:
-                    resp.raise_for_status()
-                    content_type = resp.headers.get("Content-Type", "").lower()
-                    if "pdf" not in content_type and not url.lower().endswith(".pdf"):
-                        print(f"  [SKIP] Unexpected Content-Type: {content_type}")
-                        skipped.append({"filename": filename, "reason": f"Content-Type {content_type}"})
-                        continue
-                    with open(local_file, "wb") as handle:
-                        for chunk in resp.iter_content(chunk_size=65536):
-                            if chunk:
-                                handle.write(chunk)
-            except requests.exceptions.Timeout as exc:
-                print(f"  [TIMEOUT] {url}: {exc}")
-                skipped.append({"filename": filename, "reason": f"Timeout: {exc}"})
-                continue
-            except requests.exceptions.RequestException as exc:
-                print(f"  [ERROR] {url}: {exc}")
-                skipped.append({"filename": filename, "reason": str(exc)})
-                continue
+        print(f"Reading {doc.get('local_path') or url} ...")
+        try:
+            if doc.get("local_path"):  # saved by hand: the site blocks automated downloads
+                content = (PROJECT_ROOT / doc["local_path"]).read_bytes()
+            else:
+                resp = requests.get(url, headers=HEADERS, timeout=60)
+                resp.raise_for_status()
+                content = resp.content
+            payload, problem = prepare_payload(doc, content)
+        except (requests.exceptions.RequestException, OSError) as exc:
+            problem = f"{type(exc).__name__}: {exc}"
+        if problem:
+            print(f"  [SKIP] {problem}")
+            skipped.append({"filename": filename, "url": url, "reason": problem})
+            continue
 
-            size_bytes = local_file.stat().st_size
-            if size_bytes == 0:
-                print(f"  [SKIP] Zero-byte download for {filename}")
-                skipped.append({"filename": filename, "reason": "Zero-byte file"})
-                continue
+        blob = bucket.blob(gcs_path)
+        content_type = CONTENT_TYPES[Path(filename).suffix]
+        blob.upload_from_string(payload, content_type=content_type)
+        print(f"  [OK] Uploaded {gcs_path} ({len(payload) / 1_048_576:.2f} MB)")
+        uploaded.append(doc)
 
-            # Verify PDF magic header so HTML error pages aren't uploaded as PDFs
-            with open(local_file, "rb") as check_f:
-                magic = check_f.read(5)
-            if magic != b"%PDF-":
-                print(f"  [SKIP] Not a valid PDF binary (header={magic!r}) for {filename}")
-                skipped.append({"filename": filename, "reason": "Non-PDF payload"})
-                continue
-
-            size_mb = size_bytes / (1024 * 1024)
-            print(f"  Downloaded {size_mb:.2f} MB -> uploading to gs://{cfg.bucket_name}/{gcs_path}")
-            blob = bucket.blob(gcs_path)
-            blob.content_type = "application/pdf"
-            blob.upload_from_filename(str(local_file))
-            print(f"  [OK] Uploaded {gcs_path}")
-            uploaded.append(doc)
+    if skipped:
+        print("\nSave these in your browser to data/raw/legal/ under the exact filename shown,")
+        print("then run scripts/upload_local_docs.py --prefix legal/ --local-dir data/raw/legal")
+        for item in skipped:
+            print(f"  {item['filename']}  <-  {item['url']}")
 
     if not uploaded:
         return {"uploaded": [], "skipped": skipped, "status": "no_files_uploaded"}
@@ -168,16 +170,17 @@ def seed_legal_documents(
         data_store=data_store_id,
         branch="default_branch",
     )
-    gcs_uri = f"gs://{cfg.bucket_name}/{LEGAL_PREFIX}*.pdf"
+    suffixes = sorted({Path(d["filename"]).suffix for d in uploaded})
+    gcs_uris = [f"gs://{cfg.bucket_name}/{prefix}*{ext}" for ext in suffixes]
     request = discoveryengine.ImportDocumentsRequest(
         parent=parent,
         gcs_source=discoveryengine.GcsSource(
-            input_uris=[gcs_uri],
+            input_uris=gcs_uris,
             data_schema="content",
         ),
         reconciliation_mode=discoveryengine.ImportDocumentsRequest.ReconciliationMode.INCREMENTAL,
     )
-    print(f"\nTriggering import for {data_store_id} from {gcs_uri} ...")
+    print(f"\nTriggering import for {data_store_id} from {', '.join(gcs_uris)} ...")
     try:
         operation = de_client.import_documents(request=request)
         print(f"  Operation started: {operation.operation.name}")
@@ -209,10 +212,12 @@ def main() -> int:
     parser = argparse.ArgumentParser(description="Seed official US/CA public legal guides.")
     parser.add_argument("--dry-run", action="store_true")
     parser.add_argument("--no-wait", action="store_true")
+    parser.add_argument("--prefix", default=LEGAL_PREFIX, choices=["legal/", "legal-es/"])
     args = parser.parse_args()
     result = seed_legal_documents(
         dry_run=args.dry_run,
         wait_for_completion=not args.no_wait,
+        prefix=args.prefix,
     )
     print("\nSummary:", result)
     return 0

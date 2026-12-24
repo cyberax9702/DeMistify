@@ -4,19 +4,38 @@ from __future__ import annotations
 
 from typing import Any, Dict, List, Optional
 
+from demistify import spanish
 from demistify.config import GCPConfig
 from demistify.guardrails.legal import (
-    CRISIS_RESOURCES,
-    DEFAULT_OFFICIAL_RESOURCES,
     EDUCATIONAL_DISCLAIMER,
     GuardrailAction,
+    IntentAssessment,
     classify_intent,
+    drop_stale_figures,
+    nationwide_resources,
+    select_resources,
     verify_grounded_response,
 )
-from demistify.guardrails.pii import scan_and_scrub_pii
+from demistify.guardrails.pii import PIIScanResult, scan_and_scrub_pii
 from demistify.rag.discovery_answer import DiscoveryEngineAnswerClient
 from demistify.rag.retriever import GovDocRetriever, RetrievedPassage
 from demistify.rag.synthesizer import PlainEnglishSynthesizer
+from demistify.language import detect_language, has_english, help_for, language_resources
+from demistify.topics import OfficialResource
+
+
+def _citation(passage: RetrievedPassage, quote: str) -> Dict[str, Any]:
+    return {
+        "source_id": passage.source_id,
+        "document_title": passage.document_title,
+        "agency": passage.agency,
+        "jurisdiction": passage.jurisdiction,
+        "filename": passage.filename,
+        "page_number": passage.page_number,
+        "official_url": passage.official_url,
+        "quote_summary": quote,
+        "official_excerpt": passage.excerpt[:450],
+    }
 
 
 class DemistifyPipeline:
@@ -58,16 +77,36 @@ class DemistifyPipeline:
             discovery_answer_client or DiscoveryEngineAnswerClient(config=self.config)
         )
 
+    def _route(self, jurisdiction: str, intent: IntentAssessment) -> str:
+        """Widen or focus the default scope; an explicit user choice is always respected.
+
+        Keyword topics will never cover how everyone talks, so a question we cannot
+        place still searches every guide instead of silently searching tax only.
+        """
+        if jurisdiction.lower().strip() not in ("both", "auto"):
+            return jurisdiction
+        if not self.config.has_data_store("legal/"):
+            return jurisdiction
+        if intent.topics:
+            return "all" if intent.is_tax_question else "legal"
+        return jurisdiction if intent.is_tax_question else "all"
+
     def ask(
         self,
         question: str,
         *,
         jurisdiction: str = "both",
         pii_mode: str = "block",
+        language: str = "en",
     ) -> Dict[str, Any]:
         """Process a user question statelessly without persisting any user text."""
         # 1. Privacy / PII gate BEFORE anything leaves our server
         pii_scan = scan_and_scrub_pii(question, mode=pii_mode)
+        if self.config.has_data_store(spanish.PREFIX):
+            typed = detect_language(pii_scan.redacted_text)
+            # With the page in Spanish, a short question with no English words is Spanish
+            if typed == "es" or (language == "es" and typed == "en" and not has_english(question)):
+                return self._ask_spanish(pii_scan)
         if pii_scan.blocked:
             return self._early_response(
                 status="blocked_pii",
@@ -80,7 +119,22 @@ class DemistifyPipeline:
 
         safe_question = pii_scan.redacted_text
 
-        # 2. Pre-generation legal & scope guardrail
+        # 2a. Guardrails only understand English, so never answer other languages unchecked
+        language_help = help_for(safe_question)
+        if language_help is not None:
+            response = self._early_response(
+                status="abstained",
+                short_answer=language_help.message,
+                jurisdiction=jurisdiction,
+                pii_warning=pii_scan.user_warning,
+                intent_category="unsupported_language",
+                synthesis_backend=self.synthesis_backend,
+                resources=list(language_resources(language_help.code)),
+            )
+            response["answer_language"] = language_help.message_language
+            return response
+
+        # 2b. Pre-generation legal & scope guardrail
         intent = classify_intent(safe_question, jurisdiction=jurisdiction)
         if intent.action in (GuardrailAction.REFUSE, GuardrailAction.ABSTAIN):
             return self._early_response(
@@ -92,24 +146,62 @@ class DemistifyPipeline:
                 intent_category=intent.category,
                 synthesis_backend=self.synthesis_backend,
                 is_urgent_crisis=intent.is_urgent_crisis,
+                framing_notice=intent.framing_notice,
+                resources=(
+                    nationwide_resources()
+                    if intent.category == "out_of_scope_jurisdiction"
+                    and not intent.is_tax_question
+                    else None
+                ),
             )
 
+        jurisdiction = self._route(jurisdiction, intent)
         reframe = intent.action == GuardrailAction.EDUCATIONAL_REFRAME
+
+        other_state = intent.detected_out_of_scope_jurisdiction
+        model_question = safe_question
+        if other_state:
+            model_question = (
+                f"{safe_question}\n(This person is in {other_state}, not California. "
+                f"Explain federal rules only and leave out California rules.)"
+            )
 
         # 3 & 4. Retrieval + Plain-English synthesis via selected backend
         if self.synthesis_backend == "discoveryengine":
             raw_answer, passages = self.discovery_answer_client.answer(
-                question=safe_question,
+                question=model_question,
                 jurisdiction=jurisdiction,
                 reframe_as_general_criteria=reframe,
             )
         else:
             passages = self.retriever.search(safe_question, jurisdiction=jurisdiction)
             raw_answer = self.synthesizer.synthesize(
-                question=safe_question,
+                question=model_question,
                 passages=passages,
                 reframe_as_general_criteria=reframe,
             )
+
+        if other_state and passages and all(p.jurisdiction == "US-CA" for p in passages):
+            return self._early_response(
+                status="abstained",
+                short_answer=(
+                    f"The only guides I found for this are California's, and {other_state}'s rules "
+                    f"may be different, so I won't guess. LawHelp.org lists free legal help in "
+                    f"every state."
+                ),
+                jurisdiction=jurisdiction,
+                pii_warning=pii_scan.user_warning,
+                intent_category="out_of_scope_jurisdiction",
+                synthesis_backend=self.synthesis_backend,
+                resources=nationwide_resources(),
+            )
+
+        for key in ("short_answer", "plain_english_steps", "watch_out_for", "action_checklist"):
+            value = raw_answer.get(key)
+            if isinstance(value, str):
+                raw_answer[key] = drop_stale_figures(value)
+            elif isinstance(value, list):
+                raw_answer[key] = [v for v in map(drop_stale_figures, value) if v]
 
         passage_map: Dict[str, RetrievedPassage] = {p.source_id: p for p in passages}
 
@@ -118,6 +210,8 @@ class DemistifyPipeline:
             raw_answer,
             allowed_source_ids=list(passage_map.keys()),
             is_urgent_crisis=intent.is_urgent_crisis,
+            topics=intent.topics,
+            tax_question=intent.is_tax_question,
         )
 
         # Enrich verified citations with authoritative metadata & official .gov links
@@ -126,19 +220,7 @@ class DemistifyPipeline:
             sid = cit.get("source_id")
             passage = passage_map.get(sid)
             if passage is not None:
-                enriched_citations.append(
-                    {
-                        "source_id": sid,
-                        "document_title": passage.document_title,
-                        "agency": passage.agency,
-                        "jurisdiction": passage.jurisdiction,
-                        "filename": passage.filename,
-                        "page_number": passage.page_number,
-                        "official_url": passage.official_url,
-                        "quote_summary": cit.get("quote_summary", ""),
-                        "official_excerpt": passage.excerpt[:450],
-                    }
-                )
+                enriched_citations.append(_citation(passage, cit.get("quote_summary", "")))
 
         verified["citations"] = enriched_citations
         verified["jurisdiction_scope"] = jurisdiction
@@ -152,6 +234,64 @@ class DemistifyPipeline:
         )
         return verified
 
+    def _ask_spanish(self, pii_scan: PIIScanResult) -> Dict[str, Any]:
+        """Spanish question, Spanish safety rules, official Spanish guides only."""
+        warning = None
+        if pii_scan.user_warning:
+            warning = (
+                "Detectamos datos personales. Por su privacidad, no escriba números de Seguro "
+                "Social, de cuentas, teléfonos ni correos."
+            )
+        intent = spanish.classify(pii_scan.redacted_text)
+
+        def early(status: str, text: str, category: str, **kwargs: Any) -> Dict[str, Any]:
+            return self._in_spanish(
+                self._early_response(
+                    status=status,
+                    short_answer=text,
+                    jurisdiction=spanish.PREFIX.rstrip("/"),
+                    pii_warning=warning,
+                    intent_category=category,
+                    synthesis_backend=self.synthesis_backend,
+                    framing_notice=spanish.URGENT if intent.urgent else None,
+                    resources=spanish.resources(intent.urgent, **kwargs),
+                )
+            )
+
+        if pii_scan.blocked:
+            return early("blocked_pii", warning or "", "pii_blocked")
+        if intent.refuse:
+            return early("refused", spanish.REFUSAL, "evasion_refusal")
+        if intent.other_state and not intent.federal:
+            return early(
+                "abstained",
+                spanish.OTHER_STATE.format(state=intent.other_state),
+                "out_of_scope_jurisdiction",
+                other_state=True,
+            )
+
+        raw, passages = self.discovery_answer_client.answer(
+            question=pii_scan.redacted_text, jurisdiction="legal-es"
+        )
+        passages = [p for p in passages if p.prefix == spanish.PREFIX]
+        if raw.get("status") != "answered" or not passages:
+            return early("abstained", spanish.NO_SOURCE, "no_spanish_source")
+
+        response = early("answered", "", "general_rule_explanation")
+        response["short_answer"] = drop_stale_figures(raw.get("short_answer", ""))
+        for key in ("plain_english_steps", "watch_out_for", "action_checklist"):
+            response[key] = [v for v in map(drop_stale_figures, raw.get(key) or []) if v]
+        response["jargon_glossary"] = raw.get("jargon_glossary") or []
+        response["citations"] = [_citation(p, p.excerpt[:220]) for p in passages[:5]]
+        return response
+
+    @staticmethod
+    def _in_spanish(response: Dict[str, Any]) -> Dict[str, Any]:
+        response["answer_language"] = "es"
+        response["disclaimer"] = spanish.DISCLAIMER
+        response["privacy_guarantee"] = spanish.PRIVACY
+        return response
+
     @staticmethod
     def _early_response(
         *,
@@ -162,10 +302,10 @@ class DemistifyPipeline:
         intent_category: str,
         synthesis_backend: str,
         is_urgent_crisis: bool = False,
+        framing_notice: Optional[str] = None,
+        resources: Optional[List[OfficialResource]] = None,
     ) -> Dict[str, Any]:
-        resources = list(DEFAULT_OFFICIAL_RESOURCES)
-        if is_urgent_crisis:
-            resources = list(CRISIS_RESOURCES) + resources
+        resources = resources or select_resources(urgent=is_urgent_crisis)
         return {
             "status": status,
             "short_answer": short_answer,
@@ -177,7 +317,7 @@ class DemistifyPipeline:
             "jurisdiction_scope": jurisdiction,
             "synthesis_backend": synthesis_backend,
             "intent_category": intent_category,
-            "framing_notice": None,
+            "framing_notice": framing_notice,
             "pii_warning": pii_warning,
             "disclaimer": EDUCATIONAL_DISCLAIMER,
             "official_resources": [

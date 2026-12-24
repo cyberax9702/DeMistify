@@ -125,6 +125,12 @@ class GCPConfig:
             raise KeyError(f"Unknown GCS prefix '{normalized}'.")
         return self.data_store_map[normalized]
 
+    def has_data_store(self, prefix: str) -> bool:
+        """True when a real (non-placeholder) data store is configured for a prefix."""
+        normalized = prefix if prefix.endswith("/") else f"{prefix}/"
+        ds_id = self.data_store_map.get(normalized, "")
+        return bool(ds_id) and not ds_id.startswith("your-")
+
     def data_store_path(self, prefix: str) -> str:
         """Return the full Discovery Engine resource path for a GCS prefix."""
         ds_id = self.data_store_for_prefix(prefix)

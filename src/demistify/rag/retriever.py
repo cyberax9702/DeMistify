@@ -67,8 +67,9 @@ def _load_source_lookup(manifest_path: Path = DEFAULT_MANIFEST_PATH) -> Dict[str
             if fname:
                 lookup[fname] = {
                     "prefix": prefix,
-                    "jurisdiction": jurisdiction,
-                    "agency": agency,
+                    # One collection can hold guides from several agencies and states
+                    "jurisdiction": doc.get("jurisdiction", jurisdiction),
+                    "agency": doc.get("agency", agency),
                     "title": doc.get("title", fname),
                     "source_url": doc.get(
                         "source_url", AGENCY_PORTAL_FALLBACKS.get(prefix, "")
@@ -114,12 +115,14 @@ class GovDocRetriever:
     def resolve_prefixes(self, jurisdiction: str) -> List[str]:
         """Map a user-facing jurisdiction choice to Discovery Engine GCS prefixes."""
         key = jurisdiction.lower().strip()
-        if key in ("both", "all", "auto"):
+        if key == "all":
+            return [p for p in self.config.data_store_map if not p.endswith("-es/")]
+        if key in ("both", "auto"):
             # Return all indexed prefixes present in config (defaulting to fed + ca)
             return [
                 p
                 for p in self.config.data_store_map.keys()
-                if p != "legal/" or len(self.config.data_store_map) == 1
+                if (p != "legal/" and not p.endswith("-es/")) or len(self.config.data_store_map) == 1
             ]
         aliases = {
             "tax-fed": "tax-fed/",

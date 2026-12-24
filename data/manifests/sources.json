@@ -14,7 +14,12 @@
       "prefix": "tax-fed/",
       "data_store_env_var": "DATA_STORE_TAX_FED",
       "jurisdiction": "US-Federal",
-      "jurisdiction_keywords": ["federal", "irs", "us federal", "united states"],
+      "jurisdiction_keywords": [
+        "federal",
+        "irs",
+        "us federal",
+        "united states"
+      ],
       "domain": "tax",
       "agency": "Internal Revenue Service (IRS)",
       "official_portal_url": "https://www.irs.gov/forms-instructions",
@@ -84,6 +89,24 @@
           "title": "IRS Publication 15-T (2026): Federal Income Tax Withholding Methods",
           "source_url": "https://www.irs.gov/pub/irs-pdf/p15t.pdf",
           "retrieval_mode": "automated"
+        },
+        {
+          "filename": "irs-pub-1-your-rights-as-a-taxpayer.pdf",
+          "title": "IRS Publication 1: Your Rights as a Taxpayer",
+          "source_url": "https://www.irs.gov/pub/irs-pdf/p1.pdf",
+          "retrieval_mode": "automated"
+        },
+        {
+          "filename": "irs-pub-594-collection-process.pdf",
+          "title": "IRS Publication 594: The IRS Collection Process",
+          "source_url": "https://www.irs.gov/pub/irs-pdf/p594.pdf",
+          "retrieval_mode": "automated"
+        },
+        {
+          "filename": "irs-pub-596-earned-income-credit.pdf",
+          "title": "IRS Publication 596: Earned Income Credit (EIC)",
+          "source_url": "https://www.irs.gov/pub/irs-pdf/p596.pdf",
+          "retrieval_mode": "automated"
         }
       ]
     },
@@ -92,7 +115,10 @@
       "prefix": "tax-ca/",
       "data_store_env_var": "DATA_STORE_TAX_CA",
       "jurisdiction": "US-CA",
-      "jurisdiction_keywords": ["california", "ftb"],
+      "jurisdiction_keywords": [
+        "california",
+        "ftb"
+      ],
       "domain": "tax",
       "agency": "California Franchise Tax Board (FTB)",
       "official_portal_url": "https://www.ftb.ca.gov/forms/index.html",
@@ -104,39 +130,130 @@
         "How do California tax adjustments on Schedule CA differ from federal rules?"
       ],
       "documents": [
-        { "filename": "2025-3514-booklet.html", "title": "2025 FTB 3514 Booklet: California Earned Income Tax Credit (CalEITC)", "retrieval_mode": "manual_local_upload" },
-        { "filename": "2025-3514.pdf", "title": "2025 Form FTB 3514: California Earned Income Tax Credit", "retrieval_mode": "manual_local_upload" },
-        { "filename": "2025-540-2ez-taxtable-household.pdf", "title": "2025 Form 540 2EZ Tax Table (Head of Household)", "retrieval_mode": "manual_local_upload" },
-        { "filename": "2025-540-2ez-taxtable-married.pdf", "title": "2025 Form 540 2EZ Tax Table (Married/RDP Filing Jointly)", "retrieval_mode": "manual_local_upload" },
-        { "filename": "2025-540-2ez-taxtable-single.pdf", "title": "2025 Form 540 2EZ Tax Table (Single)", "retrieval_mode": "manual_local_upload" },
-        { "filename": "2025-540-2ez.pdf", "title": "2025 Form 540 2EZ: California Resident Income Tax Return", "retrieval_mode": "manual_local_upload" },
-        { "filename": "2025-540-booklet.html", "title": "2025 Form 540 Personal Income Tax Booklet", "retrieval_mode": "manual_local_upload" },
-        { "filename": "2025-540-ca-instructions.html", "title": "2025 Schedule CA (540) Instructions: California Adjustments", "retrieval_mode": "manual_local_upload" },
-        { "filename": "2025-540-ca.pdf", "title": "2025 Schedule CA (540): California Adjustments - Residents", "retrieval_mode": "manual_local_upload" },
-        { "filename": "2025-540-taxtable.pdf", "title": "2025 California Tax Table (Form 540)", "retrieval_mode": "manual_local_upload" },
-        { "filename": "2025-540.pdf", "title": "2025 Form 540: California Resident Income Tax Return", "retrieval_mode": "manual_local_upload" },
-        { "filename": "2025-540nr-booklet.html", "title": "2025 Form 540NR Nonresident or Part-Year Resident Booklet", "retrieval_mode": "manual_local_upload" },
-        { "filename": "2025-540nr.pdf", "title": "2025 Form 540NR: California Nonresident or Part-Year Resident Income Tax Return", "retrieval_mode": "manual_local_upload" },
-        { "filename": "2025-568-booklet.html", "title": "2025 Form 568 Limited Liability Company Tax Booklet", "retrieval_mode": "manual_local_upload" },
-        { "filename": "2025-568.pdf", "title": "2025 Form 568: Limited Liability Company Return of Income", "retrieval_mode": "manual_local_upload" },
-        { "filename": "2026-3522.pdf", "title": "2026 Form FTB 3522: LLC Tax Voucher", "retrieval_mode": "manual_local_upload" },
-        { "filename": "2026-540-es-instructions.html", "title": "2026 Form 540-ES Instructions: Estimated Tax for Individuals", "retrieval_mode": "manual_local_upload" },
-        { "filename": "2026-540-es.pdf", "title": "2026 Form 540-ES: Estimated Tax for Individuals", "retrieval_mode": "manual_local_upload" },
-        { "filename": "2026-593-instructions.html", "title": "2026 Form 593 Instructions: Real Estate Withholding Statement", "retrieval_mode": "manual_local_upload" },
-        { "filename": "2026-593.pdf", "title": "2026 Form 593: Real Estate Withholding Statement", "retrieval_mode": "manual_local_upload" }
+        {
+          "filename": "2025-3514-booklet.html",
+          "title": "2025 FTB 3514 Booklet: California Earned Income Tax Credit (CalEITC)",
+          "retrieval_mode": "manual_local_upload"
+        },
+        {
+          "filename": "2025-3514.pdf",
+          "title": "2025 Form FTB 3514: California Earned Income Tax Credit",
+          "retrieval_mode": "manual_local_upload"
+        },
+        {
+          "filename": "2025-540-2ez-taxtable-household.pdf",
+          "title": "2025 Form 540 2EZ Tax Table (Head of Household)",
+          "retrieval_mode": "manual_local_upload"
+        },
+        {
+          "filename": "2025-540-2ez-taxtable-married.pdf",
+          "title": "2025 Form 540 2EZ Tax Table (Married/RDP Filing Jointly)",
+          "retrieval_mode": "manual_local_upload"
+        },
+        {
+          "filename": "2025-540-2ez-taxtable-single.pdf",
+          "title": "2025 Form 540 2EZ Tax Table (Single)",
+          "retrieval_mode": "manual_local_upload"
+        },
+        {
+          "filename": "2025-540-2ez.pdf",
+          "title": "2025 Form 540 2EZ: California Resident Income Tax Return",
+          "retrieval_mode": "manual_local_upload"
+        },
+        {
+          "filename": "2025-540-booklet.html",
+          "title": "2025 Form 540 Personal Income Tax Booklet",
+          "retrieval_mode": "manual_local_upload"
+        },
+        {
+          "filename": "2025-540-ca-instructions.html",
+          "title": "2025 Schedule CA (540) Instructions: California Adjustments",
+          "retrieval_mode": "manual_local_upload"
+        },
+        {
+          "filename": "2025-540-ca.pdf",
+          "title": "2025 Schedule CA (540): California Adjustments - Residents",
+          "retrieval_mode": "manual_local_upload"
+        },
+        {
+          "filename": "2025-540-taxtable.pdf",
+          "title": "2025 California Tax Table (Form 540)",
+          "retrieval_mode": "manual_local_upload"
+        },
+        {
+          "filename": "2025-540.pdf",
+          "title": "2025 Form 540: California Resident Income Tax Return",
+          "retrieval_mode": "manual_local_upload"
+        },
+        {
+          "filename": "2025-540nr-booklet.html",
+          "title": "2025 Form 540NR Nonresident or Part-Year Resident Booklet",
+          "retrieval_mode": "manual_local_upload"
+        },
+        {
+          "filename": "2025-540nr.pdf",
+          "title": "2025 Form 540NR: California Nonresident or Part-Year Resident Income Tax Return",
+          "retrieval_mode": "manual_local_upload"
+        },
+        {
+          "filename": "2025-568-booklet.html",
+          "title": "2025 Form 568 Limited Liability Company Tax Booklet",
+          "retrieval_mode": "manual_local_upload"
+        },
+        {
+          "filename": "2025-568.pdf",
+          "title": "2025 Form 568: Limited Liability Company Return of Income",
+          "retrieval_mode": "manual_local_upload"
+        },
+        {
+          "filename": "2026-3522.pdf",
+          "title": "2026 Form FTB 3522: LLC Tax Voucher",
+          "retrieval_mode": "manual_local_upload"
+        },
+        {
+          "filename": "2026-540-es-instructions.html",
+          "title": "2026 Form 540-ES Instructions: Estimated Tax for Individuals",
+          "retrieval_mode": "manual_local_upload"
+        },
+        {
+          "filename": "2026-540-es.pdf",
+          "title": "2026 Form 540-ES: Estimated Tax for Individuals",
+          "retrieval_mode": "manual_local_upload"
+        },
+        {
+          "filename": "2026-593-instructions.html",
+          "title": "2026 Form 593 Instructions: Real Estate Withholding Statement",
+          "retrieval_mode": "manual_local_upload"
+        },
+        {
+          "filename": "2026-593.pdf",
+          "title": "2026 Form 593: Real Estate Withholding Statement",
+          "retrieval_mode": "manual_local_upload"
+        }
       ]
     },
     {
       "id": "legal",
       "prefix": "legal/",
       "data_store_env_var": "DATA_STORE_LEGAL",
-      "jurisdiction": "US-Federal",
-      "jurisdiction_keywords": ["federal legal", "workplace rights", "fmla", "flsa", "eeoc", "overtime"],
+      "jurisdiction": "US-Federal + US-CA",
+      "jurisdiction_keywords": [
+        "federal legal",
+        "workplace rights",
+        "fmla",
+        "flsa",
+        "eeoc",
+        "overtime"
+      ],
       "domain": "legal",
-      "agency": "U.S. Department of Labor (DOL) & EEOC",
+      "agency": "Housing, Debt, Medical Bills, Benefits & Workplace Rights Guides",
       "official_portal_url": "https://www.dol.gov/agencies/whd",
       "status": "indexed",
       "starter_questions": [
+        "What should I know about a 3-day notice to pay rent or quit?",
+        "What happens if a debt collector sues me?",
+        "Can a hospital lower a bill I can't afford?",
+        "What are my rights if my CalFresh is denied or stopped?",
         "Who qualifies for job-protected family or medical leave under FMLA?",
         "What are my basic overtime and minimum wage rights under federal law?",
         "What kinds of workplace discrimination are illegal under EEOC rules?"
@@ -146,19 +263,873 @@
           "filename": "eeoc-know-your-rights-workplace-discrimination.pdf",
           "title": "EEOC Know Your Rights: Workplace Discrimination is Illegal",
           "source_url": "https://www.eeoc.gov/sites/default/files/2023-06/22-088_EEOC_KnowYourRights6.12ScreenRdr.pdf",
-          "retrieval_mode": "automated"
+          "retrieval_mode": "automated",
+          "agency": "U.S. Equal Employment Opportunity Commission (EEOC)",
+          "topic": "workplace"
         },
         {
           "filename": "dol-handy-reference-guide-fair-labor-standards-act.pdf",
           "title": "U.S. Department of Labor: Handy Reference Guide to the Fair Labor Standards Act (FLSA)",
           "source_url": "https://www.dol.gov/sites/dolgov/files/WHD/legacy/files/FairLaborStandAct.pdf",
-          "retrieval_mode": "automated"
+          "retrieval_mode": "automated",
+          "agency": "U.S. Department of Labor (DOL)",
+          "topic": "workplace"
         },
         {
           "filename": "dol-employee-guide-fmla-family-medical-leave.pdf",
           "title": "U.S. Department of Labor: The Employee's Guide to the Family and Medical Leave Act (FMLA)",
           "source_url": "https://www.dol.gov/sites/dolgov/files/WHD/legacy/files/employeeguide.pdf",
+          "retrieval_mode": "automated",
+          "agency": "U.S. Department of Labor (DOL)",
+          "topic": "workplace"
+        },
+        {
+          "filename": "dre-2026-ca-landlord-tenant-guide.pdf",
+          "title": "California Tenants: A Guide to Residential Tenants' and Landlords' Rights and Responsibilities (2026 Edition)",
+          "source_url": "https://www.dre.ca.gov/publications/ResourceGuidebook/2026_Landlord_Tenant_Guide.pdf",
+          "agency": "California Department of Real Estate (DRE)",
+          "jurisdiction": "US-CA",
+          "topic": "housing",
           "retrieval_mode": "automated"
+        },
+        {
+          "filename": "ca-ag-know-your-rights-tenants.pdf",
+          "title": "California Attorney General: Know Your Rights as a California Tenant",
+          "source_url": "https://www.oag.ca.gov/system/files/media/Know-Your-Rights-Tenants-English.pdf",
+          "agency": "California Department of Justice, Office of the Attorney General",
+          "jurisdiction": "US-CA",
+          "topic": "housing",
+          "retrieval_mode": "automated"
+        },
+        {
+          "filename": "ca-courts-eviction-tenant-overview.html",
+          "title": "California Courts Self-Help: Eviction Process for Tenants",
+          "source_url": "https://selfhelp.courts.ca.gov/eviction-tenant",
+          "agency": "Judicial Council of California (California Courts)",
+          "jurisdiction": "US-CA",
+          "topic": "housing",
+          "retrieval_mode": "automated",
+          "expect_text": "respond"
+        },
+        {
+          "filename": "ca-courts-eviction-tenant-notice.html",
+          "title": "California Courts Self-Help: Eviction Notices for Tenants",
+          "source_url": "https://selfhelp.courts.ca.gov/eviction-tenant/notice",
+          "agency": "Judicial Council of California (California Courts)",
+          "jurisdiction": "US-CA",
+          "topic": "housing",
+          "retrieval_mode": "automated",
+          "expect_text": "notice"
+        },
+        {
+          "filename": "ca-courts-eviction-tenant-summons-complaint.html",
+          "title": "California Courts Self-Help: Summons in an Eviction Case (form SUM-130)",
+          "source_url": "https://selfhelp.courts.ca.gov/eviction-tenant/summons-complaint",
+          "agency": "Judicial Council of California (California Courts)",
+          "jurisdiction": "US-CA",
+          "topic": "housing",
+          "retrieval_mode": "automated",
+          "expect_text": "court days"
+        },
+        {
+          "filename": "ca-courts-eviction-tenant-respond.html",
+          "title": "California Courts Self-Help: Respond to an Eviction Case",
+          "source_url": "https://selfhelp.courts.ca.gov/eviction-tenant/respond",
+          "agency": "Judicial Council of California (California Courts)",
+          "jurisdiction": "US-CA",
+          "topic": "housing",
+          "retrieval_mode": "automated",
+          "expect_text": "answer"
+        },
+        {
+          "filename": "ca-courts-eviction-tenant-trial.html",
+          "title": "California Courts Self-Help: Eviction Trial for Tenants",
+          "source_url": "https://selfhelp.courts.ca.gov/eviction-tenant/trial",
+          "agency": "Judicial Council of California (California Courts)",
+          "jurisdiction": "US-CA",
+          "topic": "housing",
+          "retrieval_mode": "automated",
+          "expect_text": "judge"
+        },
+        {
+          "filename": "ca-courts-eviction-tenant-lose-case.html",
+          "title": "California Courts Self-Help: After a Judge Decides an Eviction Case",
+          "source_url": "https://selfhelp.courts.ca.gov/eviction-tenant/lose-case",
+          "agency": "Judicial Council of California (California Courts)",
+          "jurisdiction": "US-CA",
+          "topic": "housing",
+          "retrieval_mode": "automated",
+          "expect_text": "judge"
+        },
+        {
+          "filename": "ca-courts-debt-lawsuits-overview.html",
+          "title": "California Courts Self-Help: Debt Lawsuits in California",
+          "source_url": "https://selfhelp.courts.ca.gov/debt-lawsuits",
+          "agency": "Judicial Council of California (California Courts)",
+          "jurisdiction": "US-CA",
+          "topic": "debt",
+          "retrieval_mode": "automated",
+          "expect_text": "debt"
+        },
+        {
+          "filename": "ca-courts-debt-summons-complaint.html",
+          "title": "California Courts Self-Help: Summons (form SUM-100) and Complaint in a Debt Case",
+          "source_url": "https://selfhelp.courts.ca.gov/summons-form-sum-100-and-complaint",
+          "agency": "Judicial Council of California (California Courts)",
+          "jurisdiction": "US-CA",
+          "topic": "debt",
+          "retrieval_mode": "automated",
+          "expect_text": "30"
+        },
+        {
+          "filename": "ca-courts-respond-debt-lawsuit.html",
+          "title": "California Courts Self-Help: Respond to a Debt Lawsuit",
+          "source_url": "https://selfhelp.courts.ca.gov/respond-debt-lawsuit",
+          "agency": "Judicial Council of California (California Courts)",
+          "jurisdiction": "US-CA",
+          "topic": "debt",
+          "retrieval_mode": "automated",
+          "expect_text": "respond"
+        },
+        {
+          "filename": "ftc-debt-collection-faqs.html",
+          "title": "FTC: Debt Collection FAQs",
+          "source_url": "https://consumer.ftc.gov/articles/debt-collection-faqs",
+          "agency": "Federal Trade Commission (FTC)",
+          "jurisdiction": "US-Federal",
+          "topic": "debt",
+          "retrieval_mode": "automated",
+          "expect_text": "debt collector"
+        },
+        {
+          "filename": "ftc-debt-collector-sues-you.html",
+          "title": "FTC: What To Do if a Debt Collector Sues You",
+          "source_url": "https://consumer.ftc.gov/articles/what-do-if-debt-collector-sues-you",
+          "agency": "Federal Trade Commission (FTC)",
+          "jurisdiction": "US-Federal",
+          "topic": "debt",
+          "retrieval_mode": "automated",
+          "expect_text": "lawsuit"
+        },
+        {
+          "filename": "cfpb-if-creditor-sues-you.html",
+          "title": "CFPB: If a Creditor or Debt Collector Sues You",
+          "source_url": "https://www.consumerfinance.gov/consumer-tools/debt-collection/if-creditor-sues-you/",
+          "agency": "Consumer Financial Protection Bureau (CFPB)",
+          "jurisdiction": "US-Federal",
+          "topic": "debt",
+          "retrieval_mode": "automated",
+          "expect_text": "debt collector"
+        },
+        {
+          "filename": "ca-dfpi-debt-collection-rights.html",
+          "title": "California DFPI: Know Your Debt Collection Rights",
+          "source_url": "https://dfpi.ca.gov/news/insights/know-your-debt-collection-rights/",
+          "agency": "California Department of Financial Protection and Innovation (DFPI)",
+          "jurisdiction": "US-CA",
+          "topic": "debt",
+          "retrieval_mode": "automated",
+          "expect_text": "Rosenthal"
+        },
+        {
+          "filename": "ca-courts-medical-debt.html",
+          "title": "California Courts Self-Help: Medical Debt in California",
+          "source_url": "https://selfhelp.courts.ca.gov/medical-debt-california",
+          "agency": "Judicial Council of California (California Courts)",
+          "jurisdiction": "US-CA",
+          "topic": "medical_bills",
+          "retrieval_mode": "automated",
+          "expect_text": "medical"
+        },
+        {
+          "filename": "ca-hcai-hospital-bill-faq.html",
+          "title": "California HCAI: Hospital Bill Financial Assistance FAQ",
+          "source_url": "https://hcai.ca.gov/affordability/hospital-fair-billing-program/hospital-bill-complaint-program/frequently-asked-questions",
+          "agency": "California Department of Health Care Access and Information (HCAI)",
+          "jurisdiction": "US-CA",
+          "topic": "medical_bills",
+          "retrieval_mode": "automated",
+          "expect_text": "charity care"
+        },
+        {
+          "filename": "ca-ag-charity-care-patient-faq.pdf",
+          "title": "California Attorney General: Free or Reduced Price Healthcare Through Charity Care Programs",
+          "source_url": "https://oag.ca.gov/system/files/attachments/press-docs/Charity%20Care%20-%20Patient%20FAQ%20Bulletin%20(2).pdf",
+          "agency": "California Department of Justice, Office of the Attorney General",
+          "jurisdiction": "US-CA",
+          "topic": "medical_bills",
+          "retrieval_mode": "automated"
+        },
+        {
+          "filename": "cdss-calfresh-rights-responsibilities.html",
+          "title": "CDSS: CalFresh Rights and Responsibilities",
+          "source_url": "https://www.cdss.ca.gov/inforesources/calfresh/rights-and-responsibilities",
+          "agency": "California Department of Social Services (CDSS)",
+          "jurisdiction": "US-CA",
+          "topic": "benefits",
+          "retrieval_mode": "automated",
+          "expect_text": "fair hearing"
+        },
+        {
+          "filename": "cdss-state-hearing-requests.html",
+          "title": "CDSS: State Hearing Requests",
+          "source_url": "https://www.cdss.ca.gov/hearing-requests",
+          "agency": "California Department of Social Services (CDSS)",
+          "jurisdiction": "US-CA",
+          "topic": "benefits",
+          "retrieval_mode": "automated",
+          "expect_text": "90 days to request a state hearing"
+        },
+        {
+          "filename": "cdss-pub-13-your-rights-public-benefits.pdf",
+          "title": "CDSS PUB 13: Your Rights Under California Public Benefits Programs",
+          "source_url": "https://www.cdss.ca.gov/Portals/9/Additional-Resources/Forms-and-Brochures/2020/M-P/PUB13.pdf",
+          "agency": "California Department of Social Services (CDSS)",
+          "jurisdiction": "US-CA",
+          "topic": "benefits",
+          "retrieval_mode": "automated"
+        },
+        {
+          "filename": "ca-dir-file-wage-claim.html",
+          "title": "California Labor Commissioner: How to File a Wage Claim",
+          "source_url": "https://www.dir.ca.gov/dlse/howtofilewageclaim.htm",
+          "agency": "California Department of Industrial Relations, Labor Commissioner's Office",
+          "jurisdiction": "US-CA",
+          "topic": "workplace",
+          "retrieval_mode": "automated",
+          "expect_text": "wage claim"
+        },
+        {
+          "filename": "ca-dir-paydays-final-wages.html",
+          "title": "California Labor Commissioner: Paydays, Pay Periods, and Final Wages",
+          "source_url": "https://www.dir.ca.gov/dlse/faq_paydays.htm",
+          "agency": "California Department of Industrial Relations, Labor Commissioner's Office",
+          "jurisdiction": "US-CA",
+          "topic": "workplace",
+          "retrieval_mode": "automated",
+          "expect_text": "within 72 hours of quitting"
+        },
+        {
+          "filename": "ca-dir-overtime.html",
+          "title": "California Labor Commissioner: Overtime",
+          "source_url": "https://www.dir.ca.gov/dlse/faq_overtime.htm",
+          "agency": "California Department of Industrial Relations, Labor Commissioner's Office",
+          "jurisdiction": "US-CA",
+          "topic": "workplace",
+          "retrieval_mode": "automated",
+          "expect_text": "in excess of eight hours"
+        },
+        {
+          "filename": "ca-dir-minimum-wage.html",
+          "title": "California Labor Commissioner: Minimum Wage",
+          "source_url": "https://www.dir.ca.gov/dlse/faq_minimumwage.htm",
+          "agency": "California Department of Industrial Relations, Labor Commissioner's Office",
+          "jurisdiction": "US-CA",
+          "topic": "workplace",
+          "retrieval_mode": "automated",
+          "expect_text": "the minimum wage is $"
+        },
+        {
+          "filename": "ca-dir-paid-sick-leave.html",
+          "title": "California Labor Commissioner: Paid Sick Leave",
+          "source_url": "https://www.dir.ca.gov/dlse/paid_sick_leave.htm",
+          "agency": "California Department of Industrial Relations, Labor Commissioner's Office",
+          "jurisdiction": "US-CA",
+          "topic": "workplace",
+          "retrieval_mode": "automated",
+          "expect_text": "40 hours"
+        },
+        {
+          "filename": "ca-crd-employment-discrimination.html",
+          "title": "California Civil Rights Department: Employment Discrimination",
+          "source_url": "https://calcivilrights.ca.gov/employment/",
+          "agency": "California Civil Rights Department (CRD)",
+          "jurisdiction": "US-CA",
+          "topic": "workplace",
+          "retrieval_mode": "automated",
+          "expect_text": "protected characteristic"
+        },
+        {
+          "filename": "eeoc-how-to-file-charge.html",
+          "title": "EEOC: How to File a Charge of Employment Discrimination",
+          "source_url": "https://www.eeoc.gov/how-file-charge-employment-discrimination",
+          "agency": "U.S. Equal Employment Opportunity Commission (EEOC)",
+          "jurisdiction": "US-Federal",
+          "topic": "workplace",
+          "retrieval_mode": "automated",
+          "expect_text": "180-calendar-day filing deadline"
+        },
+        {
+          "filename": "ca-crd-housing-discrimination.html",
+          "title": "California Civil Rights Department: Housing Discrimination",
+          "source_url": "https://calcivilrights.ca.gov/housing/",
+          "agency": "California Civil Rights Department (CRD)",
+          "jurisdiction": "US-CA",
+          "topic": "housing",
+          "retrieval_mode": "automated",
+          "expect_text": "fair housing laws"
+        },
+        {
+          "filename": "ca-courts-security-deposits.html",
+          "title": "California Courts Self-Help: Guide to Security Deposits",
+          "source_url": "https://selfhelp.courts.ca.gov/guide-security-deposits-california",
+          "agency": "Judicial Council of California (California Courts)",
+          "jurisdiction": "US-CA",
+          "topic": "housing",
+          "retrieval_mode": "automated",
+          "expect_text": "21 days"
+        },
+        {
+          "filename": "ca-courts-wage-garnishment-exemption.html",
+          "title": "California Courts Self-Help: Claim of Exemption for Wage Garnishment",
+          "source_url": "https://selfhelp.courts.ca.gov/wage-garnishment",
+          "agency": "Judicial Council of California (California Courts)",
+          "jurisdiction": "US-CA",
+          "topic": "debt",
+          "retrieval_mode": "automated",
+          "expect_text": "Claim of Exemption"
+        },
+        {
+          "filename": "ca-courts-fee-waiver.html",
+          "title": "California Courts Self-Help: Ask for a Fee Waiver",
+          "source_url": "https://selfhelp.courts.ca.gov/fee-waiver",
+          "agency": "Judicial Council of California (California Courts)",
+          "jurisdiction": "US-CA",
+          "topic": "debt",
+          "retrieval_mode": "automated",
+          "expect_text": "fee waiver"
+        },
+        {
+          "filename": "cfpb-garnish-wages-or-benefits.html",
+          "title": "CFPB: Can a Debt Collector Take or Garnish My Wages or Benefits?",
+          "source_url": "https://www.consumerfinance.gov/ask-cfpb/can-a-debt-collector-take-or-garnish-my-wages-or-benefits-en-1439/",
+          "agency": "Consumer Financial Protection Bureau (CFPB)",
+          "jurisdiction": "US-Federal",
+          "topic": "debt",
+          "retrieval_mode": "automated",
+          "expect_text": "Federal exemptions"
+        },
+        {
+          "filename": "cms-medical-bill-rights.html",
+          "title": "CMS: Medical Bill Rights (No Surprises Act)",
+          "source_url": "https://www.cms.gov/initiatives/your-patient-rights/medical-bill-rights",
+          "agency": "Centers for Medicare & Medicaid Services (CMS)",
+          "jurisdiction": "US-Federal",
+          "topic": "medical_bills",
+          "retrieval_mode": "automated",
+          "expect_text": "No Surprises Act"
+        },
+        {
+          "filename": "ca-edd-unemployment-eligibility.html",
+          "title": "California EDD: Unemployment Eligibility Requirements",
+          "source_url": "https://edd.ca.gov/en/unemployment/eligibility/",
+          "agency": "California Employment Development Department (EDD)",
+          "jurisdiction": "US-CA",
+          "topic": "income_support",
+          "retrieval_mode": "automated",
+          "expect_text": "unemployment"
+        },
+        {
+          "filename": "ca-edd-unemployment-appeals.html",
+          "title": "California EDD: Unemployment Insurance Appeals",
+          "source_url": "https://edd.ca.gov/en/unemployment/appeals/",
+          "agency": "California Employment Development Department (EDD)",
+          "jurisdiction": "US-CA",
+          "topic": "income_support",
+          "retrieval_mode": "automated",
+          "expect_text": "within 30 days"
+        },
+        {
+          "filename": "ca-edd-paid-family-leave.html",
+          "title": "California EDD: Paid Family Leave",
+          "source_url": "https://edd.ca.gov/en/disability/paid-family-leave/",
+          "agency": "California Employment Development Department (EDD)",
+          "jurisdiction": "US-CA",
+          "topic": "income_support",
+          "retrieval_mode": "automated",
+          "expect_text": "8 weeks"
+        },
+        {
+          "filename": "ca-edd-disability-insurance-eligibility.html",
+          "title": "California EDD: Disability Insurance Eligibility",
+          "source_url": "https://edd.ca.gov/en/disability/am_i_eligible_for_di_benefits/",
+          "agency": "California Employment Development Department (EDD)",
+          "jurisdiction": "US-CA",
+          "topic": "income_support",
+          "retrieval_mode": "automated",
+          "expect_text": "49 days"
+        }
+      ]
+    },
+    {
+      "id": "legal-es",
+      "prefix": "legal-es/",
+      "data_store_env_var": "DATA_STORE_LEGAL_ES",
+      "jurisdiction": "US-Federal + US-CA",
+      "domain": "legal",
+      "language": "es",
+      "agency": "Guías oficiales en español",
+      "official_portal_url": "https://selfhelp.courts.ca.gov/es",
+      "status": "indexed",
+      "documents": [
+        {
+          "filename": "es-cortes-desalojo.html",
+          "title": "Cortes de California: Desalojo (inquilinos)",
+          "source_url": "https://selfhelp.courts.ca.gov/es/desalojo-inquilino",
+          "agency": "Cortes de California",
+          "jurisdiction": "US-CA",
+          "topic": "housing",
+          "retrieval_mode": "automated",
+          "language": "es"
+        },
+        {
+          "filename": "es-cortes-desalojo-aviso.html",
+          "title": "Cortes de California: Avisos de desalojo",
+          "source_url": "https://selfhelp.courts.ca.gov/es/desalojo-inquilino/aviso",
+          "agency": "Cortes de California",
+          "jurisdiction": "US-CA",
+          "topic": "housing",
+          "retrieval_mode": "automated",
+          "language": "es"
+        },
+        {
+          "filename": "es-cortes-desalojo-citacion.html",
+          "title": "Cortes de California: Citación y demanda de desalojo",
+          "source_url": "https://selfhelp.courts.ca.gov/es/desalojo-inquilino/citacion-demanda",
+          "agency": "Cortes de California",
+          "jurisdiction": "US-CA",
+          "topic": "housing",
+          "retrieval_mode": "automated",
+          "language": "es"
+        },
+        {
+          "filename": "es-cortes-desalojo-respuesta.html",
+          "title": "Cortes de California: Responder a un desalojo",
+          "source_url": "https://selfhelp.courts.ca.gov/es/desalojo-inquilino/respuesta",
+          "agency": "Cortes de California",
+          "jurisdiction": "US-CA",
+          "topic": "housing",
+          "retrieval_mode": "automated",
+          "language": "es"
+        },
+        {
+          "filename": "es-cortes-desalojo-juicio.html",
+          "title": "Cortes de California: El juicio de desalojo",
+          "source_url": "https://selfhelp.courts.ca.gov/es/desalojo-inquilino/juicio",
+          "agency": "Cortes de California",
+          "jurisdiction": "US-CA",
+          "topic": "housing",
+          "retrieval_mode": "automated",
+          "language": "es"
+        },
+        {
+          "filename": "es-cortes-depositos.html",
+          "title": "Cortes de California: Depósitos de seguridad",
+          "source_url": "https://selfhelp.courts.ca.gov/es/guia-sobre-depositos-de-seguridad-en-california",
+          "agency": "Cortes de California",
+          "jurisdiction": "US-CA",
+          "topic": "housing",
+          "retrieval_mode": "automated",
+          "language": "es"
+        },
+        {
+          "filename": "es-ag-derechos-inquilino.pdf",
+          "title": "Fiscal General de California: Conozca sus derechos como inquilino",
+          "source_url": "https://oag.ca.gov/system/files/media/Know-Your-Rights-Tenants-Spanish.pdf",
+          "agency": "Fiscal General de California",
+          "jurisdiction": "US-CA",
+          "topic": "housing",
+          "retrieval_mode": "automated",
+          "language": "es"
+        },
+        {
+          "filename": "es-cortes-deudas.html",
+          "title": "Cortes de California: Demandas por deudas",
+          "source_url": "https://selfhelp.courts.ca.gov/es/demandas-judiciales-deuda",
+          "agency": "Cortes de California",
+          "jurisdiction": "US-CA",
+          "topic": "debt",
+          "retrieval_mode": "automated",
+          "language": "es"
+        },
+        {
+          "filename": "es-cortes-deudas-citacion.html",
+          "title": "Cortes de California: Citación en una demanda por deuda",
+          "source_url": "https://selfhelp.courts.ca.gov/es/demandas-por-deuda/citacion-demanda",
+          "agency": "Cortes de California",
+          "jurisdiction": "US-CA",
+          "topic": "debt",
+          "retrieval_mode": "automated",
+          "language": "es"
+        },
+        {
+          "filename": "es-cortes-deudas-responder.html",
+          "title": "Cortes de California: Responder a una demanda por deuda",
+          "source_url": "https://selfhelp.courts.ca.gov/es/demandas-judiciales-por-deuda/responda",
+          "agency": "Cortes de California",
+          "jurisdiction": "US-CA",
+          "topic": "debt",
+          "retrieval_mode": "automated",
+          "language": "es"
+        },
+        {
+          "filename": "es-cortes-embargo.html",
+          "title": "Cortes de California: Embargo de sueldo",
+          "source_url": "https://selfhelp.courts.ca.gov/es/embargo-de-sueldo",
+          "agency": "Cortes de California",
+          "jurisdiction": "US-CA",
+          "topic": "debt",
+          "retrieval_mode": "automated",
+          "language": "es"
+        },
+        {
+          "filename": "es-cortes-exencion-cuotas.html",
+          "title": "Cortes de California: Exención de cuotas",
+          "source_url": "https://selfhelp.courts.ca.gov/es/exencion-de-cuotas",
+          "agency": "Cortes de California",
+          "jurisdiction": "US-CA",
+          "topic": "courts",
+          "retrieval_mode": "automated",
+          "language": "es"
+        },
+        {
+          "filename": "es-cortes-deudas-medicas.html",
+          "title": "Cortes de California: Deudas médicas",
+          "source_url": "https://selfhelp.courts.ca.gov/es/deudas-medicas-en-california",
+          "agency": "Cortes de California",
+          "jurisdiction": "US-CA",
+          "topic": "medical",
+          "retrieval_mode": "automated",
+          "language": "es"
+        },
+        {
+          "filename": "es-ftc-cobranza.html",
+          "title": "FTC: Preguntas frecuentes sobre la cobranza de deudas",
+          "source_url": "https://consumidor.ftc.gov/articulos/preguntas-frecuentes-sobre-la-cobranza-de-deudas",
+          "agency": "Comisión Federal de Comercio (FTC)",
+          "jurisdiction": "US-Federal",
+          "topic": "debt",
+          "retrieval_mode": "automated",
+          "language": "es"
+        },
+        {
+          "filename": "es-ftc-demandado.html",
+          "title": "FTC: Qué hacer si lo demanda un cobrador de deudas",
+          "source_url": "https://consumidor.ftc.gov/articulos/que-hacer-si-lo-demanda-un-cobrador-de-deudas",
+          "agency": "Comisión Federal de Comercio (FTC)",
+          "jurisdiction": "US-Federal",
+          "topic": "debt",
+          "retrieval_mode": "automated",
+          "language": "es"
+        },
+        {
+          "filename": "es-cfpb-embargo.html",
+          "title": "CFPB: ¿Puede un cobrador embargar mi cuenta o mi salario?",
+          "source_url": "https://www.consumerfinance.gov/es/obtener-respuestas/puede-un-cobrador-embargar-mi-cuenta-bancaria-o-mi-salario-es-1439/",
+          "agency": "Oficina para la Protección Financiera del Consumidor (CFPB)",
+          "jurisdiction": "US-Federal",
+          "topic": "debt",
+          "retrieval_mode": "automated",
+          "language": "es"
+        },
+        {
+          "filename": "es-cms-sin-sorpresas.html",
+          "title": "CMS: Conozca sus derechos contra facturas médicas",
+          "source_url": "https://www.cms.gov/derechos-facturas-medicas/conozca-sus-derechos/usando-seguro",
+          "agency": "Centros de Servicios de Medicare y Medicaid (CMS)",
+          "jurisdiction": "US-Federal",
+          "topic": "medical",
+          "retrieval_mode": "automated",
+          "language": "es"
+        },
+        {
+          "filename": "es-cms-sin-sorpresas-hoja.pdf",
+          "title": "CMS: Sin sorpresas, sus derechos",
+          "source_url": "https://www.cms.gov/files/document/nosurpriseactfactsheet-final-spanish-united-states.pdf",
+          "agency": "Centros de Servicios de Medicare y Medicaid (CMS)",
+          "jurisdiction": "US-Federal",
+          "topic": "medical",
+          "retrieval_mode": "automated",
+          "language": "es"
+        },
+        {
+          "filename": "es-cdss-pub13.pdf",
+          "title": "CDSS PUB 13: Sus derechos bajo los programas de asistencia pública",
+          "source_url": "https://www.cdss.ca.gov/Portals/9/TranslatedForms/Spanish/PUB_13_SP.pdf",
+          "agency": "Departamento de Servicios Sociales de California (CDSS)",
+          "jurisdiction": "US-CA",
+          "topic": "benefits",
+          "retrieval_mode": "automated",
+          "language": "es"
+        },
+        {
+          "filename": "es-cdss-saws2a.pdf",
+          "title": "CDSS: Derechos, responsabilidades y otra información importante",
+          "source_url": "https://www.cdss.ca.gov/cdssweb/entres/forms/spanish/saws2a_sar_sp.pdf",
+          "agency": "Departamento de Servicios Sociales de California (CDSS)",
+          "jurisdiction": "US-CA",
+          "topic": "benefits",
+          "retrieval_mode": "automated",
+          "language": "es"
+        },
+        {
+          "filename": "es-cdss-na-audiencia.pdf",
+          "title": "CDSS: Sus derechos a una audiencia con el estado",
+          "source_url": "https://www.cdss.ca.gov/cdssweb/entres/forms/Spanish/NA300SP.pdf",
+          "agency": "Departamento de Servicios Sociales de California (CDSS)",
+          "jurisdiction": "US-CA",
+          "topic": "benefits",
+          "retrieval_mode": "automated",
+          "language": "es"
+        },
+        {
+          "filename": "es-dir-reclamo.html",
+          "title": "Comisionada Laboral: Cómo presentar un reclamo de sueldo",
+          "source_url": "https://dir.ca.gov/dlse/Spanish/HowToFileWageClaim.htm",
+          "agency": "Comisionada Laboral de California",
+          "jurisdiction": "US-CA",
+          "topic": "work",
+          "retrieval_mode": "automated",
+          "language": "es"
+        },
+        {
+          "filename": "es-edd-apelaciones-di.html",
+          "title": "EDD: Apelaciones de incapacidad o permiso familiar pagado",
+          "source_url": "https://edd.ca.gov/es/disability/appeals_espanol/",
+          "agency": "Departamento del Desarrollo del Empleo (EDD)",
+          "jurisdiction": "US-CA",
+          "topic": "work",
+          "retrieval_mode": "automated",
+          "language": "es"
+        },
+        {
+          "filename": "es-edd-desempleados.pdf",
+          "title": "EDD: Programas para las personas desempleadas (DE 2320/S)",
+          "source_url": "https://edd.ca.gov/siteassets/files/pdf_pub_ctr/de2320s.pdf",
+          "agency": "Departamento del Desarrollo del Empleo (EDD)",
+          "jurisdiction": "US-CA",
+          "topic": "work",
+          "retrieval_mode": "automated",
+          "language": "es"
+        },
+        {
+          "filename": "es-edd-incapacidad.pdf",
+          "title": "EDD: Disposiciones del Seguro de Incapacidad (DE 2515/S)",
+          "source_url": "https://edd.ca.gov/siteassets/files/pdf_pub_ctr/de2515s.pdf",
+          "agency": "Departamento del Desarrollo del Empleo (EDD)",
+          "jurisdiction": "US-CA",
+          "topic": "work",
+          "retrieval_mode": "automated",
+          "language": "es"
+        },
+        {
+          "filename": "es-edd-permiso-familiar.pdf",
+          "title": "EDD: Permiso Familiar Pagado (DE 2511/S)",
+          "source_url": "https://edd.ca.gov/siteassets/files/pdf_pub_ctr/de2511s.pdf",
+          "agency": "Departamento del Desarrollo del Empleo (EDD)",
+          "jurisdiction": "US-CA",
+          "topic": "work",
+          "retrieval_mode": "automated",
+          "language": "es"
+        },
+        {
+          "filename": "es-edd-ui-guia.pdf",
+          "title": "EDD: Guía de beneficios de desempleo (DE 1275B/S)",
+          "source_url": "https://edd.ca.gov/siteassets/files/pdf_pub_ctr/de1275bs.pdf",
+          "agency": "Departamento del Desarrollo del Empleo (EDD)",
+          "jurisdiction": "US-CA",
+          "topic": "work",
+          "retrieval_mode": "automated",
+          "language": "es"
+        },
+        {
+          "filename": "es-crd-discriminacion.pdf",
+          "title": "Departamento de Derechos Civiles: La discriminación es ilegal",
+          "source_url": "https://calcivilrights.ca.gov/wp-content/uploads/sites/32/2022/11/Discrimination-is-Against-the-Law-Brochure_SP.pdf",
+          "agency": "Departamento de Derechos Civiles de California",
+          "jurisdiction": "US-CA",
+          "topic": "work",
+          "retrieval_mode": "automated",
+          "language": "es"
+        },
+        {
+          "filename": "es-crd-quejas.html",
+          "title": "Departamento de Derechos Civiles: Proceso de quejas",
+          "source_url": "https://calcivilrights.ca.gov/espanol/procesodequejas/",
+          "agency": "Departamento de Derechos Civiles de California",
+          "jurisdiction": "US-CA",
+          "topic": "work",
+          "retrieval_mode": "automated",
+          "language": "es"
+        },
+        {
+          "filename": "es-eeoc-cargo.html",
+          "title": "EEOC: Cómo presentar un cargo de discriminación",
+          "source_url": "https://www.eeoc.gov/es/como-presentar-un-cargo-de-discriminacion-laboral",
+          "agency": "EEOC",
+          "jurisdiction": "US-Federal",
+          "topic": "work",
+          "retrieval_mode": "automated",
+          "language": "es"
+        },
+        {
+          "filename": "es-dol-flsa.pdf",
+          "title": "DOL: Salario mínimo y horas extras (Ley FLSA)",
+          "source_url": "https://www.dol.gov/sites/dolgov/files/WHD/legacy/files/minwagesp.pdf",
+          "agency": "Departamento de Trabajo (DOL)",
+          "jurisdiction": "US-Federal",
+          "topic": "work",
+          "retrieval_mode": "automated",
+          "language": "es"
+        },
+        {
+          "filename": "es-dol-fmla.pdf",
+          "title": "DOL: Guía de la FMLA para el empleado",
+          "source_url": "https://www.dol.gov/sites/dolgov/files/WHD/legacy/files/fmlasp.pdf",
+          "agency": "Departamento de Trabajo (DOL)",
+          "jurisdiction": "US-Federal",
+          "topic": "work",
+          "retrieval_mode": "automated",
+          "language": "es"
+        },
+        {
+          "filename": "es-irs-p1.pdf",
+          "title": "IRS Pub. 1: Sus derechos como contribuyente",
+          "source_url": "https://www.irs.gov/pub/irs-pdf/p1sp.pdf",
+          "agency": "IRS",
+          "jurisdiction": "US-Federal",
+          "topic": "tax",
+          "retrieval_mode": "automated",
+          "language": "es"
+        },
+        {
+          "filename": "es-irs-p594.pdf",
+          "title": "IRS Pub. 594: El proceso de cobro",
+          "source_url": "https://www.irs.gov/pub/irs-pdf/p594sp.pdf",
+          "agency": "IRS",
+          "jurisdiction": "US-Federal",
+          "topic": "tax",
+          "retrieval_mode": "automated",
+          "language": "es"
+        },
+        {
+          "filename": "es-irs-p596.pdf",
+          "title": "IRS Pub. 596: Crédito por ingreso del trabajo",
+          "source_url": "https://www.irs.gov/pub/irs-pdf/p596sp.pdf",
+          "agency": "IRS",
+          "jurisdiction": "US-Federal",
+          "topic": "tax",
+          "retrieval_mode": "automated",
+          "language": "es"
+        },
+        {
+          "filename": "es-irs-p17.pdf",
+          "title": "IRS Pub. 17: El impuesto federal sobre los ingresos",
+          "source_url": "https://www.irs.gov/pub/irs-pdf/p17sp.pdf",
+          "agency": "IRS",
+          "jurisdiction": "US-Federal",
+          "topic": "tax",
+          "retrieval_mode": "automated",
+          "language": "es"
+        },
+        {
+          "filename": "2025-3514-sp-booklet.pdf",
+          "title": "FTB 3514 SP: Folleto del Crédito Tributario por Ingreso del Trabajo de California",
+          "source_url": "https://www.ftb.ca.gov/forms/2025/2025-3514-sp-booklet.pdf",
+          "agency": "Franchise Tax Board de California (FTB)",
+          "jurisdiction": "US-CA",
+          "topic": "tax",
+          "retrieval_mode": "manual_local",
+          "local_path": "data/raw/tax-ca/2025-3514-sp-booklet.pdf",
+          "language": "es"
+        },
+        {
+          "filename": "2025-3514-sp.pdf",
+          "title": "FTB 3514 SP: Formulario del Crédito Tributario por Ingreso del Trabajo",
+          "source_url": "https://www.ftb.ca.gov/forms/2025/2025-3514-sp.pdf",
+          "agency": "Franchise Tax Board de California (FTB)",
+          "jurisdiction": "US-CA",
+          "topic": "tax",
+          "retrieval_mode": "manual_local",
+          "local_path": "data/raw/tax-ca/2025-3514-sp.pdf",
+          "language": "es"
+        },
+        {
+          "filename": "2025-3519-sp.pdf",
+          "title": "FTB 3519 SP: Pago por la extensión automática",
+          "source_url": "https://www.ftb.ca.gov/forms/2025/2025-3519-sp.pdf",
+          "agency": "Franchise Tax Board de California (FTB)",
+          "jurisdiction": "US-CA",
+          "topic": "tax",
+          "retrieval_mode": "manual_local",
+          "local_path": "data/raw/tax-ca/2025-3519-sp.pdf",
+          "language": "es"
+        },
+        {
+          "filename": "2025-3532-sp.pdf",
+          "title": "FTB 3532 SP: Cabeza de familia",
+          "source_url": "https://www.ftb.ca.gov/forms/2025/2025-3532-sp.pdf",
+          "agency": "Franchise Tax Board de California (FTB)",
+          "jurisdiction": "US-CA",
+          "topic": "tax",
+          "retrieval_mode": "manual_local",
+          "local_path": "data/raw/tax-ca/2025-3532-sp.pdf",
+          "language": "es"
+        },
+        {
+          "filename": "2025-540-2ez-booklet-sp.pdf",
+          "title": "FTB 540 2EZ SP: Folleto del impuesto sobre el ingreso personal",
+          "source_url": "https://www.ftb.ca.gov/forms/2025/2025-540-2ez-booklet-sp.pdf",
+          "agency": "Franchise Tax Board de California (FTB)",
+          "jurisdiction": "US-CA",
+          "topic": "tax",
+          "retrieval_mode": "manual_local",
+          "local_path": "data/raw/tax-ca/2025-540-2ez-booklet-sp.pdf",
+          "language": "es"
+        },
+        {
+          "filename": "2025-540-2ez-sp.pdf",
+          "title": "FTB 540 2EZ SP: Declaración de impuestos para residentes",
+          "source_url": "https://www.ftb.ca.gov/forms/2025/2025-540-2ez-sp.pdf",
+          "agency": "Franchise Tax Board de California (FTB)",
+          "jurisdiction": "US-CA",
+          "topic": "tax",
+          "retrieval_mode": "manual_local",
+          "local_path": "data/raw/tax-ca/2025-540-2ez-sp.pdf",
+          "language": "es"
+        },
+        {
+          "filename": "3561c-sp-pc.pdf",
+          "title": "FTB 3561C SP: Estado financiero",
+          "source_url": "https://www.ftb.ca.gov/forms/misc/3561c-sp-pc.pdf",
+          "agency": "Franchise Tax Board de California (FTB)",
+          "jurisdiction": "US-CA",
+          "topic": "tax",
+          "retrieval_mode": "manual_local",
+          "local_path": "data/raw/tax-ca/3561c-sp-pc.pdf",
+          "language": "es"
+        },
+        {
+          "filename": "3567-SP.pdf",
+          "title": "FTB 3567 SP: Solicitud de acuerdo de pagos a plazos",
+          "source_url": "https://www.ftb.ca.gov/forms/misc/3567-SP.pdf",
+          "agency": "Franchise Tax Board de California (FTB)",
+          "jurisdiction": "US-CA",
+          "topic": "tax",
+          "retrieval_mode": "manual_local",
+          "local_path": "data/raw/tax-ca/3567-SP.pdf",
+          "language": "es"
+        },
+        {
+          "filename": "630d_SP.pdf",
+          "title": "FTB 630D SP: Queja sobre intérprete o traducción",
+          "source_url": "https://www.ftb.ca.gov/forms/misc/630d_SP.pdf",
+          "agency": "Franchise Tax Board de California (FTB)",
+          "jurisdiction": "US-CA",
+          "topic": "tax",
+          "retrieval_mode": "manual_local",
+          "local_path": "data/raw/tax-ca/630d_SP.pdf",
+          "language": "es"
         }
       ]
     }

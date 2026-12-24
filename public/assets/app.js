@@ -18,7 +18,7 @@ const CLIENT_PII_RULES = [
     label: "labeled SSN/ITIN",
     placeholder: "[REDACTED_SSN]",
     highRisk: true,
-    pattern: /\b(?:ssn|social\s+security(?:\s+number)?|itin)\s*[:#-]?\s*\d{9}\b/gi,
+    pattern: /\b(?:ssn|social\s+security(?:\s+number)?|seguro\s+social|itin)\s*[:#-]?\s*\d{9}\b/gi,
   },
   {
     label: "EIN",
@@ -30,7 +30,7 @@ const CLIENT_PII_RULES = [
     label: "bank or card number",
     placeholder: "[REDACTED_ACCOUNT]",
     highRisk: true,
-    pattern: /\b(?:routing|account|acct|card)\s*(?:number|num|no\.?|#)?\s*[:#-]?\s*\d[\d\s-]{6,18}\d\b|\b(?:\d{4}[-\s]?){3}\d{4}\b/gi,
+    pattern: /\b(?:routing|account|acct|card|cuenta|tarjeta|ruta)\s*(?:number|num|no\.?|#)?\s*[:#-]?\s*\d[\d\s-]{6,18}\d\b|\b(?:\d{4}[-\s]?){3}\d{4}\b/gi,
   },
   {
     label: "email address",
@@ -122,8 +122,8 @@ function updateClientPiiBanner() {
   if (scan.hasPii) {
     els.piiLiveWarning.hidden = false;
     els.piiLiveText.textContent =
-      `On-device privacy shield spotted what looks like a ${scan.labels.join(", ")}. ` +
-      "Keep personal numbers on your own device — remove them before sending.";
+      `${t("On-device privacy shield spotted what looks like a")}: ${scan.labels.map(t).join(", ")}. ` +
+      t("Keep personal numbers on your own device — remove them before sending.");
   } else {
     els.piiLiveWarning.hidden = true;
     els.piiLiveText.textContent = "";
@@ -195,25 +195,25 @@ function renderSavedAnswers() {
       currentResult = item.result;
       els.questionInput.value = item.question;
       renderAnswer(item.question, item.result, true);
-      announce("Loaded saved explanation from this device.");
+      announce(t("Loaded saved explanation from this device."));
     });
 
     const meta = document.createElement("div");
     meta.className = "saved-item-meta";
 
     const dateSpan = document.createElement("span");
-    dateSpan.textContent = item.savedAtLabel || "Saved locally";
+    dateSpan.textContent = item.savedAtLabel || t("Saved locally");
 
     const delBtn = document.createElement("button");
     delBtn.type = "button";
     delBtn.className = "btn btn-ghost btn-small";
-    delBtn.textContent = "Remove";
+    delBtn.textContent = t("Remove");
     delBtn.setAttribute("aria-label", `Remove saved explanation: ${item.question}`);
     delBtn.addEventListener("click", () => {
       const next = loadSavedAnswers().filter((x) => x.id !== item.id);
       safeStorageSet(STORAGE_KEYS.savedAnswers, JSON.stringify(next));
       renderSavedAnswers();
-      announce("Removed saved explanation from this device.");
+      announce(t("Removed saved explanation from this device."));
     });
 
     meta.append(dateSpan, delBtn);
@@ -233,6 +233,9 @@ function renderAnswer(question, data, moveFocus = true) {
     blocked_pii: { text: "Stopped for Your Privacy", cls: "pill pill-danger" },
   };
   const badge = statusMap[data.status] || { text: data.status, cls: "pill pill-warn" };
+  const otherLanguage = data.answer_language || "";
+  if (data.intent_category === "unsupported_language") badge.text = "English Only for Now";
+  badge.text = t(badge.text);
   els.answerStatusPill.textContent = badge.text;
   els.answerStatusPill.className = badge.cls;
 
@@ -251,6 +254,9 @@ function renderAnswer(question, data, moveFocus = true) {
   }
 
   els.shortAnswerText.textContent = data.short_answer || "";
+  // Lets screen readers pronounce the message correctly
+  els.shortAnswerText.lang = otherLanguage || "en";
+  els.answerPanel.lang = otherLanguage === "es" ? "es" : "en";
 
   // Plain-English steps
   const steps = Array.isArray(data.plain_english_steps) ? data.plain_english_steps : [];
@@ -346,14 +352,14 @@ function renderAnswer(question, data, moveFocus = true) {
     const caption = document.createElement("figcaption");
     const citeEl = document.createElement("cite");
     citeEl.textContent = cit.document_title || cit.filename || "Official Publication";
-    caption.append("Source: ", citeEl, " ");
+    caption.append(`${t("Source")}: `, citeEl, " ");
 
     if (cit.official_url && /^https?:\/\//i.test(cit.official_url)) {
       const link = document.createElement("a");
       link.href = cit.official_url;
       link.target = "_blank";
       link.rel = "noopener noreferrer";
-      link.textContent = `Open official ${cit.agency || "government"} document`;
+      link.textContent = `${t("Open official document")}: ${cit.agency || ""}`;
       caption.append("· ", link);
     }
 
@@ -393,7 +399,7 @@ async function submitQuestion(event) {
   const rawQuestion = els.questionInput.value.trim();
   if (rawQuestion.length < 3) {
     els.errorBanner.hidden = false;
-    els.errorBanner.textContent = "Please type a short question about a government rule first.";
+    els.errorBanner.textContent = t("Please type a short question about a government rule first.");
     els.questionInput.focus();
     return;
   }
@@ -421,6 +427,7 @@ async function submitQuestion(event) {
         question: payloadQuestion,
         jurisdiction,
         pii_mode: "block",
+        language: uiLanguage,
       }),
     });
 
@@ -432,11 +439,11 @@ async function submitQuestion(event) {
     currentQuestion = payloadQuestion;
     currentResult = data;
     renderAnswer(payloadQuestion, data, true);
-    announce("Plain-English answer is ready.");
+    announce(t("Plain-English answer is ready."));
   } catch (err) {
     els.errorBanner.hidden = false;
     els.errorBanner.textContent =
-      err instanceof Error ? err.message : "Could not reach Demistify right now.";
+      t(err instanceof Error ? err.message : "Could not reach Demistify right now.");
   } finally {
     isSubmitting = false;
     els.submitBtn.removeAttribute("aria-disabled");
@@ -445,7 +452,7 @@ async function submitQuestion(event) {
 }
 
 async function loadSourcesDialogContent() {
-  els.sourcesDialogBody.textContent = "Loading official document registry...";
+  els.sourcesDialogBody.textContent = t("Loading official document registry...");
   try {
     const resp = await fetch("/v1/sources");
     const data = await resp.json();
@@ -457,7 +464,7 @@ async function loadSourcesDialogContent() {
       h2.textContent = `${col.agency || col.prefix} (${col.jurisdiction || ""})`;
       const status = document.createElement("p");
       status.className = "muted-note";
-      status.textContent = `Status: ${col.status} · ${col.document_count} official files`;
+      status.textContent = `Status: ${col.status} · ${col.document_count} ${t("official files")}`;
 
       section.append(h2, status);
       if (Array.isArray(col.documents) && col.documents.length > 0) {
@@ -474,7 +481,7 @@ async function loadSourcesDialogContent() {
 
     els.sourcesDialogBody.replaceChildren(frag);
   } catch {
-    els.sourcesDialogBody.textContent = "Could not load the source registry right now.";
+    els.sourcesDialogBody.textContent = t("Could not load the source registry right now.");
   }
 }
 
@@ -505,7 +512,7 @@ function init() {
 
   els.scratchpad.addEventListener("input", () => {
     safeStorageSet(STORAGE_KEYS.scratchpad, els.scratchpad.value);
-    els.scratchpadStatus.textContent = "Saved privately on this device.";
+    els.scratchpadStatus.textContent = t("Saved privately on this device.");
   });
 
   els.questionInput.addEventListener("input", updateClientPiiBanner);
@@ -515,7 +522,7 @@ function init() {
     els.questionInput.value = scan.scrubbed;
     updateClientPiiBanner();
     els.questionInput.focus();
-    announce("Personal numbers removed from your question.");
+    announce(t("Personal numbers removed from your question."));
   });
 
   els.form.addEventListener("submit", submitQuestion);
@@ -543,7 +550,7 @@ function init() {
     });
     safeStorageSet(STORAGE_KEYS.savedAnswers, JSON.stringify(filtered.slice(0, 20)));
     renderSavedAnswers();
-    announce("Saved explanation privately on this device.");
+    announce(t("Saved explanation privately on this device."));
   });
 
   // Native <dialog> modals
@@ -575,9 +582,9 @@ function init() {
         // Ignore storage errors in restricted browsing modes
       }
       els.scratchpad.value = "";
-      els.scratchpadStatus.textContent = "All local data cleared from this device.";
+      els.scratchpadStatus.textContent = t("All local data cleared from this device.");
       renderSavedAnswers();
-      announce("Cleared all local Demistify data from this device.");
+      announce(t("Cleared all local Demistify data from this device."));
     }
   });
 }

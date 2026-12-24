@@ -1,0 +1,9 @@
+.git
+.env
+.env.*
+.venv
+data/raw
+answers*.txt
+*.patch
+test
+__pycache__

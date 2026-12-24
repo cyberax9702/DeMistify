@@ -40,7 +40,7 @@ _PII_RULES: Tuple[Tuple[str, str, bool, re.Pattern[str]], ...] = (
         "ssn_labeled_compact",
         "[REDACTED_SSN]",
         True,
-        re.compile(r"(?i)\b(?:ssn|social\s+security(?:\s+number)?|itin)\s*[:#-]?\s*\d{9}\b"),
+        re.compile(r"(?i)\b(?:ssn|social\s+security(?:\s+number)?|(?:n[uú]mero\s+de\s+)?seguro\s+social|itin)\s*[:#-]?\s*\d{9}\b"),
     ),
     (
         "ein",
@@ -53,7 +53,7 @@ _PII_RULES: Tuple[Tuple[str, str, bool, re.Pattern[str]], ...] = (
         "[REDACTED_ACCOUNT]",
         True,
         re.compile(
-            r"(?i)\b(?:routing|account|acct|card)\s*(?:number|num|no\.?|#)?\s*[:#-]?\s*\d[\d\s-]{6,18}\d\b"
+            r"(?i)\b(?:routing|account|acct|card|cuenta|tarjeta|ruta)\s*(?:number|num|no\.?|#)?\s*[:#-]?\s*\d[\d\s-]{6,18}\d\b"
             r"|\b(?:\d{4}[-\s]?){3}\d{4}\b"
         ),
     ),

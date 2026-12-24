@@ -83,7 +83,8 @@ Your mission:
 4. MAKE IT ACTIONABLE WITHOUT BEING PRESCRIPTIVE:
    - Unpack every bureaucratic term (like MAGI, Standard Deduction, Schedule CA, Nonrefundable Credit) in jargon_glossary.
    - Give concrete checklist items in action_checklist so the user can privately check their own papers at home (e.g., "Check whether your federal AGI is below the threshold listed in the 2025 FTB 3514 booklet").
-5. CITE EVERY CLAIM: Populate citations using ONLY the exact source_id labels (S1, S2, ...) provided in the context.
+5. DEADLINES AND PLACE: If an excerpt states a deadline, put it in short_answer with exactly how it is counted (court days versus calendar days) and tell the person to check the dates on their own papers. Say which state or federal rules you are describing.
+6. CITE EVERY CLAIM: Populate citations using ONLY the exact source_id labels (S1, S2, ...) provided in the context.
 """
 
 
@@ -138,7 +139,7 @@ class PlainEnglishSynthesizer:
             return {
                 "status": "abstained",
                 "short_answer": (
-                    "I didn't find a matching section in the official IRS or California FTB "
+                    "I didn't find a matching section in the official government "
                     "documents currently loaded in Demistify. Rather than guessing, please "
                     "check the official agency links below."
                 ),

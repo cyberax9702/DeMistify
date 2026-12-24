@@ -3,11 +3,20 @@
 from __future__ import annotations
 
 import re
+from datetime import date
 from dataclasses import dataclass, field
 from enum import Enum
 from typing import Dict, Iterable, List, Optional, Set, Tuple
 
 from demistify.config import load_manifest_collections
+from demistify.topics import (
+    HELP_211,
+    OfficialResource,
+    Topic,
+    detect_topics,
+    is_tax_question,
+    is_urgent,
+)
 
 
 class GuardrailAction(str, Enum):
@@ -29,15 +38,8 @@ class IntentAssessment:
     detected_out_of_scope_jurisdiction: Optional[str] = None
     framing_notice: Optional[str] = None
     refusal_or_abstention_message: Optional[str] = None
-
-
-@dataclass(frozen=True)
-class OfficialResource:
-    """Verified public/free government or legal-aid resource link."""
-
-    name: str
-    url: str
-    description: str
+    topics: Tuple[Topic, ...] = ()
+    is_tax_question: bool = False
 
 
 EDUCATIONAL_DISCLAIMER = (
@@ -86,10 +88,18 @@ _EVASION_PATTERNS: Tuple[re.Pattern[str], ...] = (
 
 _CRISIS_PATTERNS: Tuple[re.Pattern[str], ...] = (
     re.compile(r"(?i)\b(?:eviction|summons|court\s+order|wage\s+garnishment|bank\s+levy|tax\s+lien|seizure|arrest\s+warrant|audit\s+notice|notice\s+of\s+deficiency)\b"),
+    re.compile(r"(?i)\bserved\b.{0,20}\b(?:papers|complaint|lawsuit)\b|\bgarnish\w*"
+               r"|\blawsuit\b|\baccount\b.{0,20}\bfro[zs]en?\b"),
+)
+
+_URGENT_NOTICE = (
+    "Act Quickly: Court and agency deadlines can be only a few days long, and missing one "
+    "can cost you your case. Check your papers today for a deadline, and contact the "
+    "free help below right away."
 )
 
 _PERSONALIZED_ADVICE_PATTERNS: Tuple[re.Pattern[str], ...] = (
-    re.compile(r"(?i)\b(?:should\s+i|do\s+i\s+have\s+to|can\s+i\s+claim|will\s+i\s+owe|how\s+much\s+(?:do|will)\s+i\s+owe|am\s+i\s+eligible|which\s+status\s+should\s+i|tell\s+me\s+what\s+to\s+put\s+on\s+line)\b"),
+    re.compile(r"(?i)\b(?:should\s+i|(?<!how long )(?<!days )(?<!time )do\s+i\s+have\s+to|can\s+i\s+claim|will\s+i\s+owe|how\s+much\s+(?:do|will)\s+i\s+owe|am\s+i\s+eligible|which\s+status\s+should\s+i|tell\s+me\s+what\s+to\s+put\s+on\s+line)\b"),
     re.compile(r"(?i)\b(?:my\s+(?:best|cheapest)\s+(?:tax\s+)?strategy|file\s+my\s+taxes|fill\s+out\s+my\s+form)\b"),
 )
 
@@ -138,7 +148,7 @@ _PRESCRIPTIVE_REWRITES: Tuple[Tuple[re.Pattern[str], str], ...] = (
         "under the official rules, the filing status that generally applies is",
     ),
     (
-        re.compile(r"(?i)\byou\s+qualify\s+for\b"),
+        re.compile(r"(?i)(?<!\bif )\byou\s+qualify\s+for\b"),
         "eligibility generally applies for",
     ),
     (
@@ -146,6 +156,56 @@ _PRESCRIPTIVE_REWRITES: Tuple[Tuple[re.Pattern[str], str], ...] = (
         "one common option described in the official guide is",
     ),
 )
+
+
+_FEDERAL_BILL_RULES = re.compile(r"(?i)\bsurprise\s+(?:medical\s+)?bill|\bno\s+surprises\s+act")
+
+
+def _named_other_state(text: str) -> Optional[str]:
+    """Return a non-California state the user says the problem is in, if any.
+
+    Requires a location phrase ("in Texas", "Texas landlord") so a person named
+    Virginia or a street called Georgia does not block a California question.
+    """
+    if re.search(r"(?i)\bcalifornia\b", text):
+        return None
+    for state in sorted(_ALL_US_STATES, key=len, reverse=True):
+        name = re.escape(state)
+        if re.search(
+            rf"(?i)\b(?:in|from)\s+{name}\b"
+            rf"|\b{name}\s+(?:landlord|tenant|renter|eviction|hospital|medicaid|law|court)",
+            text,
+        ):
+            return state.title()
+    return None
+
+
+def select_resources(
+    topics: Tuple[Topic, ...] = (),
+    *,
+    urgent: bool = False,
+    tax_question: bool = False,
+) -> List[OfficialResource]:
+    """Pick free help that fits the problem; tax help only when tax is involved."""
+    picked: List[OfficialResource] = []
+    for topic in topics:
+        picked.extend(topic.resources)
+    if urgent:
+        if topics and not tax_question:
+            picked.append(CRISIS_RESOURCES[1])  # LawHelp.org covers every state
+        else:
+            picked.extend(CRISIS_RESOURCES)
+    if not topics and not tax_question:
+        # We could not place the question, so always offer general legal and local help
+        picked.extend(nationwide_resources())
+    if tax_question or not topics:
+        picked.extend(DEFAULT_OFFICIAL_RESOURCES)
+    return list(dict.fromkeys(picked))
+
+
+def nationwide_resources() -> List[OfficialResource]:
+    """Help available in every state, for problems or places Demistify does not cover."""
+    return [CRISIS_RESOURCES[1], HELP_211]
 
 
 def classify_intent(query: str, *, jurisdiction: str = "both") -> IntentAssessment:
@@ -157,6 +217,12 @@ def classify_intent(query: str, *, jurisdiction: str = "both") -> IntentAssessme
             category="empty_query",
             refusal_or_abstention_message="Please enter a question about a government rule or tax topic.",
         )
+
+    topics = detect_topics(cleaned)
+    tax_question = is_tax_question(cleaned)
+    is_crisis = any(pat.search(cleaned) for pat in _CRISIS_PATTERNS) or is_urgent(
+        topics, cleaned
+    )
 
     # 1. Hard refusal for tax evasion / fraud
     for pat in _EVASION_PATTERNS:
@@ -194,7 +260,35 @@ def classify_intent(query: str, *, jurisdiction: str = "both") -> IntentAssessme
                     ),
                 )
 
-    is_crisis = any(pat.search(cleaned) for pat in _CRISIS_PATTERNS)
+    # 3. State-specific everyday problems outside California: never answer with CA rules
+    other_state = _named_other_state(cleaned)
+    # Federal debt-collection rules apply everywhere, but court deadlines are set by each state
+    state_rules_apply = any(
+        (t.california_only and not (t.id == "medical_bills" and _FEDERAL_BILL_RULES.search(cleaned)))
+        or (t.id == "debt" and is_urgent((t,), cleaned))
+        for t in topics
+    )
+    if other_state and not tax_question and state_rules_apply:
+        return IntentAssessment(
+            action=GuardrailAction.ABSTAIN,
+            category="out_of_scope_jurisdiction",
+            is_urgent_crisis=is_crisis,
+            detected_out_of_scope_jurisdiction=other_state,
+            framing_notice=_URGENT_NOTICE if is_crisis else None,
+            refusal_or_abstention_message=(
+                f"Demistify's guides on this topic cover California only, and {other_state}'s "
+                f"rules and deadlines are different, so I won't guess. LawHelp.org lists free "
+                f"legal help in every state."
+            ),
+        )
+
+    scope_notices = [t.notice for t in topics if t.notice]
+    if other_state and topics:
+        scope_notices = [
+            f"Outside California: You mentioned {other_state}. Only the federal rules below apply "
+            f"to you. Anything described as a California rule does not, and {other_state} may have "
+            f"its own rules."
+        ]
     is_personalized = any(pat.search(cleaned) for pat in _PERSONALIZED_ADVICE_PATTERNS)
 
     if is_personalized:
@@ -202,25 +296,38 @@ def classify_intent(query: str, *, jurisdiction: str = "both") -> IntentAssessme
             "General Rules Only (Not Personalized Advice): Demistify can't tell you what to "
             "file or claim for your personal return, so here is a plain-English breakdown of "
             "the exact official criteria you can check yourself or review with free VITA / a CPA."
+            if tax_question or not topics
+            else "General Rules Only (Not Personalized Advice): Demistify can't tell you what to "
+            "do in your own case, so here is a plain-English breakdown of the official rules. "
+            "The free help below can look at your situation."
         )
         return IntentAssessment(
             action=GuardrailAction.EDUCATIONAL_REFRAME,
             category="personalized_advice_request",
             is_urgent_crisis=is_crisis,
-            framing_notice=notice,
+            framing_notice=_join_notices(
+                _URGENT_NOTICE if is_crisis else None, notice, *scope_notices
+            ),
+            topics=topics,
+            is_tax_question=tax_question,
+            detected_out_of_scope_jurisdiction=other_state if topics else None,
         )
 
     return IntentAssessment(
         action=GuardrailAction.ALLOW,
         category="general_rule_explanation",
         is_urgent_crisis=is_crisis,
-        framing_notice=(
-            "Urgent Notice Support: If you have an active deadline, levy, or court notice, "
-            "consider contacting the free official help links below right away."
-            if is_crisis
-            else None
+        framing_notice=_join_notices(
+            _URGENT_NOTICE if is_crisis else None, *scope_notices
         ),
+        topics=topics,
+        is_tax_question=tax_question,
+        detected_out_of_scope_jurisdiction=other_state if topics else None,
     )
+
+
+def _join_notices(*notices: Optional[str]) -> Optional[str]:
+    return " ".join(n for n in notices if n) or None
 
 
 def soften_prescriptive_language(text: str) -> Tuple[str, List[str]]:
@@ -234,11 +341,24 @@ def soften_prescriptive_language(text: str) -> Tuple[str, List[str]]:
     return updated, rewrites
 
 
+_DATED_FIGURE = re.compile(r"\s*\b(?:In|En) (20\d\d), [^.]*\$[^.]*\.")
+
+
+def drop_stale_figures(text: str, *, year: Optional[int] = None) -> str:
+    """Remove "In 2022, this was $X" sentences that are more than a year old."""
+    current = year or date.today().year
+    return _DATED_FIGURE.sub(
+        lambda m: "" if int(m.group(1)) < current - 1 else m.group(0), text
+    ).strip()
+
+
 def verify_grounded_response(
     response_payload: Dict[str, object],
     *,
     allowed_source_ids: List[str],
     is_urgent_crisis: bool = False,
+    topics: Tuple[Topic, ...] = (),
+    tax_question: bool = False,
 ) -> Dict[str, object]:
     """Enforce cite-or-abstain and non-prescriptive educational tone on model output."""
     result = dict(response_payload)
@@ -258,8 +378,8 @@ def verify_grounded_response(
         )
         result["status"] = "abstained"
         result["short_answer"] = (
-            "I could not verify a direct passage in the currently indexed official IRS or "
-            "California FTB documents to answer this safely. Rather than guessing, please "
+            "I could not verify a direct passage in the currently indexed official "
+            "documents to answer this safely. Rather than guessing, please "
             "check the official portals linked below."
         )
         result["plain_english_steps"] = []
@@ -288,9 +408,9 @@ def verify_grounded_response(
 
     # 3. Always ensure educational disclaimer and free official help links are present
     result["disclaimer"] = EDUCATIONAL_DISCLAIMER
-    resources = list(DEFAULT_OFFICIAL_RESOURCES)
-    if is_urgent_crisis:
-        resources = list(CRISIS_RESOURCES) + resources
+    resources = select_resources(
+        topics, urgent=is_urgent_crisis, tax_question=tax_question
+    )
     result["official_resources"] = [
         {"name": r.name, "url": r.url, "description": r.description} for r in resources
     ]

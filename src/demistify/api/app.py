@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+import base64
+import binascii
+import hmac
 import json
 import logging
 import os
@@ -16,6 +19,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 from demistify.config import GCPConfig
+from demistify.feedback import BucketBackend, FeedbackStore, MemoryBackend
 from demistify.rag.pipeline import DemistifyPipeline
 from demistify.rag.retriever import DEFAULT_MANIFEST_PATH, RetrievalError
 from demistify.rag.synthesizer import SynthesisError
@@ -37,6 +41,33 @@ class AskRequest(BaseModel):
         pattern=r"^[a-z0-9_-]+$",
     )
     pii_mode: Literal["block", "redact"] = "block"
+    language: Literal["en", "es"] = "en"
+
+
+class FeedbackRequest(BaseModel):
+    kind: Literal["comment", "feature"] = "comment"
+    name: str = Field(default="", max_length=40)
+    text: str = Field(..., min_length=1, max_length=2000)
+
+
+def client_address(request: Request) -> str:
+    """The caller's address. Cloud Run appends it to X-Forwarded-For."""
+    forwarded = request.headers.get("x-forwarded-for", "")
+    if forwarded and os.environ.get("K_SERVICE"):
+        return forwarded.split(",")[-1].strip()
+    return request.client.host if request.client else "unknown"
+
+
+def password_matches(header: str, password: str) -> bool:
+    """Check an HTTP Basic header. Any username is accepted."""
+    scheme, _, value = header.partition(" ")
+    if scheme.lower() != "basic":
+        return False
+    try:
+        supplied = base64.b64decode(value, validate=True).decode("utf-8").partition(":")[2]
+    except (binascii.Error, UnicodeDecodeError):
+        return False
+    return hmac.compare_digest(supplied.encode(), password.encode())
 
 
 class SlidingWindowRateLimiter:
@@ -145,10 +176,17 @@ def create_app(
     rule_cache: Optional[PublicRuleCache] = None,
     manifest_path: Path = DEFAULT_MANIFEST_PATH,
     public_dir: Path = PUBLIC_DIR,
+    feedback: Optional[FeedbackStore] = None,
+    password: Optional[str] = None,
 ) -> FastAPI:
     """Create and configure the FastAPI application."""
     cfg = config or GCPConfig()
     active_pipeline = pipeline or DemistifyPipeline(config=cfg)
+    site_password = os.environ.get("SITE_PASSWORD", "") if password is None else password
+    if feedback is None:
+        bucket = os.environ.get("FEEDBACK_BUCKET", "")
+        feedback = FeedbackStore(BucketBackend(bucket) if bucket else MemoryBackend())
+    wrong_passwords = SlidingWindowRateLimiter(max_requests=10, window_seconds=300)
     limit_per_min = int(os.environ.get("RATE_LIMIT_PER_MINUTE", "15"))
     limiter = rate_limiter or SlidingWindowRateLimiter(
         max_requests=limit_per_min, window_seconds=60
@@ -169,7 +207,22 @@ def create_app(
 
     @app.middleware("http")
     async def add_privacy_and_security_headers(request: Request, call_next: Any) -> Response:
-        response: Response = await call_next(request)
+        response: Response
+        header = request.headers.get("authorization", "")
+        if site_password and not password_matches(header, site_password):
+            # Only actual guesses count against the limit, not the first visit
+            if header and not wrong_passwords.allow(client_address(request)):
+                response = Response("Too many attempts. Try again in a few minutes.", 429)
+            else:
+                response = Response(
+                    "Password required.",
+                    401,
+                    {"WWW-Authenticate": 'Basic realm="Demistify", charset="UTF-8"'},
+                )
+        else:
+            response = await call_next(request)
+        if site_password:
+            response.headers["X-Robots-Tag"] = "noindex, nofollow"
         response.headers["X-Content-Type-Options"] = "nosniff"
         response.headers["X-Frame-Options"] = "DENY"
         response.headers["Referrer-Policy"] = "no-referrer"
@@ -200,8 +253,7 @@ def create_app(
 
     @app.post("/v1/ask")
     def ask_question(payload: AskRequest, request: Request) -> JSONResponse:
-        client_host = request.client.host if request.client else "unknown"
-        if not limiter.allow(client_host):
+        if not limiter.allow(client_address(request)):
             raise HTTPException(
                 status_code=429,
                 detail=(
@@ -213,7 +265,7 @@ def create_app(
         try:
             # Serve repeat general-rule questions at $0 marginal cloud cost
             if payload.pii_mode == "block":
-                cached = cache.get(payload.jurisdiction, payload.question)
+                cached = cache.get(f"{payload.language}:{payload.jurisdiction}", payload.question)
                 if cached is not None:
                     return JSONResponse(
                         content=cached,
@@ -225,8 +277,11 @@ def create_app(
                 payload.question,
                 jurisdiction=payload.jurisdiction,
                 pii_mode=payload.pii_mode,
+                language=payload.language,
             )
-            cache.put_if_cacheable(payload.jurisdiction, payload.question, result)
+            cache.put_if_cacheable(
+                f"{payload.language}:{payload.jurisdiction}", payload.question, result
+            )
             return JSONResponse(
                 content=result,
                 headers={"X-Demistify-Cache": "MISS"},
@@ -251,6 +306,34 @@ def create_app(
                     "Please try again in a moment."
                 ),
             ) from exc
+
+    @app.get("/v1/feedback")
+    def list_feedback() -> Dict[str, Any]:
+        return {"items": feedback.list()}
+
+    def _limit_writes(request: Request) -> None:
+        if not limiter.allow(client_address(request)):
+            raise HTTPException(status_code=429, detail="Please wait a minute and try again.")
+
+    @app.post("/v1/feedback")
+    def add_feedback(payload: FeedbackRequest, request: Request) -> Dict[str, Any]:
+        _limit_writes(request)
+        try:
+            return feedback.add(kind=payload.kind, name=payload.name, text=payload.text)
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    @app.put("/v1/feedback/{item_id}")
+    def edit_feedback(item_id: str, payload: FeedbackRequest, request: Request) -> Dict[str, Any]:
+        _limit_writes(request)
+        item = None
+        if len(item_id) == 32 and item_id.isalnum():
+            item = feedback.edit(
+                item_id, kind=payload.kind, name=payload.name, text=payload.text
+            )
+        if item is None:
+            raise HTTPException(status_code=404, detail="Feedback not found.")
+        return item
 
     if public_dir.exists():
         assets_dir = public_dir / "assets"

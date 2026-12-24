@@ -20,6 +20,8 @@
       </div>
 
       <nav aria-label="Primary" class="header-actions">
+        <button type="button" id="lang-btn" class="btn btn-secondary" lang="es">Español</button>
+        <a href="#feedback" class="btn btn-secondary">Feedback</a>
         <button type="button" id="open-sources-btn" class="btn btn-secondary">
           Official Sources
         </button>
@@ -49,7 +51,7 @@
         <h1 id="main-heading" tabindex="-1">Government rules, translated into plain English</h1>
         <p class="hero-lead">
           You shouldn't need a law degree or a tax accountant just to understand public rules.
-          Ask an everyday question below — Demistify reads the official IRS and California FTB publications and breaks them down into simple words and a private checklist.
+          Ask an everyday question below — Demistify reads official IRS, California FTB, court, and consumer-agency publications and breaks them down into simple words and a private checklist.
         </p>
 
         <search>
@@ -59,19 +61,19 @@
               <div class="radio-row">
                 <label class="radio-pill" for="jur-both">
                   <input type="radio" id="jur-both" name="jurisdiction" value="both" checked>
-                  <span>Federal + California (Recommended)</span>
+                  <span>Find the right rules for me (Recommended)</span>
                 </label>
                 <label class="radio-pill" for="jur-fed">
                   <input type="radio" id="jur-fed" name="jurisdiction" value="tax-fed">
-                  <span>US Federal (IRS)</span>
+                  <span>US Federal Tax (IRS)</span>
                 </label>
                 <label class="radio-pill" for="jur-ca">
                   <input type="radio" id="jur-ca" name="jurisdiction" value="tax-ca">
-                  <span>California (FTB)</span>
+                  <span>California Tax (FTB)</span>
                 </label>
                 <label class="radio-pill" for="jur-legal">
                   <input type="radio" id="jur-legal" name="jurisdiction" value="legal">
-                  <span>Workplace &amp; Legal Rights (DOL / EEOC)</span>
+                  <span>Housing, Debt, Medical Bills, Benefits, Work &amp; Job Loss</span>
                 </label>
               </div>
             </fieldset>
@@ -106,7 +108,7 @@
               </button>
               <div id="loading-indicator" class="loading-box" hidden>
                 <progress aria-label="Reading official government publications"></progress>
-                <span>Reading official IRS &amp; FTB publications...</span>
+                <span>Reading official government publications...</span>
               </div>
             </div>
           </form>
@@ -115,6 +117,18 @@
         <div class="starter-section">
           <h2 class="section-eyebrow">Not sure what to ask? Try an everyday question</h2>
           <div class="starter-grid" id="starter-questions">
+            <button type="button" class="chip-btn" data-jur="legal">
+              What should I know about a 3-day notice to pay rent or quit?
+            </button>
+            <button type="button" class="chip-btn" data-jur="legal">
+              What happens if a debt collector sues me?
+            </button>
+            <button type="button" class="chip-btn" data-jur="legal">
+              Can a hospital lower a bill I can't afford?
+            </button>
+            <button type="button" class="chip-btn" data-jur="legal">
+              What are my rights if my CalFresh is denied or stopped?
+            </button>
             <button type="button" class="chip-btn" data-jur="tax-fed">
               What is the standard deduction and how does it work?
             </button>
@@ -202,6 +216,28 @@
 
         <p id="disclaimer-box" class="disclaimer-box"></p>
       </article>
+
+      <section id="feedback" class="answer-card feedback-card" aria-labelledby="feedback-heading">
+        <h2 id="feedback-heading">Comments and feature requests</h2>
+        <p class="muted-note">Everyone testing this site can read and edit these. Unlike your questions, they are saved on our server, so leave out personal details.</p>
+        <form id="feedback-form" class="feedback-form">
+          <label for="feedback-kind">Type</label>
+          <select id="feedback-kind">
+            <option value="comment">Comment</option>
+            <option value="feature">Feature request</option>
+          </select>
+          <label for="feedback-name">Your first name (optional)</label>
+          <input id="feedback-name" maxlength="40" autocomplete="off">
+          <label for="feedback-text">Your feedback</label>
+          <textarea id="feedback-text" rows="3" maxlength="2000" required></textarea>
+          <div class="form-actions">
+            <button type="submit" id="feedback-submit" class="btn btn-primary">Add</button>
+            <button type="button" id="feedback-cancel" class="btn btn-ghost" hidden>Cancel</button>
+          </div>
+          <p id="feedback-status" class="tiny-status" role="status"></p>
+        </form>
+        <ul id="feedback-list" class="feedback-list"></ul>
+      </section>
     </main>
 
     <aside class="side-column" aria-label="Personal device workspace">
@@ -235,7 +271,7 @@
         <strong>Educational Public Service Only:</strong> Demistify translates official government documents into plain English. It is not a law firm, CPA, or government agency, and does not provide legal or tax advice.
       </p>
       <p class="muted-note">
-        Zero-tracking architecture · Grounded in official IRS &amp; California FTB publications.
+        Zero-tracking architecture · Grounded in official federal &amp; California publications.
       </p>
     </div>
   </footer>
@@ -285,6 +321,8 @@
     </form>
   </dialog>
 
+  <script src="/assets/i18n.js" defer></script>
   <script src="/assets/app.js" defer></script>
+  <script src="/assets/feedback.js" defer></script>
 </body>
 </html>

@@ -1,0 +1,176 @@
+"use strict";
+
+// Spanish page text. Keys are the English text exactly as it appears on the page.
+// NOTE: needs review by a fluent speaker before public launch.
+const ES = {
+  "Skip to main content": "Saltar al contenido principal",
+  "Free public-service translator for official government rules": "Servicio público gratuito que explica las reglas oficiales del gobierno",
+  "Official Sources": "Fuentes oficiales",
+  "Privacy Promise": "Promesa de privacidad",
+  "Clear Device Data": "Borrar datos del dispositivo",
+  "Feedback": "Comentarios",
+  "On-Device Privacy": "Privacidad en su dispositivo",
+  "Your checklist, saved explanations, and personal notes stay": "Su lista, sus explicaciones guardadas y sus notas permanecen",
+  "100% on your device": "100% en su dispositivo",
+  ". Questions are never stored on our servers, and sensitive numbers (SSNs, EINs, accounts) are blocked before leaving your browser.": ". Las preguntas nunca se guardan en nuestros servidores, y los números delicados (Seguro Social, EIN, cuentas) se bloquean antes de salir de su navegador.",
+  "Government rules, translated into plain English": "Las reglas del gobierno, explicadas en palabras sencillas",
+  "You shouldn't need a law degree or a tax accountant just to understand public rules. Ask an everyday question below — Demistify reads official IRS, California FTB, court, and consumer-agency publications and breaks them down into simple words and a private checklist.": "No debería necesitar ser abogado o contador para entender las reglas públicas. Haga una pregunta: Demistify lee publicaciones oficiales del IRS, la FTB de California, las cortes y las agencias de protección al consumidor, y las explica con palabras sencillas y una lista privada. Las respuestas en español vienen solo de guías oficiales en español.",
+  "Which official rules should Demistify check?": "¿Qué reglas oficiales debe revisar Demistify?",
+  "Find the right rules for me (Recommended)": "Busque las reglas correctas por mí (recomendado)",
+  "US Federal Tax (IRS)": "Impuestos federales (IRS)",
+  "California Tax (FTB)": "Impuestos de California (FTB)",
+  "Housing, Debt, Medical Bills, Benefits, Work & Job Loss": "Vivienda, deudas, cuentas médicas, beneficios, trabajo y desempleo",
+  "Ask in your own everyday words": "Pregunte con sus propias palabras",
+  "Ask about general rules — never type your SSN, EIN, bank number, or full name.": "Pregunte sobre reglas generales. Nunca escriba su número de Seguro Social, EIN, cuenta bancaria ni nombre completo.",
+  "Example: What is the difference between a tax deduction and a tax credit?": "Ejemplo: ¿Cuál es la diferencia entre una deducción y un crédito de impuestos?",
+  "Remove personal numbers for me": "Quitar mis números personales",
+  "Translate the Official Rule": "Explicar la regla oficial",
+  "Reading official government publications...": "Leyendo publicaciones oficiales del gobierno...",
+  "Not sure what to ask? Try an everyday question": "¿No sabe qué preguntar? Pruebe una pregunta común",
+  "What should I know about a 3-day notice to pay rent or quit?": "¿Qué debo saber sobre un aviso de 3 días para pagar la renta o desalojar?",
+  "What happens if a debt collector sues me?": "¿Qué pasa si un cobrador de deudas me demanda?",
+  "Can a hospital lower a bill I can't afford?": "¿Puede un hospital reducir una cuenta que no puedo pagar?",
+  "What are my rights if my CalFresh is denied or stopped?": "¿Qué derechos tengo si me niegan o me cortan CalFresh?",
+  "What is the standard deduction and how does it work?": "¿Qué es la deducción estándar y cómo funciona?",
+  "Who counts as a dependent on a federal tax return?": "¿Quién cuenta como dependiente en la declaración federal de impuestos?",
+  "What is the difference between a Traditional IRA and a Roth IRA?": "¿Cuál es la diferencia entre una IRA tradicional y una Roth IRA?",
+  "How does California decide if someone is a resident or part-year resident?": "¿Cómo decide California si alguien es residente o residente parte del año?",
+  "What is the California Earned Income Tax Credit (CalEITC)?": "¿Qué es el Crédito Tributario por Ingreso del Trabajo de California (CalEITC)?",
+  "How do California tax adjustments on Schedule CA differ from federal rules?": "¿En qué se diferencian los ajustes del Anexo CA de las reglas federales?",
+  "Who qualifies for job-protected family or medical leave under FMLA?": "¿Quién califica para licencia familiar o médica protegida bajo FMLA?",
+  "What are my basic overtime and minimum wage rights under federal law?": "¿Cuáles son mis derechos federales sobre salario mínimo y horas extra?",
+  "What kinds of workplace discrimination are illegal under EEOC rules?": "¿Qué tipos de discriminación en el trabajo son ilegales según la EEOC?",
+  "Plain-English Breakdown": "Explicación sencilla",
+  "Save on This Device": "Guardar en este dispositivo",
+  "The Short Answer": "La respuesta corta",
+  "What the Official Rule Actually Means": "Qué significa la regla oficial",
+  "Jargon Translator": "Términos explicados",
+  "Watch Out For (Exceptions & Common Traps)": "Tenga cuidado (excepciones y errores comunes)",
+  "Your Private Action Checklist": "Su lista privada de pasos",
+  "Check items off as you review your own papers. Your checkmarks stay strictly in this browser.": "Marque cada punto al revisar sus papeles. Sus marcas se quedan solo en este navegador.",
+  "Proof: Official Government Sources": "Prueba: fuentes oficiales del gobierno",
+  "Free Official Human Help": "Ayuda gratuita de personas",
+  "My Private Scratchpad": "Mis notas privadas",
+  "Jot down reminders or questions while you read. This box is stored only in your browser and is": "Anote recordatorios o preguntas mientras lee. Este cuadro se guarda solo en su navegador y",
+  "never": "nunca",
+  "sent to any server.": "se envía a ningún servidor.",
+  "Private notes on this device": "Notas privadas en este dispositivo",
+  "Example: Check W-2 Box 1, ask VITA volunteer about IRA deadline...": "Ejemplo: revisar la casilla 1 del W-2, preguntar a un voluntario de VITA...",
+  "Stored locally on this device.": "Guardado en este dispositivo.",
+  "Saved on This Device": "Guardado en este dispositivo",
+  "Saved plain-English explanations appear here so you can revisit them offline anytime.": "Las explicaciones que guarde aparecerán aquí para verlas cuando quiera.",
+  "Educational Public Service Only:": "Solo un servicio público educativo:",
+  "Demistify translates official government documents into plain English. It is not a law firm, CPA, or government agency, and does not provide legal or tax advice.": "Demistify explica documentos oficiales del gobierno. No es un despacho de abogados, contador ni agencia del gobierno, y no da asesoría legal ni de impuestos.",
+  "Zero-tracking architecture · Grounded in official federal & California publications.": "Sin rastreo · Basado en publicaciones oficiales federales y de California.",
+  "Official Government Documents Indexed": "Documentos oficiales incluidos",
+  "Demistify only answers from these primary government publications — never from unverified blogs.": "Demistify solo responde con estas publicaciones del gobierno, nunca con blogs sin verificar.",
+  "Loading official document registry...": "Cargando la lista de documentos...",
+  "Close": "Cerrar",
+  "How Demistify Protects Your Data & Keeps You Safe": "Cómo Demistify protege sus datos",
+  "Your data stays on your device:": "Sus datos se quedan en su dispositivo:",
+  "Your personal scratchpad, checklist checkmarks, and saved answers live only in your browser's local storage.": "Sus notas, marcas y respuestas guardadas existen solo en su navegador.",
+  "Automatic PII Shield:": "Protección automática de datos personales:",
+  "Both your browser and our server scan for SSNs, ITINs, EINs, and account numbers and stop them before they ever reach an AI model.": "Su navegador y nuestro servidor buscan números de Seguro Social, ITIN, EIN y cuentas, y los detienen antes de que lleguen a un modelo de IA.",
+  "Zero Server Memory:": "Nada se guarda en el servidor:",
+  "No account, no cookies, no database of user questions.": "Sin cuentas, sin cookies, sin base de datos de preguntas.",
+  "Educational Safe Harbor:": "Solo información educativa:",
+  "Demistify explains published rules and links you straight to the official": "Demistify explica reglas publicadas y lo lleva directo al texto oficial",
+  "text and free human help (IRS VITA, Taxpayer Advocate, Legal Aid) — it never pretends to be your lawyer or CPA.": "y a ayuda gratuita (IRS VITA, Defensor del Contribuyente, ayuda legal). Nunca pretende ser su abogado o contador.",
+  "Got It": "Entendido",
+  "Clear all local data on this device?": "¿Borrar todos los datos de este dispositivo?",
+  "This permanently removes your private scratchpad, checklist checkmarks, and saved explanations from this browser. Nothing is stored on our servers.": "Esto borra para siempre sus notas, marcas y explicaciones guardadas en este navegador.",
+  "Keep My Data": "Conservar mis datos",
+  "Clear Everything": "Borrar todo",
+  "Comments and feature requests": "Comentarios y sugerencias",
+  "Everyone testing this site can read and edit these. Unlike your questions, they are saved on our server, so leave out personal details.": "Todos los que prueban este sitio pueden leerlos y editarlos. A diferencia de sus preguntas, se guardan en nuestro servidor; no incluya datos personales.",
+  "Type": "Tipo",
+  "Comment": "Comentario",
+  "Feature request": "Sugerencia",
+  "Your first name (optional)": "Su nombre (opcional)",
+  "Your feedback": "Su comentario",
+  "Add": "Agregar",
+  "Cancel": "Cancelar",
+  "Edit": "Editar",
+  "Save changes": "Guardar cambios",
+  "Thank you. Your feedback was saved.": "Gracias. Se guardó su comentario.",
+  "Could not save. Please try again.": "No se pudo guardar. Intente de nuevo.",
+  "Could not load feedback right now.": "No se pudieron cargar los comentarios.",
+  "Grounded in Official Docs": "Basado en documentos oficiales",
+  "Out of Scope / Not Indexed": "Fuera de nuestro alcance",
+  "Guardrail Refusal": "No podemos ayudar con esto",
+  "Stopped for Your Privacy": "Detenido para proteger su privacidad",
+  "English Only for Now": "Solo en inglés por ahora",
+  "Open official document": "Abrir el documento oficial",
+  "Source": "Fuente",
+  "Remove": "Quitar",
+  "On-device privacy shield spotted what looks like a": "La protección de su dispositivo encontró lo que parece ser",
+  "Keep personal numbers on your own device — remove them before sending.": "Guarde sus números personales: quítelos antes de enviar.",
+  "Social Security / ITIN number": "un número de Seguro Social o ITIN",
+  "labeled SSN/ITIN": "un número de Seguro Social o ITIN",
+  "EIN": "un EIN",
+  "bank or card number": "un número de banco o tarjeta",
+  "email address": "un correo electrónico",
+  "phone number": "un número de teléfono",
+  "Please type a short question about a government rule first.": "Primero escriba una pregunta corta sobre una regla del gobierno.",
+  "Something went wrong looking up the official rules.": "Hubo un problema al buscar las reglas oficiales.",
+  "Could not reach Demistify right now.": "No se pudo conectar con Demistify.",
+  "You've reached the temporary rate limit for this free public service. Please wait a minute and try again.": "Llegó al límite temporal de este servicio gratuito. Espere un minuto e intente de nuevo.",
+  "Demistify couldn't reach the official document search index right now. Please try again in a moment.": "No pudimos buscar en los documentos oficiales. Intente de nuevo en un momento.",
+  "Demistify couldn't finish translating the official passages right now. Please try again in a moment.": "No pudimos terminar la respuesta. Intente de nuevo en un momento.",
+  "Loaded saved explanation from this device.": "Se abrió la explicación guardada.",
+  "Saved locally": "Guardado",
+  "Removed saved explanation from this device.": "Se quitó la explicación guardada.",
+  "Plain-English answer is ready.": "La respuesta está lista.",
+  "Could not load the source registry right now.": "No se pudo cargar la lista de fuentes.",
+  "official files": "archivos oficiales",
+  "Saved privately on this device.": "Guardado en privado en este dispositivo.",
+  "Personal numbers removed from your question.": "Se quitaron los números personales.",
+  "Saved explanation privately on this device.": "Explicación guardada en este dispositivo.",
+  "All local data cleared from this device.": "Se borraron los datos de este dispositivo.",
+  "Cleared all local Demistify data from this device.": "Se borraron los datos de Demistify.",
+};
+
+const LANG_KEY = "demistify.local.language";
+
+function readLanguage() {
+  try {
+    const saved = window.localStorage.getItem(LANG_KEY);
+    if (saved) return saved === "es" ? "es" : "en";
+  } catch {
+    // Storage may be blocked; fall back to the browser's language
+  }
+  return navigator.language.startsWith("es") ? "es" : "en";
+}
+
+const uiLanguage = readLanguage();
+
+function t(text) {
+  const key = String(text).replace(/\s+/g, " ").trim();
+  return uiLanguage === "es" && Object.hasOwn(ES, key) ? ES[key] : text;
+}
+
+(() => {
+  const button = document.getElementById("lang-btn");
+  button.addEventListener("click", () => {
+    try {
+      window.localStorage.setItem(LANG_KEY, uiLanguage === "es" ? "en" : "es");
+    } catch {
+      return;
+    }
+    window.location.reload();
+  });
+  if (uiLanguage !== "es") return;
+
+  document.documentElement.lang = "es";
+  const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+    const translated = t(node.nodeValue);
+    if (translated === node.nodeValue) continue;
+    const [lead] = node.nodeValue.match(/^\s*/);
+    const [tail] = node.nodeValue.match(/\s*$/);
+    node.nodeValue = lead + translated + tail;
+  }
+  for (const el of document.querySelectorAll("[placeholder]")) el.placeholder = t(el.placeholder);
+  button.textContent = "English";
+  button.lang = "en";
+})();

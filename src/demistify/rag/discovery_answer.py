@@ -8,6 +8,7 @@ GenAI App Builder / Vertex AI Search trial credits.
 from __future__ import annotations
 
 import re
+import time
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
@@ -16,6 +17,7 @@ import requests
 from google.api_core import exceptions as gcp_exceptions
 from google.cloud import discoveryengine_v1 as discoveryengine
 
+from demistify import spanish
 from demistify.config import GCPConfig
 from demistify.rag.retriever import (
     AGENCY_PORTAL_FALLBACKS,
@@ -32,7 +34,9 @@ Explain the official rules in clear, everyday plain English (around an 8th-grade
 STRICT RULES:
 1. Rely ONLY on the retrieved official government documents. Never invent numbers, limits, or rules.
 2. NEVER give personalized legal or tax advice (never say "you should claim", "you qualify for", or "file as"). Frame all rules conditionally ("Under California rules, filers generally qualify if...").
-3. Format your response using EXACTLY these five Markdown headings:
+3. If the documents state a deadline, put it in the Short Answer with exactly how it is counted (for example, court days versus calendar days) and tell the person to check the dates on their own papers.
+4. Say which state or federal rules you are describing. Never quote income or dollar limits that the documents tie to a past year; say to check this year's figure.
+5. Format your response using EXACTLY these five Markdown headings:
 
 ## Short Answer
 (2-3 simple everyday sentences summarizing the rule.)
@@ -93,7 +97,7 @@ def parse_structured_markdown(text: str) -> Dict[str, Any]:
         end = matches[idx + 1].start() if idx + 1 < len(matches) else len(cleaned)
         sections[title] = cleaned[start:end].strip()
 
-    short_raw = _find_section(sections, ("short answer", "summary", "overview"))
+    short_raw = _find_section(sections, ("short answer", "respuesta corta", "summary", "overview"))
     if not short_raw:
         # Use any text before first heading or the first section's text
         prefix_text = cleaned[: matches[0].start()].strip()
@@ -103,11 +107,11 @@ def parse_structured_markdown(text: str) -> Dict[str, Any]:
     )
 
     steps_raw = _find_section(
-        sections, ("what the rule actually means", "who generally qualifies", "rules", "steps")
+        sections, ("what the rule actually means", "qué significa", "who generally qualifies", "rules", "steps")
     )
-    jargon_raw = _find_section(sections, ("jargon translator", "glossary", "key terms"))
-    watch_raw = _find_section(sections, ("watch out for", "exceptions", "caveats", "warnings"))
-    checklist_raw = _find_section(sections, ("action checklist", "checklist", "next steps"))
+    jargon_raw = _find_section(sections, ("jargon translator", "términos", "glossary", "key terms"))
+    watch_raw = _find_section(sections, ("watch out for", "tenga cuidado", "exceptions", "caveats", "warnings"))
+    checklist_raw = _find_section(sections, ("action checklist", "lista de pasos", "checklist", "next steps"))
 
     jargon_items: List[Dict[str, str]] = []
     for bullet in _extract_bullets(jargon_raw):
@@ -186,11 +190,13 @@ class DiscoveryEngineAnswerClient:
 
     def resolve_prefixes(self, jurisdiction: str) -> List[str]:
         key = jurisdiction.lower().strip()
-        if key in ("both", "all", "auto"):
+        if key == "all":
+            return [p for p in self.config.data_store_map if not p.endswith("-es/")]
+        if key in ("both", "auto"):
             return [
                 p
                 for p in self.config.data_store_map.keys()
-                if p != "legal/" or len(self.config.data_store_map) == 1
+                if (p != "legal/" and not p.endswith("-es/")) or len(self.config.data_store_map) == 1
             ]
         aliases = {
             "tax-fed": "tax-fed/",
@@ -229,6 +235,9 @@ class DiscoveryEngineAnswerClient:
             for prefix in prefixes
         ]
         preamble = BASE_PREAMBLE + (REFRAME_ADDON if reframe_as_general_criteria else "")
+        spanish_only = prefixes == [spanish.PREFIX]
+        if spanish_only:
+            preamble = spanish.PREAMBLE
 
         return discoveryengine.AnswerQueryRequest(
             serving_config=self.config.engine_serving_config(),
@@ -241,6 +250,7 @@ class DiscoveryEngineAnswerClient:
             ),
             answer_generation_spec=discoveryengine.AnswerQueryRequest.AnswerGenerationSpec(
                 include_citations=True,
+                answer_language_code="es" if spanish_only else "en",
                 ignore_adversarial_query=True,
                 ignore_jail_breaking_query=True,
                 ignore_low_relevant_content=True,
@@ -258,6 +268,26 @@ class DiscoveryEngineAnswerClient:
         reframe_as_general_criteria: bool = False,
     ) -> Tuple[Dict[str, Any], List[RetrievedPassage]]:
         """Run grounded retrieval + summarization strictly inside Discovery Engine."""
+        result, passages = self._answer_once(
+            question, jurisdiction, reframe_as_general_criteria
+        )
+        # Statements ("I was fired...") are sometimes skipped where questions are answered
+        if result["status"] == "abstained" and "?" not in question:
+            ask = (
+                "¿Cuáles son mis derechos y qué puedo hacer?"
+                if jurisdiction == "legal-es"
+                else "What are my rights and what can I do?"
+            )
+            result, passages = self._answer_once(
+                f"{ask} {question}",
+                jurisdiction,
+                reframe_as_general_criteria,
+            )
+        return result, passages
+
+    def _answer_once(
+        self, question: str, jurisdiction: str, reframe_as_general_criteria: bool
+    ) -> Tuple[Dict[str, Any], List[RetrievedPassage]]:
         req = self.build_answer_request(
             question=question,
             jurisdiction=jurisdiction,
@@ -265,7 +295,14 @@ class DiscoveryEngineAnswerClient:
         )
 
         try:
-            resp = self.answer_client.answer_query(request=req)
+            for wait in (3, 8, None):
+                try:
+                    resp = self.answer_client.answer_query(request=req)
+                    break
+                except gcp_exceptions.ResourceExhausted:  # per-minute quota
+                    if wait is None:
+                        raise
+                    time.sleep(wait)
         except (requests.exceptions.Timeout, gcp_exceptions.DeadlineExceeded) as exc:
             raise SynthesisError(
                 f"GenAI App Builder answer_query timed out: {exc}"
@@ -286,7 +323,15 @@ class DiscoveryEngineAnswerClient:
         skipped = list(getattr(ans, "answer_skipped_reasons", []) or [])
         answer_text = str(getattr(ans, "answer_text", "") or "").strip()
 
-        passages = self._extract_passages(getattr(ans, "references", []) or [])
+        # List only the sources the answer actually cites, not everything searched
+        references = list(getattr(ans, "references", []) or [])
+        cited = {
+            str(source.reference_id)
+            for citation in getattr(ans, "citations", None) or []
+            for source in citation.sources
+        }
+        used = [r for i, r in enumerate(references) if str(i) in cited]
+        passages = self._extract_passages(used or references)
 
         if skipped or not answer_text or not passages:
             return (
@@ -294,7 +339,7 @@ class DiscoveryEngineAnswerClient:
                     "status": "abstained",
                     "short_answer": (
                         "I couldn't find a direct passage in the currently indexed official "
-                        "IRS or California FTB documents to answer this safely. Rather than "
+                        "documents to answer this safely. Rather than "
                         "guessing, please check the official portals linked below."
                     ),
                     "plain_english_steps": [],

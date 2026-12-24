@@ -12,7 +12,7 @@ Government tax codes, benefits handbooks, and legal regulations are written in c
 
 Demistify is designed around four civic-tech principles:
 1. **Your Data Stays On Your Device**: No accounts, no tracking cookies, no database of user questions. Personal notes, saved explanations, and interactive checklists live strictly in browser `localStorage`, and an on-device + server-side PII shield stops SSNs, ITINs, EINs, and bank/card numbers before they ever leave your browser.
-2. **Primary `.gov` Sources Only (Cite or Abstain)**: Answers are strictly grounded in indexed official government documents (currently **US Federal IRS** + **California FTB**, with `legal/` and community Jurisdiction Packs ready to plug in).
+2. **Primary `.gov` Sources Only (Cite or Abstain)**: Answers are strictly grounded in indexed official government documents (**US Federal IRS** and **California FTB** taxes, plus `legal/` guides on California housing, hospital bills, benefits, unemployment and paid leave, plus debt collection and workplace rights).
 3. **Plain English Without the Mumbo Jumbo**: Every answer returns a **Short Answer**, **Step-by-Step Breakdown**, **Jargon Translator**, **Watch Out For**, **Private Action Checklist**, **Official Citations**, and links to **Free Official Human Help** (IRS Free File, VITA/TCE, FTB CalFile, Taxpayer Advocate Service, LawHelp.org).
 4. **Extensible Across States, Domains & Nations**: Add a new US state, legal guide, or country via [data/manifests/sources.json](data/manifests/sources.json) + environment variables — no core Python rewrites required.
 
@@ -71,6 +71,9 @@ By default, `SYNTHESIS_BACKEND=discoveryengine` runs **100% inside Google Cloud 
 ```bash
 # Auto-download & index official IRS publications
 python scripts/seed_gov_tax_docs.py
+
+# Everyday legal guides: housing, debt, medical bills, benefits, work
+python scripts/seed_gov_legal_docs.py
 
 # Or upload locally downloaded PDFs / HTML booklets (e.g., California FTB)
 python scripts/upload_local_docs.py --prefix tax-ca/ --local-dir data/raw/tax-ca --dry-run

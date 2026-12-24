@@ -65,6 +65,18 @@ DOCUMENTS: Dict[str, List[Dict[str, str]]] = {
             "filename": "irs-2026-pub-15t-federal-income-tax-withholding-methods.pdf",
             "url": "https://www.irs.gov/pub/irs-pdf/p15t.pdf",
         },
+        {
+            "filename": "irs-pub-1-your-rights-as-a-taxpayer.pdf",
+            "url": "https://www.irs.gov/pub/irs-pdf/p1.pdf",
+        },
+        {
+            "filename": "irs-pub-594-collection-process.pdf",
+            "url": "https://www.irs.gov/pub/irs-pdf/p594.pdf",
+        },
+        {
+            "filename": "irs-pub-596-earned-income-credit.pdf",
+            "url": "https://www.irs.gov/pub/irs-pdf/p596.pdf",
+        },
     ],
     "tax-ca/": [
         {
