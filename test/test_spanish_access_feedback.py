@@ -12,6 +12,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
 
 from fastapi.testclient import TestClient  # noqa: E402
 
+import no_local_env  # noqa: E402, F401
 from demistify.api.app import create_app  # noqa: E402
 from demistify.config import GCPConfig  # noqa: E402
 from demistify.feedback import FeedbackStore, MemoryBackend  # noqa: E402

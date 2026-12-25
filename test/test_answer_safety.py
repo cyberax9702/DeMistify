@@ -24,6 +24,7 @@ for sub in ("src", "scripts"):
 
 from fastapi.testclient import TestClient  # noqa: E402
 
+import no_local_env  # noqa: E402, F401
 import seed_gov_legal_docs as seeder  # noqa: E402
 from demistify.api.app import PublicRuleCache, create_app  # noqa: E402
 from demistify.config import GCPConfig, load_manifest_collections  # noqa: E402

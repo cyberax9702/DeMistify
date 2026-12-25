@@ -13,6 +13,7 @@ PROJECT_ROOT = Path(__file__).resolve().parent.parent
 for sub in ("src", "scripts"):
     sys.path.insert(0, str(PROJECT_ROOT / sub))
 
+import no_local_env  # noqa: E402, F401
 from demistify.config import GCPConfig, load_manifest_collections  # noqa: E402
 from demistify.guardrails.legal import (  # noqa: E402
     GuardrailAction,

@@ -1,5 +1,6 @@
 import unittest
 
+import no_local_env  # noqa: F401
 from demistify.feedback import MemoryBackend
 from demistify.testing import ScenarioTracker
 

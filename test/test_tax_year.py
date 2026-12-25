@@ -7,6 +7,7 @@ from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
+import no_local_env  # noqa: E402, F401
 from demistify.config import GCPConfig  # noqa: E402
 from demistify.rag.discovery_answer import DiscoveryEngineAnswerClient  # noqa: E402
 from demistify.tax_year import plan_years, search_filter, years_in  # noqa: E402

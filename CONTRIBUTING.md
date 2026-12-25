@@ -24,6 +24,7 @@ Demistify uses a **Manifest-Driven Jurisdiction Pack** model in [data/manifests/
    - Configure `.env` from `.env.example` with your own GCP Project ID, GCS Bucket, and Vertex AI Search Data Store IDs.
    - Run `.venv/bin/python scripts/upload_local_docs.py --prefix <prefix> --local-dir data/raw/<folder> --dry-run` to validate before uploading.
 3. **Add Red-Team & Guardrail Tests**:
+   - Start each test file with `import no_local_env`, before anything from `demistify`, so your own `.env` never affects the tests.
    - Add at least 5 test cases in `test/` covering common everyday questions, personalized-advice reframing, out-of-scope abstention, and jurisdiction-specific free help links.
 4. **Run the Full Test Suite Locally**:
    ```bash
