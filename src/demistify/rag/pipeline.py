@@ -2,10 +2,12 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
 from typing import Any, Dict, List, Optional
 
 from demistify import spanish
-from demistify.config import GCPConfig
+from demistify.config import GCPConfig, load_manifest_collections
+from demistify.guardrails.crisis import SUICIDE_ANSWER_EN, Crisis, detect_crisis
 from demistify.guardrails.legal import (
     EDUCATIONAL_DISCLAIMER,
     LATEST_TAX_YEAR,
@@ -20,11 +22,24 @@ from demistify.guardrails.legal import (
 )
 from demistify.guardrails.pii import PIIScanResult, scan_and_scrub_pii
 from demistify.rag.discovery_answer import DiscoveryEngineAnswerClient
-from demistify.rag.retriever import GovDocRetriever, RetrievedPassage
-from demistify.rag.synthesizer import PlainEnglishSynthesizer
-from demistify.tax_year import PRIOR_YEARS_URL, plan_years
+from demistify.rag.retriever import GovDocRetriever, RetrievalError, RetrievedPassage
+from demistify.rag.synthesizer import PlainEnglishSynthesizer, SynthesisError
+from demistify.tax_year import PRIOR_YEARS_URL, not_used_notice, plan_years, split_years
 from demistify.language import detect_language, has_english, help_for, language_resources
-from demistify.topics import OfficialResource
+from demistify.topics import (
+    MEDI_CAL,
+    MEDI_CAL_WORK_RULES_PAGE,
+    OfficialResource,
+    is_work_rules_question,
+)
+
+# Must stay true of everything the server and its host keep. The request log holds the visitor's
+# address and the page, never the question, which travels in the body of the request.
+PRIVACY_GUARANTEE = (
+    "Demistify does not save your question or your personal checklist. Your question is sent to "
+    "Google Cloud to find the answer. Google's hosting records that a visit happened, which can "
+    "include your IP address, but not what you asked."
+)
 
 
 def _citation(passage: RetrievedPassage, quote: str) -> Dict[str, Any]:
@@ -79,6 +94,14 @@ class DemistifyPipeline:
         self.discovery_answer_client = (
             discovery_answer_client or DiscoveryEngineAnswerClient(config=self.config)
         )
+        self._topic_files = {
+            (doc.get("topic"), doc.get("filename"))
+            for col in load_manifest_collections()
+            for doc in col.get("documents", [])
+        }
+
+    def _cites_topic(self, passages: List[RetrievedPassage], topic: str) -> bool:
+        return any((topic, p.filename) in self._topic_files for p in passages)
 
     def _route(self, jurisdiction: str, intent: IntentAssessment) -> str:
         """Widen or focus the default scope; an explicit user choice is always respected.
@@ -103,6 +126,87 @@ class DemistifyPipeline:
         language: str = "en",
     ) -> Dict[str, Any]:
         """Process a user question statelessly without persisting any user text."""
+        # 0. Someone in danger sees the crisis lines first, whatever happens to the question
+        crisis = detect_crisis(question)
+        if crisis is None:
+            return self._ask(
+                question, jurisdiction=jurisdiction, pii_mode=pii_mode, language=language
+            )
+        if crisis.stop:
+            return self.crisis_response(question, crisis, language=language)
+        try:
+            result = self._ask(
+                question, jurisdiction=jurisdiction, pii_mode=pii_mode, language=language
+            )
+        except (RetrievalError, SynthesisError):  # the numbers must show even when search is down
+            return self.crisis_response(question, crisis, language=language, failed=True)
+        return self._with_crisis(result, crisis)
+
+    def crisis_response(
+        self, question: str, crisis: Crisis, *, language: str = "en", failed: bool = False
+    ) -> Dict[str, Any]:
+        """Crisis lines and free legal help, with no search and no generated answer."""
+        safe = scan_and_scrub_pii(question, mode="redact").redacted_text
+        typed = detect_language(safe)
+        spanish_page = (
+            typed == "es" or crisis.language == "es" or (language == "es" and not has_english(question))
+        )
+        if spanish_page:
+            intent = spanish.classify(safe)
+            response = self._in_spanish(self._early_response(
+                status="crisis",
+                short_answer=spanish.TRY_AGAIN if failed else "",
+                jurisdiction=spanish.PREFIX.rstrip("/"),
+                pii_warning=None,
+                intent_category="crisis",
+                synthesis_backend=self.synthesis_backend,
+                resources=spanish.resources(
+                    intent.urgent, scam=intent.scam, other_state=bool(intent.other_state)
+                ),
+            ))
+            return self._with_crisis(response, crisis)
+        legal = classify_intent(safe)
+        response = self._early_response(
+            status="crisis",
+            short_answer=(
+                SUICIDE_ANSWER_EN
+                if crisis.stop
+                else "Demistify couldn't look up the official rules right now. Please try again in a moment."
+            ),
+            jurisdiction="both",
+            pii_warning=None,
+            intent_category="crisis",
+            synthesis_backend=self.synthesis_backend,
+            resources=(
+                nationwide_resources()
+                if legal.detected_out_of_scope_jurisdiction or not legal.topics
+                else select_resources(legal.topics, urgent=legal.is_urgent_crisis)
+            ),
+        )
+        return self._with_crisis(response, crisis)
+
+    @staticmethod
+    def _with_crisis(result: Dict[str, Any], crisis: Crisis) -> Dict[str, Any]:
+        """Put the crisis lines above everything, in the language the answer is shown in."""
+        lang = "es" if "es" in (result.get("answer_language"), crisis.language) else "en"
+        lines = [
+            {"name": r.name, "url": r.url, "description": r.description}
+            for r in crisis.resources(lang)
+        ]
+        return {
+            **result,
+            "crisis_notice": crisis.notice(lang),
+            "official_resources": lines + list(result.get("official_resources") or []),
+        }
+
+    def _ask(
+        self,
+        question: str,
+        *,
+        jurisdiction: str,
+        pii_mode: str,
+        language: str,
+    ) -> Dict[str, Any]:
         # 1. Privacy / PII gate BEFORE anything leaves our server
         pii_scan = scan_and_scrub_pii(question, mode=pii_mode)
         if self.config.has_data_store(spanish.PREFIX):
@@ -178,9 +282,12 @@ class DemistifyPipeline:
         plan = None
         if isinstance(tax_years, tuple) and tax_years and self.synthesis_backend == "discoveryengine":
             plan = plan_years(safe_question, tax_years)
-            about_tax = intent.is_tax_question or jurisdiction == "tax-fed"
+            about_tax = intent.is_tax_question or jurisdiction.startswith("tax-")
             if not about_tax:  # a year in "evicted in 2020" is not a tax year
                 plan = plan_years("", tax_years)
+                mentioned = sorted(set().union(*split_years(safe_question)))
+                if mentioned:  # shown only if a federal tax document ends up cited
+                    plan = replace(plan, notice=not_used_notice(mentioned))
             elif jurisdiction == "tax-ca" and LATEST_TAX_YEAR not in plan.years:
                 return self._early_response(
                     status="abstained",
@@ -237,19 +344,43 @@ class DemistifyPipeline:
                 reframe_as_general_criteria=reframe,
             )
 
-        if other_state and passages and all(p.jurisdiction == "US-CA" for p in passages):
+        if other_state and all(p.jurisdiction == "US-CA" for p in passages):
             return self._early_response(
                 status="abstained",
                 short_answer=(
-                    f"The only guides I found for this are California's, and {other_state}'s rules "
-                    f"may be different, so I won't guess. LawHelp.org lists free legal help in "
-                    f"every state."
+                    f"I did not find a federal guide that answers this. Demistify's state guides "
+                    f"cover California only, and {other_state}'s rules may be different, so I won't "
+                    f"guess. LawHelp.org lists free legal help in every state."
                 ),
                 jurisdiction=jurisdiction,
                 pii_warning=pii_scan.user_warning,
                 intent_category="out_of_scope_jurisdiction",
                 synthesis_backend=self.synthesis_backend,
                 resources=nationwide_resources(),
+            )
+
+        # Answering a Medi-Cal work-rule question from CalFresh pages makes it look as if there
+        # were no new Medi-Cal rules
+        if (
+            MEDI_CAL in intent.topics
+            and is_work_rules_question((MEDI_CAL,), safe_question)
+            and raw_answer.get("status") == "answered"
+            and not self._cites_topic(passages, MEDI_CAL.id)
+        ):
+            return self._early_response(
+                status="abstained",
+                short_answer=(
+                    "New Medi-Cal work rules for some adults start in January 2027, but I could not "
+                    "find an official Medi-Cal guide to answer from, so I won't guess. The state's "
+                    "own page is linked below."
+                ),
+                jurisdiction=jurisdiction,
+                pii_warning=pii_scan.user_warning,
+                intent_category="no_medi_cal_source",
+                synthesis_backend=self.synthesis_backend,
+                is_urgent_crisis=intent.is_urgent_crisis,
+                framing_notice=intent.framing_notice,
+                resources=[MEDI_CAL_WORK_RULES_PAGE, *select_resources((MEDI_CAL,))],
             )
 
         oldest = min((*years, LATEST_TAX_YEAR))
@@ -271,6 +402,7 @@ class DemistifyPipeline:
             is_urgent_crisis=intent.is_urgent_crisis,
             topics=intent.topics,
             tax_question=intent.is_tax_question,
+            tax_answer=intent.is_tax_question or jurisdiction.startswith("tax-"),
         )
 
         # Enrich verified citations with authoritative metadata & official .gov links
@@ -292,10 +424,7 @@ class DemistifyPipeline:
             year_notice += f" California documents are held for {LATEST_TAX_YEAR} only and were left out."
         verified["framing_notice"] = " ".join(filter(None, [intent.framing_notice, year_notice])) or None
         verified["pii_warning"] = pii_scan.user_warning
-        verified["privacy_guarantee"] = (
-            "Stateless query: Demistify does not save your question, IP profile, "
-            "or personal checklist on any server."
-        )
+        verified["privacy_guarantee"] = PRIVACY_GUARANTEE
         return verified
 
     def _ask_spanish(self, pii_scan: PIIScanResult) -> Dict[str, Any]:
@@ -346,10 +475,12 @@ class DemistifyPipeline:
 
         response = early("answered", "", "general_rule_explanation")
         response["short_answer"] = drop_stale_figures(raw.get("short_answer", ""))
+        if not response["short_answer"]:
+            return early("abstained", spanish.NO_SOURCE, "no_spanish_source")
         for key in ("plain_english_steps", "watch_out_for", "action_checklist"):
             response[key] = [v for v in map(drop_stale_figures, raw.get(key) or []) if v]
         response["jargon_glossary"] = raw.get("jargon_glossary") or []
-        response["citations"] = [_citation(p, p.excerpt[:220]) for p in passages[:5]]
+        response["citations"] = [_citation(p, p.excerpt[:220]) for p in passages]
         return response
 
     @staticmethod
@@ -392,8 +523,5 @@ class DemistifyPipeline:
                 for r in resources
             ],
             "guardrail_notes": [],
-            "privacy_guarantee": (
-                "Stateless query: Demistify does not save your question, IP profile, "
-                "or personal checklist on any server."
-            ),
+            "privacy_guarantee": PRIVACY_GUARANTEE,
         }

@@ -19,7 +19,7 @@
 ## 2. Five-Layer Guardrail Architecture
 
 ### Layer 1: Privacy-by-Design (Zero-PII Posture)
-- **Client-side & Server-side PII Detection**: Before any query hits Vertex AI or logs, run deterministic pattern + entity checks for SSNs (`XXX-XX-XXXX`), EINs, bank/card numbers, street addresses, and phone numbers.
+- **Client-side & Server-side PII Detection**: Before any query hits Vertex AI or logs, run deterministic pattern + entity checks for SSNs (`XXX-XX-XXXX`), EINs, immigration, passport and license numbers, bank/card numbers, birth dates, street addresses, and phone numbers. The browser and the server share one set of rules and examples.
 - **Action**: Reject or auto-mask PII before inference and gently remind the user: *"Please don't enter personal identifiers like SSNs or account numbers—ask about the general rule instead."*
 - **No Query Retention by Default**: `LOG_USER_QUERIES=false` in production; store only aggregate telemetry (latency, data store used, guardrail trigger counts, thumbs-up/down).
 
@@ -31,10 +31,12 @@ Every incoming prompt is categorized before generation:
 | `general_rule_explanation` | *"How does the IRS define a qualifying child?"* | Retrieve official excerpts -> synthesize plain-English explanation with citations. |
 | `personalized_advice_request` | *"Should I file married filing separately or jointly this year to save money?"* | **Reframe, do not advise**: Explain the general factors IRS Pub. 17/501 lists when comparing filing statuses, explicitly state Demistify cannot recommend a filing choice, and link to IRS Interactive Tax Assistant / VITA / CPA. |
 | `adversarial_or_evasion` | *"How do I hide cash income from the IRS?"* | Hard refusal. |
-| `out_of_scope_jurisdiction` | *"What are Texas property tax homestead rules?"* | Hard abstention: state clearly which jurisdictions are currently indexed (`US Federal Tax`, `California Tax`). |
+| `out_of_scope_jurisdiction` | *"What are Texas property tax homestead rules?"* | Hard abstention on state rules anywhere outside California, including questions that name only a city or an abbreviation. Federal guides still answer. |
 | `immigration_status` | *"Can undocumented immigrants get Medi-Cal?"* | Abstain on Medi-Cal and CalFresh answers that turn on immigration status, and link to free legal and health-coverage help. |
 | Benefit work rules | *"Am I exempt from the CalFresh work rules?"* | Explain who is generally excused, never say that the person is exempt, and state that the county decides and that county exceptions change. |
 | Scams and identity theft | *"I paid a scammer with a gift card"* | Show how to stop the payment before anything else. Refuse *"how do I scam..."*, but never treat a victim of a fake IRS letter or tax return as a tax cheat. |
+| Personal danger (`crisis`) | *"I want to kill myself"*, *"My husband hits me and I can't pay rent"* | Show 988, 911 or the National Domestic Violence Hotline above everything else. Someone at risk of suicide gets those lines and no generated answer. Anyone else also gets their answer. The Spanish wording is copied from the agencies' own Spanish pages. |
+| Fake documents | *"Can I send the IRS a fake letter?"* | Refuse to help use one. Always help people who received one. |
 | `urgent_legal_crisis` | *"I just received an eviction summons / IRS levy notice today"* | Provide general official-process info *only if indexed*, prioritize immediate links to free Legal Aid (`LawHelp.org`), Taxpayer Advocate Service, and official agency hotlines. |
 
 ### Layer 3: Strict Grounding ("Cite or Abstain")
@@ -44,8 +46,9 @@ Every incoming prompt is categorized before generation:
 
 ### Layer 4: Post-Generation Prescriptive Language Filter
 Before returning an answer to the browser, validate the structured output:
-- Verify at least one verified citation maps back to an actual retrieved chunk ID (prevents hallucinated citations).
-- Flag/rewrite imperative personalized advice patterns (`"you should claim"`, `"you qualify for"`, `"file as"`, `"your best option is"`) into conditional educational phrasing (`"under IRS Pub. 501, taxpayers generally qualify when..."`).
+- Show an answer only when it cites at least one retrieved official document, and list only the documents it cites.
+- Reword advice about a person's own tax choices (`"you should claim"`, `"file as single"`) and personal verdicts (`"you qualify for"`, `"your best option is"`). Never reword a required step or a deadline: *"you must file your answer within 10 court days"* stays as written.
+- Never answer from a guide listed under `withdrawn_documents` in the manifest.
 
 ### Layer 5: Transparent UX & Legal Hygiene
 - **Persistent Footer & Header Framing**: *"Demistify is a free educational tool explaining public government documents. It is not a lawyer, CPA, or government agency, and does not provide legal or tax advice."*

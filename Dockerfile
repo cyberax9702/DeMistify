@@ -22,4 +22,5 @@ USER appuser
 
 EXPOSE 8080
 
-CMD ["uvicorn", "demistify.api.app:app", "--host", "0.0.0.0", "--port", "8080"]
+# No access log: it would add a second record of every visit
+CMD ["uvicorn", "demistify.api.app:app", "--host", "0.0.0.0", "--port", "8080", "--no-access-log"]

@@ -684,13 +684,45 @@
           "expect_text": "49 days"
         },
         {
+          "filename": "ca-medi-cal-work-rules.html",
+          "title": "State of California: Medi-Cal and CalFresh Work Rules",
+          "source_url": "https://keepwhatmatters.ca.gov/work-requirements/",
+          "agency": "California Health and Human Services Agency (CalHHS), DHCS and CDSS",
+          "jurisdiction": "US-CA",
+          "topic": "medi_cal",
+          "retrieval_mode": "automated",
+          "expect_text": "March 1, 2027 for existing members"
+        },
+        {
+          "filename": "santa-clara-medi-cal-changes.html",
+          "title": "Santa Clara County: Medi-Cal Program Changes 2026-2028",
+          "source_url": "https://ssa.santaclaracounty.gov/news/medi-cal-program-changes-2026-2028",
+          "agency": "County of Santa Clara Social Services Agency",
+          "jurisdiction": "US-CA",
+          "topic": "medi_cal",
+          "retrieval_mode": "automated",
+          "expect_text": "Medi-Cal will pay for fewer months of medical bills"
+        },
+        {
+          "filename": "la-county-medi-cal-asset-limits.html",
+          "title": "Los Angeles County: Medi-Cal Asset Limits",
+          "source_url": "https://dpss.lacounty.gov/en/health/medical-campaign/medical-campaign.html",
+          "agency": "Los Angeles County Department of Public Social Services (DPSS)",
+          "jurisdiction": "US-CA",
+          "topic": "medi_cal",
+          "retrieval_mode": "automated",
+          "expect_text": "30 months before you entered the facility"
+        },
+        {
           "filename": "dhcs-medi-cal-work-rules.html",
           "title": "DHCS: Medi-Cal Work Rules",
           "source_url": "https://www.dhcs.ca.gov/medi-cal/updates/work-rules/",
           "agency": "California Department of Health Care Services (DHCS)",
           "jurisdiction": "US-CA",
           "topic": "medi_cal",
-          "retrieval_mode": "automated",
+          "retrieval_mode": "manual_local",
+          "local_path": "data/raw/legal/dhcs-medi-cal-work-rules.html",
+          "optional": true,
           "expect_text": "80 hours each month"
         },
         {
@@ -700,58 +732,10 @@
           "agency": "California Department of Health Care Services (DHCS)",
           "jurisdiction": "US-CA",
           "topic": "medi_cal",
-          "retrieval_mode": "automated",
+          "retrieval_mode": "manual_local",
+          "local_path": "data/raw/legal/dhcs-medi-cal-county-work-rule-exception.html",
+          "optional": true,
           "expect_text": "Seventeen counties qualify"
-        },
-        {
-          "filename": "dhcs-medi-cal-changes.html",
-          "title": "DHCS: Medi-Cal Changes and Dates",
-          "source_url": "https://www.dhcs.ca.gov/medi-cal/updates/medi-cal-changes/",
-          "agency": "California Department of Health Care Services (DHCS)",
-          "jurisdiction": "US-CA",
-          "topic": "medi_cal",
-          "retrieval_mode": "automated",
-          "expect_text": "Less Time to Get Help Paying Old Medical Bills"
-        },
-        {
-          "filename": "dhcs-medi-cal-keep.html",
-          "title": "DHCS: Keep Your Medi-Cal",
-          "source_url": "https://www.dhcs.ca.gov/medi-cal/keep/",
-          "agency": "California Department of Health Care Services (DHCS)",
-          "jurisdiction": "US-CA",
-          "topic": "medi_cal",
-          "retrieval_mode": "automated",
-          "expect_text": "within 10 days"
-        },
-        {
-          "filename": "dhcs-medi-cal-ended.html",
-          "title": "DHCS: What To Do When Medi-Cal Ends",
-          "source_url": "https://www.dhcs.ca.gov/medi-cal/keep/medi-cal-ended/",
-          "agency": "California Department of Health Care Services (DHCS)",
-          "jurisdiction": "US-CA",
-          "topic": "medi_cal",
-          "retrieval_mode": "automated",
-          "expect_text": "90 days from the date on your renewal form"
-        },
-        {
-          "filename": "dhcs-medi-cal-help-appeals.html",
-          "title": "DHCS: Medi-Cal Help Center (Renewals, Appeals and Hearings)",
-          "source_url": "https://www.dhcs.ca.gov/medi-cal/help/",
-          "agency": "California Department of Health Care Services (DHCS)",
-          "jurisdiction": "US-CA",
-          "topic": "medi_cal",
-          "retrieval_mode": "automated",
-          "expect_text": "State Fair Hearing"
-        },
-        {
-          "filename": "dhcs-medi-cal-asset-limits.html",
-          "title": "DHCS: Medi-Cal Asset Limit FAQ",
-          "source_url": "https://www.dhcs.ca.gov/medi-cal/help/asset-limit-frequently-asked-questions/",
-          "agency": "California Department of Health Care Services (DHCS)",
-          "jurisdiction": "US-CA",
-          "topic": "medi_cal",
-          "retrieval_mode": "automated",
-          "expect_text": "asset limit"
         },
         {
           "filename": "cdss-calfresh-work-rules.html",
@@ -1030,16 +1014,6 @@
           "filename": "es-cdss-pub13.pdf",
           "title": "CDSS PUB 13: Sus derechos bajo los programas de asistencia pública",
           "source_url": "https://www.cdss.ca.gov/Portals/9/TranslatedForms/Spanish/PUB_13_SP.pdf",
-          "agency": "Departamento de Servicios Sociales de California (CDSS)",
-          "jurisdiction": "US-CA",
-          "topic": "benefits",
-          "retrieval_mode": "automated",
-          "language": "es"
-        },
-        {
-          "filename": "es-cdss-saws2a.pdf",
-          "title": "CDSS: Derechos, responsabilidades y otra información importante",
-          "source_url": "https://www.cdss.ca.gov/cdssweb/entres/forms/spanish/saws2a_sar_sp.pdf",
           "agency": "Departamento de Servicios Sociales de California (CDSS)",
           "jurisdiction": "US-CA",
           "topic": "benefits",
@@ -1337,6 +1311,14 @@
           "retrieval_mode": "automated",
           "language": "es",
           "expect_text": "tiene 30 días para investigarla"
+        }
+      ],
+      "withdrawn_documents": [
+        {
+          "filename": "es-cdss-saws2a.pdf",
+          "title": "CDSS: Derechos, responsabilidades y otra información importante",
+          "source_url": "https://www.cdss.ca.gov/cdssweb/entres/forms/spanish/saws2a_sar_sp.pdf",
+          "reason": "The copy on the state site is a 2015 form with old program rules. Delete it from the bucket and the data store too."
         }
       ]
     }

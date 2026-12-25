@@ -449,6 +449,7 @@ class TestDiscoveryEngineAnswerBackend(unittest.TestCase):
         ans.answer_skipped_reasons = []
         ans.answer_text = "## Short Answer\nCalEITC lowers state tax.\n## Action Checklist\n- Check line 11b."
         ans.references = [ref]
+        ans.citations = [MagicMock(sources=[MagicMock(reference_id="0")])]
         mock_de.answer_query.return_value = MagicMock(answer=ans)
 
         client = DiscoveryEngineAnswerClient(config=self.cfg, answer_client=mock_de)

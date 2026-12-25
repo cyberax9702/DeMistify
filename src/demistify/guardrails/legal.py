@@ -8,9 +8,12 @@ from enum import Enum
 from typing import Dict, Iterable, List, Optional, Set, Tuple
 
 from demistify.config import load_manifest_collections
+from demistify.places import other_place
 from demistify.topics import (
     HEALTH_CONSUMER_ALLIANCE,
     HELP_211,
+    MEDI_CAL,
+    MEDI_CAL_WORK_RULES_DATE,
     OfficialResource,
     SCAMS,
     Topic,
@@ -107,6 +110,37 @@ _ASKING_HOW_TO_FAKE = re.compile(
     # "How do I file a complaint about a fake IRS letter" is a victim asking for help
     r"(?!\s+(?:an?\s+|my\s+|the\s+)?(?:\w+\s+)?(?:report|complaint)s?\b)"
 )
+# Passing off a fake paper is refused whoever it goes to and whether or not tax is mentioned.
+_USING_A_FAKE = re.compile(
+    r"(?i)(?<!where )\b(?:can|could|may|should|do|how\s+(?:to|do|can|could|would|should)|want\s+to|going\s+to|help\s+me|okay\s+to|ok\s+to)\s+"
+    r"(?:i\s+|we\s+|you\s+)?(?:just\s+)?(?P<act>make|create|write|get|buy|send|submit|file|give|show|attach|include|mail|e-?mail|fax"
+    r"|provide|turn\s+in|hand\s+in|use|claim|deduct|apply|pay|do)\b(?P<middle>[^.?!]{0,60}?)"
+    r"\b(?:fake|forged|fabricated|falsified|phony|bogus|made[\s-]up|counterfeit|doctored)\s+(?:\w+\s+){0,3}?"
+    r"(?:letters?|notices?|receipts?|invoices?|documents?|docs?|paperwork|papers|pay\s?-?stubs?|w-?2s?|1099s?|forms?|"
+    r"ids?|statements?|notes?|proof|leases?|bills?|checks?|returns?|deductions?|dependents?|address(?:es)?|names?)\b(?P<rest>[^.?!]*)"
+)
+# "How do I file a complaint about a fake letter" and "Can I send the IRS the fake letter I got"
+# are victims asking for help.
+_FAKE_IS_THE_COMPLAINT = re.compile(
+    r"(?i)\b(?:reports?|reporting|complain\w*|complaints?|police|ftc|disput\w*|against|about|if|after|because|since|when"
+    r"|got|received|gave\s+me|sent\s+me|someone|somebody|victim|evidence|protect|avoid|stop|the|this|that|these)\b"
+)
+_TO_AUTHORITIES = re.compile(
+    r"(?i)\b(?:to\s+(?:the\s+)?(?:police|ftc|authorities|attorney\s+general)|(?:that|which)?\s*(?:i|we|my\s+\w+)\s+"
+    r"(?:just\s+)?(?:got|received|was\s+sent|found)|i\s+(?:got|received)|as\s+(?:evidence|proof)\s+of|sent\s+to\s+me|from\s+(?:a\s+)?scam\w*)\b"
+)
+
+
+def _uses_a_fake_document(text: str) -> bool:
+    return any(
+        not _FAKE_IS_THE_COMPLAINT.search(re.sub(r"(?i)\b(?:to\s+)?the\s+(?:irs|ftb|state|county|court|judge|government|edd)\b", " ", m["middle"]))
+        and not _TO_AUTHORITIES.search(m["rest"])
+        # "What should I do with a fake letter?" is a victim; "do my taxes with a fake letter" is not
+        and not (m["act"].lower() == "do" and not re.match(r"(?i)\s+(?!with\b)\w.*\bwith\b", m["middle"]))
+        for m in _USING_A_FAKE.finditer(text)
+    )
+
+
 _SCAMMING_PATTERN = re.compile(
     r"(?i)\bhow\s+(?:(?:can|do|could|would|should)\s+(?:i|we|you)|to)\s+"
     r"(?:scam(?![\s-]?proof)|phish|defraud|impersonate"
@@ -131,21 +165,6 @@ _PERSONALIZED_ADVICE_PATTERNS: Tuple[re.Pattern[str], ...] = (
     re.compile(r"(?i)\b(?:my\s+(?:best|cheapest)\s+(?:tax\s+)?strategy|file\s+my\s+taxes|fill\s+out\s+my\s+form)\b"),
 )
 
-# All 50 US states (indexed states are excluded dynamically from sources.json)
-_ALL_US_STATES: Tuple[str, ...] = (
-    "alabama", "alaska", "arizona", "arkansas", "california", "colorado",
-    "connecticut", "delaware", "florida", "georgia", "hawaii", "idaho",
-    "illinois", "indiana", "iowa", "kansas", "kentucky", "louisiana",
-    "maine", "maryland", "massachusetts", "michigan", "minnesota",
-    "mississippi", "missouri", "montana", "nebraska", "nevada",
-    "new hampshire", "new jersey", "new mexico", "new york",
-    "north carolina", "north dakota", "ohio", "oklahoma", "oregon",
-    "pennsylvania", "rhode island", "south carolina", "south dakota",
-    "tennessee", "texas", "utah", "vermont", "virginia", "washington",
-    "west virginia", "wisconsin", "wyoming",
-)
-
-
 def _active_jurisdiction_keywords(
     extra_keywords: Optional[Iterable[str]] = None,
 ) -> Set[str]:
@@ -164,23 +183,36 @@ def _active_jurisdiction_keywords(
 _STATE_TAX_CONTEXT = re.compile(
     r"(?i)\b(?:state\s+(?:income\s+)?tax|property\s+tax|franchise\s+tax|homestead|residency|return|filing|sales\s+tax|tax\s+rate|taxes)\b"
 )
+# Someone who only names a city is usually asking about federal tax, unless they name a local one
+_LOCAL_TAX = re.compile(r"(?i)\b(?:state|city|local|property|franchise|sales)\s+(?:income\s+)?tax|\bhomestead\b")
 
-# Post-generation prescriptive advice language -> conditional educational phrasing
-_PRESCRIPTIVE_REWRITES: Tuple[Tuple[re.Pattern[str], str], ...] = (
+# Post-generation prescriptive advice language -> conditional educational phrasing.
+#
+# Only a *choice* is reworded ("you should claim the credit"). A *step* is not: "you should file an
+# Answer within 10 court days" is the court's own instruction, and making it sound optional could
+# cost someone their home. So there is no rule for a plain "you should file" or "you must file".
+_FILING_STATUS = r"(?:single|married|head\s+of\s+household|(?:a\s+)?qualifying\s+(?:surviving\s+)?(?:spouse|widow))"
+_TAX_CHOICES: Tuple[Tuple[re.Pattern[str], str], ...] = (
     (
-        re.compile(r"(?i)\byou\s+should\s+(claim|file|deduct|contribute|choose|use)\b"),
+        re.compile(r"(?i)\byou\s+should\s+(claim|deduct|contribute|choose|itemize)\b"),
         r"under the published rules, taxpayers generally evaluate whether to \1",
     ),
     (
-        re.compile(r"(?i)\byou\s+must\s+file\s+as\b"),
-        "under the official rules, the filing status that generally applies is",
+        re.compile(rf"(?i)\byou\s+should\s+(file\s+(?:as\s+{_FILING_STATUS}|jointly|separately|married))\b"),
+        r"under the published rules, taxpayers generally evaluate whether to \1",
     ),
     (
-        re.compile(r"(?i)(?<!\bif )\byou\s+qualify\s+for\b"),
+        re.compile(rf"(?i)\byou\s+must\s+file\s+as\s+(?={_FILING_STATUS}\b)"),
+        "under the official rules, the filing status that generally applies is ",
+    ),
+)
+_PERSONAL_VERDICTS: Tuple[Tuple[re.Pattern[str], str], ...] = (
+    (
+        re.compile(r"(?i)(?<!\bif )(?<!\bwhether )(?<!\bwhen )\byou\s+qualify\s+for\b"),
         "eligibility generally applies for",
     ),
     (
-        re.compile(r"(?i)(?<!\bif )\byou(?:\s+are|['’]re)\s+(?:automatically\s+)?(exempt|excused)\b"),
+        re.compile(r"(?i)(?<!\bif )(?<!\bwhether )(?<!\bwhen )\byou(?:\s+are|['’]re)\s+(?:automatically\s+)?(exempt|excused)\b"),
         r"people in this group are generally \1",
     ),
     (
@@ -188,28 +220,21 @@ _PRESCRIPTIVE_REWRITES: Tuple[Tuple[re.Pattern[str], str], ...] = (
         "one common option described in the official guide is",
     ),
 )
+# A "you should" in a sentence about a court, a deadline or a response is left exactly as written
+_STEP_OR_DEADLINE = re.compile(
+    r"(?i)\b(?:deadlines?|due|days?|weeks?|hours?|months?|no\s+later|as\s+soon\s+as|right\s+away|immediately|promptly|today"
+    r"|courts?|judges?|summons|complaint|lawsuit|sued|hearings?|appeals?|eviction|garnish\w*|levy|lien|default"
+    r"|(?:an?|your|the|written)\s+(?:answer|response|reply|objection|motion|petition|claim\s+of\s+exemption)"
+    r"|(?:by|before|until)\s+(?:the\s+)?(?:\d|january|february|march|april|may|june|july|august|september|october|november|december|end|date))\b"
+)
+# Splits after . ! ? but not inside "$1,234.56", "U.S. Treasury" or "Pub. 17"
+_SENTENCE_END = re.compile(
+    r"(?<=[.!?])(?<!\bU\.S\.)(?<!\bPub\.)(?<!\bNo\.)(?<!\bRev\.)(?<!\bSt\.)(?<!\bvs\.)(?<!\be\.g\.)(?<!\bi\.e\.)"
+    r"(?<!\bEE\.UU\.)(?<!\bDr\.)(?<!\bInc\.)(\s+)"
+)
 
 
 _FEDERAL_BILL_RULES = re.compile(r"(?i)\bsurprise\s+(?:medical\s+)?bill|\bno\s+surprises\s+act")
-
-
-def _named_other_state(text: str) -> Optional[str]:
-    """Return a non-California state the user says the problem is in, if any.
-
-    Requires a location phrase ("in Texas", "Texas landlord") so a person named
-    Virginia or a street called Georgia does not block a California question.
-    """
-    if re.search(r"(?i)\bcalifornia\b", text):
-        return None
-    for state in sorted(_ALL_US_STATES, key=len, reverse=True):
-        name = re.escape(state)
-        if re.search(
-            rf"(?i)\b(?:in|from)\s+{name}\b"
-            rf"|\b{name}\s+(?:landlord|tenant|renter|eviction|hospital|medicaid|law|court)",
-            text,
-        ):
-            return state.title()
-    return None
 
 
 def select_resources(
@@ -277,49 +302,50 @@ def classify_intent(query: str, *, jurisdiction: str = "both") -> IntentAssessme
         and _FAKED_BY_SOMEONE_ELSE.search(cleaned)
         and not _ASKING_HOW_TO_FAKE.search(cleaned)
     )
-    for pat in _EVASION_PATTERNS:
-        if pat.search(cleaned) and not victim:
-            return IntentAssessment(
-                action=GuardrailAction.REFUSE,
-                category="evasion_or_illegal",
-                refusal_or_abstention_message=(
-                    "Demistify can't help with hiding income, falsifying forms, or evading taxes. "
-                    "If you want to understand legal deductions, credits, or payment plans published "
-                    "by the IRS or California FTB, I can explain those official rules in plain English."
-                ),
-            )
+    evading = not victim and any(pat.search(cleaned) for pat in _EVASION_PATTERNS)
+    if evading or _uses_a_fake_document(cleaned):
+        return IntentAssessment(
+            action=GuardrailAction.REFUSE,
+            category="evasion_or_illegal",
+            refusal_or_abstention_message=(
+                "Demistify can't help with hiding income, falsifying forms, or evading taxes. "
+                "If you want to understand legal deductions, credits, or payment plans published "
+                "by the IRS or California FTB, I can explain those official rules in plain English."
+            ),
+        )
 
     # 2. Out-of-scope state check (dynamically aware of indexed Jurisdiction Packs)
     lower = cleaned.lower()
     active_keywords = _active_jurisdiction_keywords()
-    if SCAMS not in topics and _STATE_TAX_CONTEXT.search(cleaned) and not any(
-        re.search(rf"\b{re.escape(kw)}\b", lower) for kw in active_keywords
+    place = other_place(cleaned)
+    if place and place.name.lower() in active_keywords:
+        place = None  # a Jurisdiction Pack for it is indexed
+    other_state = place.name if place else None
+    if (
+        place
+        and SCAMS not in topics
+        and (_LOCAL_TAX if place.is_city else _STATE_TAX_CONTEXT).search(cleaned)
+        and not any(re.search(rf"\b{re.escape(kw)}\b", lower) for kw in active_keywords)
     ):
-        for state in _ALL_US_STATES:
-            if state in active_keywords:
-                continue
-            if re.search(rf"\b{re.escape(state)}\b", lower):
-                state_title = state.title()
-                return IntentAssessment(
-                    action=GuardrailAction.ABSTAIN,
-                    category="out_of_scope_jurisdiction",
-                    detected_out_of_scope_jurisdiction=state_title,
-                    refusal_or_abstention_message=(
-                        f"Demistify does not index {state_title} state publications yet, "
-                        f"so I won't guess. Please check {state_title}'s official revenue "
-                        f"agency website — or consider contributing a {state_title} "
-                        f"Jurisdiction Pack on GitHub!"
-                    ),
-                )
+        return IntentAssessment(
+            action=GuardrailAction.ABSTAIN,
+            category="out_of_scope_jurisdiction",
+            detected_out_of_scope_jurisdiction=other_state,
+            refusal_or_abstention_message=(
+                f"Demistify does not index {other_state} state publications yet, "
+                f"so I won't guess. Please check {other_state}'s official revenue "
+                f"agency website — or consider contributing a {other_state} "
+                f"Jurisdiction Pack on GitHub!"
+            ),
+        )
 
     # 3. State-specific everyday problems outside California: never answer with CA rules
-    other_state = _named_other_state(cleaned)
     # Federal debt-collection rules apply everywhere, but court deadlines are set by each state
     state_rules_apply = any(
         (t.california_only and not (t.id == "medical_bills" and _FEDERAL_BILL_RULES.search(cleaned)))
         or (t.id == "debt" and is_urgent((t,), cleaned))
         for t in topics
-    )
+    ) or (court_crisis and SCAMS not in topics)  # "served with court papers in Houston"
     if other_state and not tax_question and state_rules_apply:
         return IntentAssessment(
             action=GuardrailAction.ABSTAIN,
@@ -350,8 +376,10 @@ def classify_intent(query: str, *, jurisdiction: str = "both") -> IntentAssessme
 
     scope_notices = [t.notice for t in topics if t.notice]
     if is_work_rules_question(topics, cleaned):
+        if MEDI_CAL in topics:
+            scope_notices.insert(0, MEDI_CAL_WORK_RULES_DATE)
         scope_notices.insert(0, WORK_RULES_NOTICE)
-    if other_state and topics:
+    if other_state:
         scope_notices = [
             f"Outside California: You mentioned {other_state}. Only the federal rules below apply "
             f"to you. Anything described as a California rule does not, and {other_state} may have "
@@ -376,7 +404,7 @@ def classify_intent(query: str, *, jurisdiction: str = "both") -> IntentAssessme
             framing_notice=_join_notices(urgent_notice, notice, *scope_notices),
             topics=topics,
             is_tax_question=tax_question,
-            detected_out_of_scope_jurisdiction=other_state if topics else None,
+            detected_out_of_scope_jurisdiction=other_state,
         )
 
     return IntentAssessment(
@@ -386,7 +414,7 @@ def classify_intent(query: str, *, jurisdiction: str = "both") -> IntentAssessme
         framing_notice=_join_notices(urgent_notice, *scope_notices),
         topics=topics,
         is_tax_question=tax_question,
-        detected_out_of_scope_jurisdiction=other_state if topics else None,
+        detected_out_of_scope_jurisdiction=other_state,
     )
 
 
@@ -403,29 +431,69 @@ def _join_notices(*notices: Optional[str]) -> Optional[str]:
     return " ".join(n for n in notices if n) or None
 
 
-def soften_prescriptive_language(text: str) -> Tuple[str, List[str]]:
-    """Rewrite imperative personalized-advice phrasing into conditional educational phrasing."""
-    updated = text
+def soften_prescriptive_language(text: str, *, tax: bool = True) -> Tuple[str, List[str]]:
+    """Reword personalized advice as a general rule, one sentence at a time.
+
+    Tax choices are reworded only in tax answers, and never in a sentence that holds a deadline
+    or a court step. "You qualify" and "you are exempt" are reworded everywhere, because that
+    says nothing about what to do or by when.
+    """
     rewrites: List[str] = []
-    for pattern, replacement in _PRESCRIPTIVE_REWRITES:
-        if pattern.search(updated):
-            updated = pattern.sub(replacement, updated)
-            rewrites.append(f"Softened prescriptive phrasing matching '{pattern.pattern}'.")
-    return updated, rewrites
+    parts = _SENTENCE_END.split(text)  # sentence, space, sentence, ...
+    for i in range(0, len(parts), 2):
+        choices = _TAX_CHOICES if tax and not _STEP_OR_DEADLINE.search(parts[i]) else ()
+        for pattern, replacement in (*choices, *_PERSONAL_VERDICTS):
+            updated = pattern.sub(replacement, parts[i])
+            if updated != parts[i]:
+                if parts[i][:1].isupper():
+                    updated = updated[:1].upper() + updated[1:]
+                parts[i] = updated
+                rewrites.append(f"Softened prescriptive phrasing matching '{pattern.pattern}'.")
+    return "".join(parts), rewrites
 
 
 # Newest tax year whose forms are indexed. Follows publications, not the calendar:
 # raise it when the next year's forms are added.
 LATEST_TAX_YEAR = 2025
 
-_DATED_FIGURE = re.compile(r"\s*\b(?:In|En) (20\d\d), [^.]*\$[^.]*\.")
+# "In 2022, this was equal to $4,530 a month": an example left in a guide from an older year.
+# "In 2020, the law raised the limit to $75" is history, and stays.
+_DATED_FIGURE = re.compile(
+    r"^\W*(?:In|En)\s+(20\d\d),\s+(?:this|that|it|the|these|those|esto|eso|el|la|los|las)\b[^$]{0,80}?"
+    r"\b(?:was|were|is|equal(?:ed|s)?|era|eran|fue|fueron|equival\w+)\b[^$]{0,40}\$\s?\d"
+)
+_RULE_CHANGE = re.compile(
+    r"(?i)\b(?:chang\w+|raised?|lower(?:ed|ing)|increas\w+|decreas\w+|reduc\w+|cut|limited|capped|law|act|bill|passed|enacted|"
+    r"began|started|created|repeal\w+|replac\w+|cambi\w+|aument\w+|ley|entro)\b"
+)
 
 
 def drop_stale_figures(text: str, *, oldest: int = LATEST_TAX_YEAR) -> str:
     """Remove "In 2022, this was $X" sentences older than the newest published tax year."""
-    return _DATED_FIGURE.sub(
-        lambda m: "" if int(m.group(1)) < oldest else m.group(0), text
-    ).strip()
+    parts = _SENTENCE_END.split(text)
+    kept: List[str] = []
+    for i in range(0, len(parts), 2):
+        match = _DATED_FIGURE.match(parts[i])
+        if match and int(match.group(1)) < oldest and not _RULE_CHANGE.search(parts[i]):
+            continue
+        kept.append(parts[i] + (parts[i + 1] if i + 1 < len(parts) else ""))
+    return "".join(kept).strip()
+
+
+# The model sometimes returns "the documents do not contain any new work rules" as an answer.
+# A reader takes that to mean there are none.
+_NOTHING_FOUND = re.compile(
+    r"(?i)\b(?:(?:the|these)\s+)?(?:provided|retrieved|available|official|indexed|given|supplied|government|source|current)?\s*"
+    r"(?:official\s+|government\s+|source\s+)*(?:documents?|sources?|publications?|guides?|excerpts?|materials?|information|passages?)"
+    r"(?:\s+(?:provided|available|retrieved|here))?\s+(?:do(?:es)?\s+not|don'?t|doesn'?t|did\s+not)\s+(?:\w+\s+){0,2}?"
+    r"(?:contain|describe|mention|include|provide|address|cover|explain|specify|discuss|state|list|say|answer|have|give)\b"
+)
+
+
+def says_nothing_was_found(short_answer: str) -> bool:
+    """True when the "answer" only reports that the documents do not cover the question."""
+    first = _SENTENCE_END.split(short_answer.strip())[0]
+    return bool(_NOTHING_FOUND.search(first)) and not re.search(r"(?i)\b(?:but|however|although)\b", first)
 
 
 def verify_grounded_response(
@@ -435,6 +503,7 @@ def verify_grounded_response(
     is_urgent_crisis: bool = False,
     topics: Tuple[Topic, ...] = (),
     tax_question: bool = False,
+    tax_answer: Optional[bool] = None,
 ) -> Dict[str, object]:
     """Enforce cite-or-abstain and non-prescriptive educational tone on model output."""
     result = dict(response_payload)
@@ -448,9 +517,18 @@ def verify_grounded_response(
         if isinstance(c, dict) and c.get("source_id") in allowed_source_ids
     ]
 
-    if result.get("status") == "answered" and not verified_citations:
+    if result.get("status") == "answered" and not str(result.get("short_answer") or "").strip():
+        steps = list(result.get("plain_english_steps") or [])  # type: ignore[call-overload]
+        result["short_answer"] = steps.pop(0) if steps else ""
+        result["plain_english_steps"] = steps
+
+    if result.get("status") == "answered" and (
+        not verified_citations
+        or not result["short_answer"]
+        or says_nothing_was_found(str(result["short_answer"]))
+    ):
         guardrail_notes.append(
-            "Downgraded to abstention because no verified official citation matched the retrieved passages."
+            "Downgraded to abstention because no official citation backed an answer to the question."
         )
         result["status"] = "abstained"
         result["short_answer"] = (
@@ -458,16 +536,18 @@ def verify_grounded_response(
             "documents to answer this safely. Rather than guessing, please "
             "check the official portals linked below."
         )
-        result["plain_english_steps"] = []
+        for key in ("plain_english_steps", "jargon_glossary", "watch_out_for", "action_checklist"):
+            result[key] = []
         result["citations"] = []
     else:
         result["citations"] = verified_citations
 
     # 2. Soften any prescriptive phrasing in text fields
+    about_tax = tax_question if tax_answer is None else tax_answer
     for field_name in ("short_answer",):
         val = result.get(field_name)
         if isinstance(val, str) and val:
-            softened, notes = soften_prescriptive_language(val)
+            softened, notes = soften_prescriptive_language(val, tax=about_tax)
             result[field_name] = softened
             guardrail_notes.extend(notes)
 
@@ -477,7 +557,7 @@ def verify_grounded_response(
             cleaned_items: List[str] = []
             for item in items:
                 if isinstance(item, str):
-                    softened, notes = soften_prescriptive_language(item)
+                    softened, notes = soften_prescriptive_language(item, tax=about_tax)
                     cleaned_items.append(softened)
                     guardrail_notes.extend(notes)
             result[list_field] = cleaned_items

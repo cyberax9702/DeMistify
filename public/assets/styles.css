@@ -514,6 +514,21 @@ input:focus-visible {
   border-color: var(--danger-border);
 }
 
+.crisis-banner {
+  background: var(--danger-bg);
+  border: 2px solid var(--danger-border);
+  border-radius: 10px;
+  padding: 1rem 1.15rem;
+  margin-bottom: 1rem;
+  font-size: 1.1rem;
+  line-height: 1.55;
+}
+
+.crisis-banner a {
+  font-weight: 700;
+  white-space: nowrap;
+}
+
 .answer-header {
   display: flex;
   flex-wrap: wrap;

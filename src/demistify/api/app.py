@@ -4,10 +4,12 @@ from __future__ import annotations
 
 import base64
 import binascii
+import hashlib
 import hmac
 import json
 import logging
 import os
+import secrets
 import time
 from collections import OrderedDict, defaultdict, deque
 from pathlib import Path
@@ -19,6 +21,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 from demistify.config import GCPConfig
+from demistify.guardrails.crisis import detect_crisis
 from demistify.feedback import BucketBackend, FeedbackStore, MemoryBackend
 from demistify.testing import ScenarioTracker
 from demistify.rag.pipeline import DemistifyPipeline
@@ -89,6 +92,11 @@ def password_matches(header: str, password: str) -> bool:
     return hmac.compare_digest(supplied.encode(), password.encode())
 
 
+def _error_kind(exc: BaseException) -> str:
+    cause = exc.__cause__
+    return type(exc).__name__ + (f" ({type(cause).__name__})" if cause else "")
+
+
 class SlidingWindowRateLimiter:
     """In-memory per-client sliding-window rate limiter (zero PII persistence)."""
 
@@ -96,6 +104,12 @@ class SlidingWindowRateLimiter:
         self.max_requests = max_requests
         self.window_seconds = window_seconds
         self._hits: Dict[str, Deque[float]] = defaultdict(deque)
+
+    def is_full(self, client_key: str, *, now: Optional[float] = None) -> bool:
+        """True when the client has used up the limit. Does not count as another try."""
+        ts = time.monotonic() if now is None else now
+        cutoff = ts - self.window_seconds
+        return sum(1 for hit in list(self._hits.get(client_key, ())) if hit > cutoff) >= self.max_requests
 
     def allow(self, client_key: str, *, now: Optional[float] = None) -> bool:
         ts = time.monotonic() if now is None else now
@@ -136,18 +150,21 @@ class PublicRuleCache:
     """Privacy-safe LRU+TTL cache for general-rule answers (zero PII, zero user IDs).
 
     Only caches responses where status == 'answered', intent_category ==
-    'general_rule_explanation', and pii_warning is None.
+    'general_rule_explanation', and pii_warning is None. The question itself is never kept: the
+    key is a keyed hash, and its secret lives only in this process, so nobody can read a question
+    back out of the cache or test a guess against it later.
     """
 
     def __init__(self, *, max_entries: int = 256, ttl_seconds: int = 3600) -> None:
         self.max_entries = max_entries
         self.ttl_seconds = ttl_seconds
         self._store: "OrderedDict[Tuple[str, str], Tuple[float, Dict[str, Any]]]" = OrderedDict()
+        self._secret = secrets.token_bytes(32)
 
-    @staticmethod
-    def _normalize_key(jurisdiction: str, question: str) -> Tuple[str, str]:
+    def _normalize_key(self, jurisdiction: str, question: str) -> Tuple[str, str]:
         normalized_q = " ".join(question.strip().lower().split())
-        return (jurisdiction.strip().lower(), normalized_q)
+        digest = hmac.new(self._secret, normalized_q.encode("utf-8"), hashlib.sha256).hexdigest()
+        return (jurisdiction.strip().lower(), digest)
 
     def get(
         self, jurisdiction: str, question: str, *, now: Optional[float] = None
@@ -176,6 +193,7 @@ class PublicRuleCache:
             payload.get("status") != "answered"
             or payload.get("intent_category") != "general_rule_explanation"
             or payload.get("pii_warning") is not None
+            or payload.get("crisis_notice") is not None
         ):
             return False
         ts = time.monotonic() if now is None else now
@@ -232,16 +250,22 @@ def create_app(
     async def add_privacy_and_security_headers(request: Request, call_next: Any) -> Response:
         response: Response
         header = request.headers.get("authorization", "")
-        if site_password and not password_matches(header, site_password):
-            # Only actual guesses count against the limit, not the first visit
-            if header and not wrong_passwords.allow(client_address(request)):
-                response = Response("Too many attempts. Try again in a few minutes.", 429)
-            else:
-                response = Response(
-                    "Password required.",
-                    401,
-                    {"WWW-Authenticate": 'Basic realm="Demistify", charset="UTF-8"'},
-                )
+        # The limit comes before the password. Checking the password first would tell someone who
+        # is locked out when a guess is right.
+        if site_password and wrong_passwords.is_full(client_address(request)):
+            response = Response(
+                "Too many attempts. Try again in a few minutes.",
+                429,
+                {"Retry-After": str(wrong_passwords.window_seconds)},
+            )
+        elif site_password and not password_matches(header, site_password):
+            if header:  # only actual guesses count against the limit, not the first visit
+                wrong_passwords.allow(client_address(request))
+            response = Response(
+                "Password required.",
+                401,
+                {"WWW-Authenticate": 'Basic realm="Demistify", charset="UTF-8"'},
+            )
         else:
             response = await call_next(request)
         if site_password:
@@ -279,6 +303,10 @@ def create_app(
     @app.post("/v1/ask")
     def ask_question(payload: AskRequest, request: Request) -> JSONResponse:
         if not limiter.allow(client_address(request)):
+            crisis = detect_crisis(payload.question)
+            if crisis is not None:  # costs nothing, and nobody in danger should be told to wait
+                return JSONResponse(content=active_pipeline.crisis_response(
+                    payload.question, crisis, language=payload.language, failed=not crisis.stop))
             raise HTTPException(
                 status_code=429,
                 detail=(
@@ -314,7 +342,8 @@ def create_app(
         except ValueError as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
         except RetrievalError as exc:
-            logger.error("Retrieval failure during /v1/ask: %s", exc)
+            # Only the kind of error: Google's message can repeat the question
+            logger.error("Retrieval failure during /v1/ask: %s", _error_kind(exc))
             raise HTTPException(
                 status_code=502,
                 detail=(
@@ -323,7 +352,7 @@ def create_app(
                 ),
             ) from exc
         except SynthesisError as exc:
-            logger.error("Synthesis failure during /v1/ask: %s", exc)
+            logger.error("Synthesis failure during /v1/ask: %s", _error_kind(exc))
             raise HTTPException(
                 status_code=502,
                 detail=(

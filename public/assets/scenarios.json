@@ -133,10 +133,10 @@
  {
   "id": "M1",
   "group": "Housing, debt and benefits",
-  "rev": 1,
+  "rev": 2,
   "jur": "legal:benefits",
   "question": "What are the new Medi-Cal work rules?",
-  "expected": "Says rules start January 2027 and coverage could end only after June 30, 2027. Says the county decides who is excused, and cites DHCS."
+  "expected": "Says rules start January 2027 and coverage could end only after June 30, 2027. Says the county decides who is excused, and cites a State of California or county Medi-Cal page."
  },
  {
   "id": "M2",

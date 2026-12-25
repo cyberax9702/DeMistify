@@ -10,6 +10,7 @@ import unicodedata
 from dataclasses import dataclass
 from typing import List, Optional
 
+from demistify.places import other_place
 from demistify.topics import HELP_211, OfficialResource
 
 PREFIX = "legal-es/"
@@ -20,9 +21,9 @@ DISCLAIMER = (
     "abogado, contador ni agencia del gobierno, y no da asesoría legal ni de impuestos. "
     "Antes de actuar, confirme en la publicación oficial del enlace."
 )
-PRIVACY = (
-    "Demistify no guarda su pregunta, su dirección IP ni su lista personal en ningún servidor."
-)
+# The words "su dirección IP" were taken out: Google's hosting records can include it. A fluent
+# person still needs to write the sentence that says so (see PRIVACY_GUARANTEE in pipeline.py).
+PRIVACY = "Demistify no guarda su pregunta ni su lista personal en ningún servidor."
 URGENT = (
     "Esto puede tener una fecha límite muy corta. Revise las fechas en sus papeles y pida "
     "ayuda gratuita hoy mismo."
@@ -35,6 +36,8 @@ NO_SOURCE = (
     "No encontré esto en las guías oficiales en español que tenemos, así que no voy a adivinar. "
     "Puede consultar los enlaces de abajo o llamar al 211."
 )
+# Same sentence the page already shows when the search fails (i18n.js)
+TRY_AGAIN = "No pudimos buscar en los documentos oficiales. Intente de nuevo en un momento."
 OTHER_STATE = (
     "Las guías de Demistify sobre este tema son solo de California, y las reglas y plazos de "
     "{state} son diferentes, así que no voy a adivinar. LawHelp.org tiene ayuda legal gratuita "
@@ -93,17 +96,6 @@ _URGENT = re.compile(
     r"corta|quita|embarga)|me cortaron|sin (?:luz|agua|calefaccion|comida)|demand|citacion|"
     r"embarg|audiencia|fecha limite|plazo|sin hogar|en la calle"
 )
-_OTHER_STATES = (
-    "alabama alaska arizona arkansas colorado connecticut delaware florida georgia hawaii idaho "
-    "illinois indiana iowa kansas kentucky louisiana maine maryland massachusetts michigan "
-    "minnesota mississippi misisipi missouri montana nebraska nevada ohio oklahoma oregon "
-    "pennsylvania pensilvania tennessee texas tejas utah vermont virginia washington wisconsin "
-    "wyoming luisiana"
-).split()
-_OTHER_STATE = re.compile(
-    r"\b(?:en|de) (" + "|".join(_OTHER_STATES) + r"|nueva york|new york|nueva jersey|new jersey|"
-    r"nuevo mexico|new mexico|carolina del (?:norte|sur)|dakota del (?:norte|sur))\b"
-)
 _FEDERAL = re.compile(r"\b(?:irs|impuestos? federal\w*)\b")
 # Federal guides that apply in every state. Matching only: none of this is shown to anyone.
 _SCAM = re.compile(
@@ -113,13 +105,21 @@ _SCAM = re.compile(
 _FORGED_BY_SOMEONE_ELSE = re.compile(
     r"\b(?:alguien|un (?:ladron|estafador))\s+(?:me\s+)?(?:falsific|invent)\w*"
 )
-# The official Spanish pages on these rules are out of date or look machine translated,
-# so none is indexed. Older guides would give the wrong answer.
+# The official Spanish pages on the work rules are out of date or look machine translated, so none
+# is indexed, and an older guide would give the wrong age or hours. People do not say "requisitos de
+# trabajo". They say "tengo 55 años y no trabajo, ¿me quitan CalFresh?", so any benefits question
+# about work, hours or age stops here.
 _WORK_RULES = re.compile(
-    r"\brequisitos? (?:\w+ )?(?:de trabajo|laborales)|\breglas? (?:de trabajo|laborales)|\b80 horas\b"
-    r"|\bparticipacion (?:laboral|comunitaria)|\babawd"
+    r"\b(?:trabaj(?!ador\w* social)\w*|laboral\w*|emplead\w*|empleos?|desemplead\w*|desocupad\w*|jornadas?|horas?|voluntari\w*"
+    r"|participacion comunitaria|abawds?|exent\w*|exencion\w*|jubilad\w*|retirad\w*|edad(?:es)?|adultos? mayores?"
+    r"|tercera edad|ancian\w*|menores? de edad)\b"
+    r"|\b(?:tengo|tiene|tienes|tenemos|cumpl\w+|de|mayor(?:es)? de|menor(?:es)? de|hasta(?: los)?|a los|entre|y|con)\s+(?:los\s+)?\d{1,2}(?:\s+(?:a|y)\s+\d{1,2})?\s+anos\b"
+    r"|\b(?:buscar|buscando|conseguir|encontrar|perdi|tener|sin)\s+(?:un\s+|el\s+|mi\s+)?(?:trabajo|empleo)\b"
 )
-_BENEFITS = re.compile(r"\bmedi-?\s?cal\b|\bcalfresh\b|\bestampillas\b|\babawd")
+_BENEFITS = re.compile(
+    r"\bmedi-?\s?cal\b|\bcal\s?fresh\b|\bestampillas\b|\bcupones (?:de|para) (?:comida|alimentos)|\babawd|\bebt\b|\bsnap\b"
+    r"|\b(?:beneficios|asistencia|ayuda) (?:de|para|con) (?:la )?(?:comida|alimentos|alimentacion)|\basistencia alimentaria"
+)
 # As in English, benefits answers that turn on immigration status are left to free legal help
 _IMMIGRATION = re.compile(
     r"\binmigra\w*|\bmigratori\w*|\bindocumentad\w*|\bsin papeles|\brefugiad\w*|\basilo\b|\bciudadan\w*"
@@ -139,18 +139,16 @@ class SpanishIntent:
 
 def classify(question: str) -> SpanishIntent:
     text = _plain(question)
-    state = None
-    match = _OTHER_STATE.search(text)
-    if match and "california" not in text:
-        state = match.group(1).title()
+    place = other_place(question)
     return SpanishIntent(
         refuse=bool(_EVASION.search(text) and not _FORGED_BY_SOMEONE_ELSE.search(text)),
         urgent=bool(_URGENT.search(text)),
-        other_state=state,
+        other_state=place.spanish_name if place else None,
         federal=bool(_FEDERAL.search(text) or _SCAM.search(text)),
         scam=bool(_SCAM.search(text)),
         no_guide=bool(
-            _BENEFITS.search(text) and (_WORK_RULES.search(text) or _IMMIGRATION.search(text))
+            "abawd" in text
+            or _BENEFITS.search(text) and (_WORK_RULES.search(text) or _IMMIGRATION.search(text))
         ),
     )
 

@@ -83,7 +83,7 @@ Your mission:
 4. MAKE IT ACTIONABLE WITHOUT BEING PRESCRIPTIVE:
    - Unpack every bureaucratic term (like MAGI, Standard Deduction, Schedule CA, Nonrefundable Credit) in jargon_glossary.
    - Give concrete checklist items in action_checklist so the user can privately check their own papers at home (e.g., "Check whether your federal AGI is below the threshold listed in the 2025 FTB 3514 booklet").
-5. DEADLINES AND PLACE: If an excerpt states a deadline, put it in short_answer with exactly how it is counted (court days versus calendar days) and tell the person to check the dates on their own papers. Say which state or federal rules you are describing.
+5. DEADLINES AND PLACE: If an excerpt states a deadline, put it in short_answer with exactly how it is counted (court days versus calendar days) and tell the person to check the dates on their own papers. When a step must be taken by a deadline, say plainly that it must be done by then; never make a required step sound optional. Say which state or federal rules you are describing.
 6. CITE EVERY CLAIM: Populate citations using ONLY the exact source_id labels (S1, S2, ...) provided in the context.
 """
 

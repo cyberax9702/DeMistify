@@ -320,6 +320,15 @@ WORK_RULES_NOTICE = (
     "not Demistify. Some counties have temporary exceptions, and the dates can change, so check "
     "with your county office."
 )
+# Checked December 24, 2026 on dhcs.ca.gov/medi-cal/updates/work-rules. Remove after June 30, 2027.
+MEDI_CAL_WORK_RULES_DATE = (
+    "The state says no one can lose Medi-Cal for missing the work rules until after June 30, 2027."
+)
+MEDI_CAL_WORK_RULES_PAGE = OfficialResource(
+    name="California DHCS: Medi-Cal Work Rules",
+    url="https://www.dhcs.ca.gov/medi-cal/updates/work-rules/",
+    description="The state's own page on who must follow the rules, who is excused, and the dates.",
+)
 
 _IMMIGRATION = _rx(
     r"immigra\w*|undocumented|green\s+cards?\b|visas?\b(?!\s+(?:cards?|debit|credit))|asylum|asylees?\b"
@@ -328,7 +337,23 @@ _IMMIGRATION = _rx(
 )
 
 _TAX_CONTEXT = re.compile(
-    r"(?i)\b(?:tax\w*|irs|ftb|deductible|standard\s+deduction|1099\w*|w-?2s?|eitc|caleitc|schedule\s+[a-e]\b)"
+    r"(?i)\b(?:tax\w*|irs|ftb|deductible|standard\s+deduction|1099\w*|w-?2s?|eitc|eic\b|caleitc|schedule\s+[a-e]\b"
+    r"|(?:roth|traditional|sep|simple)\s+iras?\b|iras?\b(?=.*\b(?:contribut\w*|limits?|put|deduct\w*|withdraw\w*|rollover|convert\w*|roth))"
+    r"|401\s?\(?k\)?|403\s?\(?b\)?|hsas?\b|529\s+plans?"
+    r"|(?:child|earned\s+income|dependent\s+care|child\s+care|child\s+and\s+dependent\s+care|education|saver.?s|adoption|american\s+opportunity"
+    r"|lifetime\s+learning|energy|ev|electric\s+vehicle|foreign|premium|renter.?s|nonrefundable|refundable)\s+credits?\b"
+    r"|mileage\s+(?:rate|deduction)|itemiz\w+|withholding\b|capital\s+gains?|filing\s+status|head\s+of\s+household"
+    r"|married\s+filing|estimated\s+payments?|self-?employment|adjusted\s+gross\s+income|agi\b|magi\b|form\s+(?:1040|540|8\d{3})\w*|540(?:nr|\s+booklet)|calfile|depreciat\w+)"
+)
+# Tax words with an everyday meaning too. They count only when no everyday topic explains them,
+# so "refund of my security deposit" stays a housing question.
+_MAYBE_TAX = re.compile(
+    r"(?i)\b(?:deduct(?:ions?|ing|s|ed)?|write\s+off|mileage|dependents?|withh(?:old|eld)\w*|refunds?|credits?|brackets?|exemptions?)\b"
+)
+_NOT_TAX = re.compile(
+    r"(?i)\bcredit\s+(?:cards?|reports?|scores?|unions?|bureaus?|history|checks?|freeze)|\b(?:store|gift|bill)\s+credit"
+    r"|\b(?:store|shops?|seller|merchant|airline|flight|hotel|ticket|contractor|company|product|purchase|bought|order|landlord|deposit|school|tuition"
+    r"|paychecks?|wages|boss|employer|insurance|sheets)\b"
 )
 
 
@@ -359,7 +384,9 @@ def is_immigration_benefits_question(topics: Tuple[Topic, ...], text: str) -> bo
 
 
 def is_tax_question(text: str) -> bool:
-    return bool(_TAX_CONTEXT.search(text))
+    if _TAX_CONTEXT.search(text):
+        return True
+    return bool(_MAYBE_TAX.search(text) and not _NOT_TAX.search(text) and not detect_topics(text))
 
 
 def urgent_topics(topics: Tuple[Topic, ...], text: str) -> Tuple[Topic, ...]:

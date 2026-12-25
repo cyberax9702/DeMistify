@@ -2,6 +2,9 @@
 
 Covers housing, debt, medical bills, public benefits, and workplace rights. Every PDF or
 HTML page is checked before upload, then imported into DATA_STORE_LEGAL.
+
+Some sites refuse automated downloads. For those, a copy saved by hand in a browser to
+data/raw/<prefix>/<filename> is used instead and gets the same checks.
 """
 
 from __future__ import annotations
@@ -13,7 +16,7 @@ import os
 import re
 import sys
 from pathlib import Path
-from typing import Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Optional, Tuple
 
 import google.auth
 import requests
@@ -96,17 +99,86 @@ HEADERS = {
 }
 
 
+def fetch_document(doc: Dict[str, str], prefix: str) -> Tuple[bytes, str, str]:
+    """Get one guide ready to index. Returns (bytes, where they came from, problem or "").
+
+    The live page is used when the site allows it, so a saved copy can't hide a newer version.
+    """
+    problem = ""
+    if not doc.get("local_path"):
+        try:
+            resp = requests.get(doc["source_url"], headers=HEADERS, timeout=60)
+            resp.raise_for_status()
+            payload, problem = prepare_payload(doc, resp.content)
+        except requests.exceptions.RequestException as exc:
+            payload, problem = b"", f"{type(exc).__name__}: {exc}"
+        if not problem:
+            return payload, "website", ""
+
+    saved = PROJECT_ROOT / (doc.get("local_path") or f"data/raw/{prefix}{doc['filename']}")
+    try:
+        payload, saved_problem = prepare_payload(doc, saved.read_bytes())
+    except FileNotFoundError:
+        return b"", "", problem or "This site refuses automated downloads and no saved copy was found"
+    except OSError as exc:
+        return b"", "", f"{type(exc).__name__}: {exc}"
+    return payload, "saved copy", f"Saved copy: {saved_problem}" if saved_problem else ""
+
+
+def print_skipped(skipped: List[Dict[str, object]], prefix: str) -> None:
+    """Say which guides are missing, and which of them the site can do without."""
+    groups = (
+        ("Missing", [s for s in skipped if not s["optional"]]),
+        ("Optional, only if you want to save them by hand", [s for s in skipped if s["optional"]]),
+    )
+    for heading, items in groups:
+        if items:
+            print(f"\n{heading}:")
+            for item in items:
+                print(f"  {item['filename']}  <-  {item['url']}  ({item['reason']})")
+    if skipped:
+        print(f"\nTo add one, save the page in your browser as data/raw/{prefix}<filename shown above>")
+        print(f"and run this again: scripts/seed_gov_legal_docs.py --prefix {prefix}")
+
+
 def seed_legal_documents(
     *,
     config: Optional[GCPConfig] = None,
     dry_run: bool = False,
+    check_only: bool = False,
     wait_for_completion: bool = True,
     prefix: str = LEGAL_PREFIX,
 ) -> Dict[str, object]:
-    """Download available official legal PDFs, upload to GCS `legal/`, and index them."""
+    """Download available official legal PDFs, upload to GCS `legal/`, and index them.
+
+    check_only downloads and checks every guide, and changes nothing in Google Cloud.
+    """
+    documents = load_legal_documents(prefix)
+    uploaded: List[Dict[str, str]] = []
+    skipped: List[Dict[str, object]] = []
+
+    def ready_documents():
+        for doc in documents:
+            print(f"Reading {doc['source_url']} ...")
+            payload, came_from, problem = fetch_document(doc, prefix)
+            if problem:
+                print(f"  [SKIP] {problem}")
+                skipped.append({
+                    "filename": doc["filename"], "url": doc["source_url"],
+                    "reason": problem, "optional": bool(doc.get("optional")),
+                })
+            else:
+                yield doc, payload, came_from
+
+    if check_only:
+        for doc, payload, came_from in ready_documents():
+            print(f"  [OK] {doc['filename']} from the {came_from} ({len(payload) / 1_048_576:.2f} MB)")
+            uploaded.append(doc)
+        print_skipped(skipped, prefix)
+        return {"checked": [d["filename"] for d in uploaded], "skipped": skipped, "status": "checked"}
+
     cfg = config or GCPConfig()
     data_store_id = cfg.data_store_for_prefix(prefix)
-    documents = load_legal_documents(prefix)
 
     if dry_run:
         return {
@@ -123,42 +195,14 @@ def seed_legal_documents(
     storage_client = storage.Client(project=cfg.project_id, credentials=creds)
     bucket = storage_client.bucket(cfg.bucket_name)
 
-    uploaded: List[Dict[str, str]] = []
-    skipped: List[Dict[str, str]] = []
-
-    for doc in documents:
-        filename = doc["filename"]
-        url = doc["source_url"]
-        gcs_path = f"{prefix}{filename}"
-        payload = b""
-
-        print(f"Reading {doc.get('local_path') or url} ...")
-        try:
-            if doc.get("local_path"):  # saved by hand: the site blocks automated downloads
-                content = (PROJECT_ROOT / doc["local_path"]).read_bytes()
-            else:
-                resp = requests.get(url, headers=HEADERS, timeout=60)
-                resp.raise_for_status()
-                content = resp.content
-            payload, problem = prepare_payload(doc, content)
-        except (requests.exceptions.RequestException, OSError) as exc:
-            problem = f"{type(exc).__name__}: {exc}"
-        if problem:
-            print(f"  [SKIP] {problem}")
-            skipped.append({"filename": filename, "url": url, "reason": problem})
-            continue
-
+    for doc, payload, came_from in ready_documents():
+        gcs_path = f"{prefix}{doc['filename']}"
         blob = bucket.blob(gcs_path)
-        content_type = CONTENT_TYPES[Path(filename).suffix]
-        blob.upload_from_string(payload, content_type=content_type)
-        print(f"  [OK] Uploaded {gcs_path} ({len(payload) / 1_048_576:.2f} MB)")
+        blob.upload_from_string(payload, content_type=CONTENT_TYPES[Path(doc["filename"]).suffix])
+        print(f"  [OK] Uploaded {gcs_path} from the {came_from} ({len(payload) / 1_048_576:.2f} MB)")
         uploaded.append(doc)
 
-    if skipped:
-        print("\nSave these in your browser to data/raw/legal/ under the exact filename shown,")
-        print("then run scripts/upload_local_docs.py --prefix legal/ --local-dir data/raw/legal")
-        for item in skipped:
-            print(f"  {item['filename']}  <-  {item['url']}")
+    print_skipped(skipped, prefix)
 
     if not uploaded:
         return {"uploaded": [], "skipped": skipped, "status": "no_files_uploaded"}
@@ -208,19 +252,71 @@ def seed_legal_documents(
         raise RuntimeError(f"Discovery Engine import failed for legal/: {exc}") from exc
 
 
+def remove_withdrawn_documents(
+    prefix: str,
+    *,
+    config: Optional[GCPConfig] = None,
+    dry_run: bool = False,
+    bucket: Optional[Any] = None,
+    documents: Optional[Any] = None,
+) -> Dict[str, object]:
+    """Delete guides listed under withdrawn_documents from the bucket and from the data store.
+
+    Both matter: every import reads the whole bucket folder, so a copy left there comes back.
+    """
+    cfg = config or GCPConfig()
+    names = {
+        f"gs://{cfg.bucket_name}/{prefix}{d['filename']}": f"{prefix}{d['filename']}"
+        for col in load_manifest_collections()
+        if col.get("prefix") == prefix
+        for d in col.get("withdrawn_documents", [])
+    }
+    bucket = bucket or storage.Client(project=cfg.project_id).bucket(cfg.bucket_name)
+    documents = documents or discoveryengine.DocumentServiceClient()
+    branch = (
+        f"projects/{cfg.project_id}/locations/{cfg.location}/collections/default_collection/"
+        f"dataStores/{cfg.data_store_for_prefix(prefix)}/branches/default_branch"
+    )
+    files = [path for path in names.values() if bucket.blob(path).exists()]
+    indexed = [d for d in documents.list_documents(parent=branch) if d.content.uri in names]
+    if not dry_run:
+        for path in files:
+            bucket.blob(path).delete()
+        for document in indexed:
+            documents.delete_document(name=document.name)
+    return {
+        "status": "would_remove" if dry_run else "removed",
+        "bucket_files": files,
+        "index_documents": [d.content.uri for d in indexed],
+    }
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="Seed official US/CA public legal guides.")
-    parser.add_argument("--dry-run", action="store_true")
+    parser.add_argument("--dry-run", action="store_true", help="List the guides and stop.")
+    parser.add_argument(
+        "--check", action="store_true",
+        help="Download and check every guide without changing anything in Google Cloud.",
+    )
+    parser.add_argument(
+        "--remove-withdrawn", action="store_true",
+        help="Delete withdrawn guides from the bucket and the index. Add --dry-run to only list them.",
+    )
     parser.add_argument("--no-wait", action="store_true")
     parser.add_argument("--prefix", default=LEGAL_PREFIX, choices=["legal/", "legal-es/"])
     args = parser.parse_args()
+    if args.remove_withdrawn:
+        print(remove_withdrawn_documents(args.prefix, dry_run=args.dry_run))
+        return 0
     result = seed_legal_documents(
         dry_run=args.dry_run,
+        check_only=args.check,
         wait_for_completion=not args.no_wait,
         prefix=args.prefix,
     )
-    print("\nSummary:", result)
-    return 0
+    print("\nSummary:", {**result, "skipped": [s["filename"] for s in result.get("skipped", [])]})
+    missing = [s for s in result.get("skipped", []) if not s["optional"]]
+    return 1 if args.check and missing else 0
 
 
 if __name__ == "__main__":

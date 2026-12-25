@@ -28,6 +28,7 @@ from demistify.rag.retriever import (
     RetrievedPassage,
     _extract_filename_from_link,
     _load_source_lookup,
+    load_withdrawn_filenames,
 )
 from demistify.rag.synthesizer import SynthesisError
 from demistify.tax_year import search_filter, year_instruction
@@ -40,9 +41,10 @@ Explain the official rules in clear, everyday plain English (around an 8th-grade
 STRICT RULES:
 1. Rely ONLY on the retrieved official government documents. Never invent numbers, limits, or rules.
 2. NEVER give personalized legal or tax advice (never say "you should claim", "you qualify for", "you are exempt", or "file as"). Frame all rules conditionally ("Under California rules, filers generally qualify if...").
-3. If the documents state a deadline, put it in the Short Answer with exactly how it is counted (for example, court days versus calendar days) and tell the person to check the dates on their own papers.
-4. Say which state or federal rules you are describing. Never quote income or dollar limits that the documents tie to a tax year before 2025; for 2025 figures, name the year.
-5. Format your response using EXACTLY these five Markdown headings:
+3. If the documents state a deadline, put it in the Short Answer with exactly how it is counted (for example, court days versus calendar days) and tell the person to check the dates on their own papers. When the documents say a step must be taken by a deadline, such as filing an Answer with the court, say plainly that it must be done by then and what can happen if it is missed. Never make a required step sound optional.
+4. If the documents do not answer the question that was asked, say only that. Never answer about a different program instead.
+5. Say which state or federal rules you are describing. Never quote income or dollar limits that the documents tie to a tax year before 2025; for 2025 figures, name the year.
+6. Format your response using EXACTLY these five Markdown headings:
 
 ## Short Answer
 (2-3 simple everyday sentences summarizing the rule.)
@@ -181,6 +183,7 @@ class DiscoveryEngineAnswerClient:
         self.config = config or GCPConfig()
         self._answer_client = answer_client
         self._source_lookup = _load_source_lookup(manifest_path)
+        self._withdrawn = load_withdrawn_filenames(manifest_path)
         # Years held by the federal tax store; set only when it carries year metadata
         self.tax_years = tuple(int(y) for y in re.findall(r"\d{4}", os.environ.get("TAX_YEARS", "")))
         editions = Path(__file__).resolve().parents[3] / "data" / "manifests" / "tax_fed_editions.json"
@@ -351,7 +354,8 @@ class DiscoveryEngineAnswerClient:
         skipped = list(getattr(ans, "answer_skipped_reasons", []) or [])
         answer_text = str(getattr(ans, "answer_text", "") or "").strip()
 
-        # List only the sources the answer actually cites, not everything searched
+        # List only the sources the answer actually cites. When it cites nothing there is no
+        # proof to show, and the documents that were merely searched are not proof.
         references = list(getattr(ans, "references", []) or [])
         cited = {
             str(source.reference_id)
@@ -359,9 +363,11 @@ class DiscoveryEngineAnswerClient:
             for source in citation.sources
         }
         used = [r for i, r in enumerate(references) if str(i) in cited]
-        passages = self._extract_passages(used or references)
+        passages = self._extract_passages(used)
+        # A withdrawn guide can stay in the index until someone deletes it there
+        withdrawn = any(p.filename in self._withdrawn for p in passages)
 
-        if skipped or not answer_text or not passages:
+        if skipped or not answer_text or not passages or withdrawn:
             return (
                 {
                     "status": "abstained",
@@ -376,7 +382,7 @@ class DiscoveryEngineAnswerClient:
                     "action_checklist": [],
                     "citations": [],
                 },
-                passages,
+                [],
             )
 
         parsed = parse_structured_markdown(answer_text)
@@ -385,7 +391,7 @@ class DiscoveryEngineAnswerClient:
                 "source_id": p.source_id,
                 "quote_summary": p.excerpt[:220],
             }
-            for p in passages[:5]
+            for p in passages
         ]
 
         return (

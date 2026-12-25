@@ -39,6 +39,10 @@ for var in "${required_vars[@]}"; do
   fi
 done
 
+if (( ${#SITE_PASSWORD} < 16 )); then
+  echo "WARNING: SITE_PASSWORD has fewer than 16 characters. A longer one is much harder to guess." >&2
+fi
+
 SYNTHESIS_BACKEND="${SYNTHESIS_BACKEND:-discoveryengine}"
 RATE_LIMIT_PER_MINUTE="${RATE_LIMIT_PER_MINUTE:-15}"
 

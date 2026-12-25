@@ -196,12 +196,6 @@ class TestPrivacyFilter(unittest.TestCase):
             with self.subTest(text=text):
                 self.assertFalse(scan_and_scrub_pii(text).has_pii)
 
-    def test_the_browser_uses_the_same_number_patterns(self) -> None:
-        script = (PROJECT_ROOT / "public/assets/app.js").read_text(encoding="utf-8")
-        for shared in (r"(?:is|was|es|[:#-])?\s*\d{9}\b", r"3[47]\d{2}[-\s]?\d{6}[-\s]?\d{5}\b",
-                       r"9\d{7}[a-z](?:\d{5})?\b"):
-            self.assertIn(shared, script)
-
 
 class TestSpanish(unittest.TestCase):
     """Spanish answers come only from Spanish pages the agencies wrote. Nothing is translated."""

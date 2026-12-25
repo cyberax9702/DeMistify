@@ -47,6 +47,17 @@ class RetrievedPassage:
     page_number: Optional[str] = None
 
 
+def load_withdrawn_filenames(manifest_path: Path = DEFAULT_MANIFEST_PATH) -> frozenset[str]:
+    """Guides taken off the list because they are wrong or out of date. Never answer from them."""
+    try:
+        data = json.loads(manifest_path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return frozenset()
+    return frozenset(
+        d["filename"] for c in data.get("collections", []) for d in c.get("withdrawn_documents", [])
+    )
+
+
 def _load_source_lookup(manifest_path: Path = DEFAULT_MANIFEST_PATH) -> Dict[str, Dict[str, Any]]:
     """Build a filename -> metadata lookup from data/manifests/sources.json."""
     if not manifest_path.exists():
@@ -101,6 +112,7 @@ class GovDocRetriever:
         self.config = config or GCPConfig()
         self._search_client = search_client
         self._source_lookup = _load_source_lookup(manifest_path)
+        self._withdrawn = load_withdrawn_filenames(manifest_path)
 
     @property
     def search_client(self) -> Any:
@@ -215,6 +227,8 @@ class GovDocRetriever:
                 derived = dict(doc.derived_struct_data) if doc.derived_struct_data else {}
                 link = str(derived.get("link", ""))
                 filename = _extract_filename_from_link(link, doc.id)
+                if filename in self._withdrawn:
+                    continue
                 meta = self._source_lookup.get(filename, {})
 
                 excerpt, page_num = self._extract_best_text(derived)

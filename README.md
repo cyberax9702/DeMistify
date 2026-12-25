@@ -31,14 +31,15 @@ Demistify is designed around four civic-tech principles:
 ├── public/                    # Accessible, local-first plain-English web UI
 ├── scripts/
 │   ├── seed_gov_tax_docs.py   # Automated downloader -> GCS -> Discovery Engine
+│   ├── seed_gov_legal_docs.py # Same for everyday legal guides (--check changes nothing)
 │   ├── upload_local_docs.py   # Validated local PDF/HTML uploader -> Discovery Engine
 │   └── smoke_test_live.py     # End-to-end live GCP verification
 ├── src/demistify/
 │   ├── config.py              # .env + dynamic Jurisdiction Pack loader
-│   ├── guardrails/            # PII shield (pii.py) & legal/UPL boundaries (legal.py)
+│   ├── guardrails/            # PII shield, crisis lines & legal/UPL boundaries
 │   ├── rag/                   # Discovery Engine Answer API & Vertex Gemini backends
 │   └── api/app.py             # Stateless FastAPI server + rate limiter
-├── test/                      # 108 offline unit, contract & adversarial guardrail tests
+├── test/                      # Offline unit, contract & adversarial guardrail tests
 ├── Dockerfile                 # Non-root container ready for Google Cloud Run
 ├── CONTRIBUTING.md            # Guide for adding new states, domains, or nations
 ├── SECURITY.md                # Privacy guarantees & vulnerability reporting
@@ -73,6 +74,7 @@ By default, `SYNTHESIS_BACKEND=discoveryengine` runs **100% inside Google Cloud 
 python scripts/seed_gov_tax_docs.py
 
 # Everyday legal guides: housing, debt, scams, medical bills, benefits, Medi-Cal, work
+python scripts/seed_gov_legal_docs.py --check   # downloads and checks only
 python scripts/seed_gov_legal_docs.py
 
 # Or upload locally downloaded PDFs / HTML booklets (e.g., California FTB)
@@ -82,7 +84,7 @@ python scripts/upload_local_docs.py --prefix tax-ca/ --local-dir data/raw/tax-ca
 
 ### 4. Test & Launch
 ```bash
-# Run all 108 offline unit, PII, UPL guardrail & API contract tests
+# Run all offline unit, PII, UPL guardrail & API contract tests
 python -m unittest discover -s test -v
 
 # Start the local web app at http://127.0.0.1:8080

@@ -206,6 +206,7 @@
 
 
       <article id="answer-panel" class="answer-card" hidden>
+        <div id="crisis-banner" class="crisis-banner" role="alert" tabindex="-1" hidden></div>
         <div class="answer-header">
           <div>
             <span id="answer-status-pill" class="pill"></span>
@@ -378,6 +379,7 @@
         <li><strong>Your data stays on your device:</strong> Your personal scratchpad, checklist checkmarks, and saved answers live only in your browser's local storage.</li>
         <li><strong>Automatic PII Shield:</strong> Both your browser and our server scan for SSNs, ITINs, EINs, and account numbers and stop them before they ever reach an AI model.</li>
         <li><strong>Zero Server Memory:</strong> No account, no cookies, no database of user questions.</li>
+        <li lang="en"><strong>What Google handles:</strong> Your question is sent to Google Cloud to find the answer. Google's hosting records that a visit happened, which can include your IP address, but not what you asked.</li>
         <li><strong>Educational Safe Harbor:</strong> Demistify explains published rules and links you straight to the official <code>.gov</code> text and free human help (IRS VITA, Taxpayer Advocate, Legal Aid) — it never pretends to be your lawyer or CPA.</li>
       </ul>
     </div>
@@ -390,7 +392,7 @@
   <dialog id="clear-dialog" aria-labelledby="clear-dialog-title">
     <h1 id="clear-dialog-title">Clear all local data on this device?</h1>
     <p>
-      This permanently removes your private scratchpad, checklist checkmarks, and saved explanations from this browser. Nothing is stored on our servers.
+      This permanently removes your private scratchpad, checklist checkmarks, and saved explanations from this browser.
     </p>
     <form method="dialog" class="dialog-actions">
       <button value="cancel" class="btn btn-secondary" autofocus>Keep My Data</button>
@@ -400,6 +402,7 @@
 
   <script src="/assets/i18n.js" defer></script>
   <script src="/assets/languages.js" defer></script>
+  <script src="/assets/pii.js" defer></script>
   <script src="/assets/app.js" defer></script>
   <script src="/assets/scenarios.js" defer></script>
   <script src="/assets/feedback.js" defer></script>

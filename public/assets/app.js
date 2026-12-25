@@ -6,47 +6,6 @@ const STORAGE_KEYS = {
   checklistPrefix: "demistify.local.checklist.v1.",
 };
 
-// Client-side PII Shield (runs entirely on the user's device before any network call)
-const CLIENT_PII_RULES = [
-  {
-    label: "Social Security / ITIN number",
-    placeholder: "[REDACTED_SSN]",
-    highRisk: true,
-    pattern: /\b(?!000|666|9\d{2})\d{3}[-\s]\d{2}[-\s]\d{4}\b|\b9\d{2}[-\s]\d{2}[-\s]\d{4}\b/g,
-  },
-  {
-    label: "labeled SSN/ITIN",
-    placeholder: "[REDACTED_SSN]",
-    highRisk: true,
-    pattern: /\b(?:ssn|social(?:\s+security)?(?:\s+number)?|seguro\s+social|itin)\s*(?:is|was|es|[:#-])?\s*\d{9}\b/gi,
-  },
-  {
-    label: "EIN",
-    placeholder: "[REDACTED_EIN]",
-    highRisk: true,
-    pattern: /\b\d{2}-\d{7}\b/g,
-  },
-  {
-    label: "bank or card number",
-    placeholder: "[REDACTED_ACCOUNT]",
-    highRisk: true,
-    // Also 15-digit cards and Medi-Cal card (BIC) numbers
-    pattern: /\b(?:routing|account|acct|card|cuenta|tarjeta|ruta)\s*(?:number|num|no\.?|#)?\s*(?:is|was|es|[:#-])?\s*\d[\d\s-]{6,18}\d\b|\b(?:\d{4}[-\s]?){3}\d{4}\b|\b3[47]\d{2}[-\s]?\d{6}[-\s]?\d{5}\b|\b9\d{7}[a-z](?:\d{5})?\b/gi,
-  },
-  {
-    label: "email address",
-    placeholder: "[REDACTED_EMAIL]",
-    highRisk: false,
-    pattern: /\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b/g,
-  },
-  {
-    label: "phone number",
-    placeholder: "[REDACTED_PHONE]",
-    highRisk: false,
-    pattern: /(?<!\d)(?:\+?1[-.\s]?)?\(?\d{3}\)?[-.\s]\d{3}[-.\s]\d{4}(?!\d)/g,
-  },
-];
-
 let currentResult = null;
 let currentQuestion = "";
 let isSubmitting = false;
@@ -65,6 +24,7 @@ const els = {
   answerHeading: document.getElementById("answer-heading"),
   answerStatusPill: document.getElementById("answer-status-pill"),
   saveAnswerBtn: document.getElementById("save-answer-btn"),
+  crisisBanner: document.getElementById("crisis-banner"),
   framingBanner: document.getElementById("framing-banner"),
   piiBanner: document.getElementById("pii-banner"),
   shortAnswerText: document.getElementById("short-answer-text"),
@@ -107,23 +67,6 @@ function announce(message) {
   window.setTimeout(() => {
     els.announcer.textContent = message;
   }, 50);
-}
-
-function scanClientPii(text) {
-  const labels = [];
-  let hasHighRisk = false;
-  let scrubbed = text;
-
-  for (const rule of CLIENT_PII_RULES) {
-    rule.pattern.lastIndex = 0;
-    if (rule.pattern.test(scrubbed)) {
-      labels.push(rule.label);
-      if (rule.highRisk) hasHighRisk = true;
-      rule.pattern.lastIndex = 0;
-      scrubbed = scrubbed.replace(rule.pattern, rule.placeholder);
-    }
-  }
-  return { hasPii: labels.length > 0, hasHighRisk, labels, scrubbed };
 }
 
 function updateClientPiiBanner() {
@@ -251,6 +194,25 @@ function renderSavedAnswers() {
   }
 }
 
+// Show the crisis lines with every number as a link that calls it. Built from text nodes only.
+function renderCrisis(text) {
+  els.crisisBanner.hidden = !text;
+  els.crisisBanner.replaceChildren();
+  if (!text) return;
+  const dial = { "988": "988", "911": "911", "9-1-1": "911" };
+  for (const part of text.split(/(\b988\b|\b911\b|\b9-1-1\b|800-799-7233|1\.800\.799\.SAFE \(7233\))/)) {
+    const number = dial[part] || (/7233/.test(part) && part.length < 30 ? "18007997233" : "");
+    if (!number) {
+      els.crisisBanner.append(part);
+      continue;
+    }
+    const link = document.createElement("a");
+    link.href = `tel:${number}`;
+    link.textContent = part;
+    els.crisisBanner.append(link);
+  }
+}
+
 function renderAnswer(question, data, moveFocus = true) {
   els.errorBanner.hidden = true;
   els.answerPanel.hidden = false;
@@ -270,6 +232,9 @@ function renderAnswer(question, data, moveFocus = true) {
   badge.text = t(badge.text);
   els.answerStatusPill.textContent = badge.text;
   els.answerStatusPill.className = badge.cls;
+  // "Out of scope" would be a cruel label for someone asking for help
+  els.answerStatusPill.hidden = data.status === "crisis";
+  renderCrisis(data.crisis_notice || "");
 
   if (data.framing_notice) {
     els.framingBanner.hidden = false;
@@ -286,6 +251,7 @@ function renderAnswer(question, data, moveFocus = true) {
   }
 
   els.shortAnswerText.textContent = data.short_answer || "";
+  document.getElementById("short-answer-section").hidden = !data.short_answer;
   // Lets screen readers pronounce the message correctly
   els.shortAnswerText.lang = otherLanguage || "en";
   els.answerPanel.lang = otherLanguage === "es" ? "es" : "en";
@@ -417,10 +383,10 @@ function renderAnswer(question, data, moveFocus = true) {
   }
 
   els.disclaimerBox.textContent = data.disclaimer || "";
-  document.title = `${question.slice(0, 48)} | Demistify`;
+  // The page title never holds the question: browsers save titles in their history
 
   if (moveFocus) {
-    els.answerHeading.focus();
+    (data.crisis_notice ? els.crisisBanner : els.answerHeading).focus();
   }
 }
 
