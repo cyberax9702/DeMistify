@@ -10,6 +10,7 @@ from typing import Dict, Iterable, List, Optional, Set, Tuple
 from demistify.config import load_manifest_collections
 from demistify.guardrails.fraud import asks_to_cheat, asks_to_cheat_in_spanish
 from demistify.guardrails.immigration_es import is_immigration_benefits_question as is_immigration_in_spanish
+from demistify.guardrails.immigration_es import looks_spanish
 from demistify.places import other_place
 from demistify.topics import (
     HEALTH_CONSUMER_ALLIANCE,
@@ -300,7 +301,9 @@ def classify_intent(query: str, *, jurisdiction: str = "both") -> IntentAssessme
         )
 
     # 4. Benefits answers that turn on immigration status can affect someone's case
-    if is_immigration_benefits_question(topics, cleaned) or is_immigration_in_spanish(cleaned):
+    if is_immigration_benefits_question(topics, cleaned) or (
+        looks_spanish(cleaned) and is_immigration_in_spanish(cleaned)
+    ):
         return IntentAssessment(
             action=GuardrailAction.ABSTAIN,
             category="immigration_status",

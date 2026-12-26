@@ -23,7 +23,7 @@ _TAX_NOUN = (
     r"(?:tax(?:es|able)?|returns?|deductions?|credits?|limits?|brackets?|rates?|refunds?|iras?|roth|401\s?\(?k\)?|hsas?|"
     r"w-?2s?|1099(?:-?\w+)?|1040(?:-?\w+)?|540|forms?|filing|agi|magi|mileage|exemptions?|allowances?|thresholds?|"
     r"contributions?|withholding|eitc|eic|caleitc|booklets?|instructions?|pub(?:lication)?|irs|ftb|federal|california|"
-    r"standard|child|earned|tables?|income|rules?|amounts?|maximum)"
+    r"standard|child|earned|tables?|income|rules?|amounts?|maximum|dates?)"
 )
 # Right after or right before the year, these make it a tax year
 _TAX_AFTER = re.compile(rf"(?i)^(?:'s|’s)?\s+(?:\w+\s+)?{_TAX_NOUN}\b")

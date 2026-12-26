@@ -88,6 +88,47 @@ class CaliforniaYears(unittest.TestCase):
         out = search.ask("What is the standard deduction for 2025?", "tax-ca")
         self.assertEqual(out["status"], "answered")
 
+    def test_other_names_for_the_california_scope_search_only_california(self):
+        for scope in ("california", "ftb", "ca", "us-ca"):
+            with self.subTest(scope=scope):
+                _, out = ask("How do I pay estimated tax for 2026?", NEW, scope=scope)
+                self.assertEqual((out["status"], out["jurisdiction_scope"]), ("answered", "tax-ca"))
+
+    def test_forms_and_fees_count_as_california_tax(self):
+        for q in ("can i still file my 540 for 2026", "540-ES due dates 2026", "how much is the $800 llc fee in california for 2026"):
+            with self.subTest(q=q):
+                _, out = ask(q, OLD, scope="both")
+                self.assertIn("None is for 2026", out["framing_notice"] or "")
+
+    def test_a_california_year_not_held_is_refused_in_the_default_scope(self):
+        search, out = ask("What was the California standard deduction for 2024?", OLD, scope="both")
+        self.assertFalse(search.searched)
+        self.assertIn("2025 and 2026 only", out["short_answer"])
+        self.assertIn("ftb.ca.gov", out["official_resources"][0]["url"])
+        # A letter about an earlier year is a question about what to do now
+        self.assertTrue(ask("I got an FTB notice for 2024, what do I do?", OLD, scope="both")[0].searched)
+
+    def test_a_document_with_no_known_year_does_not_pass_for_the_year_asked(self):
+        _, out = ask("What is the standard deduction for 2026?", "tax-ca/some-old-booklet.pdf")
+        self.assertEqual((out["status"], out["citations"]), ("abstained", []))
+
+    def test_moving_away_keeps_the_federal_search(self):
+        _, out = ask("I moved from California to Texas, what is the California estimated tax for 2026?", "tax-fed/p590a.pdf", scope="both")
+        self.assertNotEqual(out["jurisdiction_scope"], "tax-ca")
+
+    def test_the_other_backend_goes_by_what_is_cited(self):
+        found = [MagicMock(filename=f, source_id=i, prefix="tax-ca/", jurisdiction="US-CA", excerpt="x", page_number=1,
+                           document_title=f, agency="FTB", official_url="https://www.ftb.ca.gov/")
+                 for f, i in (("2025-540-booklet.html", "a"), ("2026-540-es-instructions.html", "b"))]
+        retriever, synthesizer = MagicMock(), MagicMock()
+        retriever.search.return_value = found
+        synthesizer.synthesize.return_value = {
+            "status": "answered", "short_answer": "It is $5,540.", "citations": [{"source_id": "a", "quote_summary": "x"}]}
+        out = DemistifyPipeline(retriever=retriever, synthesizer=synthesizer).ask(
+            "What is the standard deduction for 2025?", jurisdiction="tax-ca")
+        self.assertEqual((out["status"], out["framing_notice"]),
+                         ("answered", "The California documents used here are for tax year 2025."))
+
     def test_the_other_backend_checks_the_year_too(self):
         passage = MagicMock(filename="2025-540-booklet.html", source_id="a", prefix="tax-ca/", jurisdiction="US-CA")
         retriever, synthesizer = MagicMock(), MagicMock()

@@ -193,6 +193,7 @@ function renderSavedAnswers() {
     loadBtn.className = "saved-item-btn";
     loadBtn.textContent = item.question;
     loadBtn.addEventListener("click", () => {
+      if (isSubmitting) return; // the answer on its way would appear under this question
       currentQuestion = item.question;
       currentResult = item.result;
       els.questionInput.value = item.question;

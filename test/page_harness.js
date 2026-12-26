@@ -124,6 +124,10 @@ const steps = {
     await byId.get("starter-questions").fire("click", { target: { closest: () => chip } });
     await first;
   },
+  async clearData() {
+    byId.get("clear-dialog").returnValue = "confirm";
+    await byId.get("clear-dialog").fire("close");
+  },
   async note({ text }) {
     byId.get("scratchpad-input").value = text;
     await byId.get("scratchpad-input").fire("input");

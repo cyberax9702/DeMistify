@@ -77,6 +77,8 @@ class Deploy(unittest.TestCase):
         done, lines = self.deploy(FIRST_DEPLOY="1")
         self.assertEqual(done.returncode, 0, done.stderr)
         self.assertNotIn("--no-traffic", lines[self.step(lines, "run deploy")])
+        failed, _ = self.deploy(FIRST_DEPLOY="1", CHECK_RESULT="1")
+        self.assertIn("already live", failed.stderr)
 
     def test_the_first_deploy_is_never_public(self):
         done, lines = self.deploy("SITE_PUBLIC=true", FIRST_DEPLOY="1")

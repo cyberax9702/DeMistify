@@ -163,6 +163,18 @@ class FeedbackTab(unittest.TestCase):
         self.assertNotIn("Remove", run(self.open(), storage=code)["seen"][-1]["feedbackButtons"])
         self.assertIn("Remove", run(self.open(owner=True), storage=code)["seen"][-1]["feedbackButtons"])
 
+    def test_a_cleared_browser_gets_a_new_code_and_keeps_it(self):
+        out = run({"do": "write", "text": "Hi", "reply": {"json": self.ITEM}}, {"do": "clearData"},
+                  {"do": "write", "text": "Hi", "reply": {"json": self.ITEM}})
+        first, second = (c[2]["author"] for c in out["calls"] if c[0] == "POST")
+        self.assertNotEqual(first, second)
+        self.assertEqual(out["storage"]["demistify.local.author"], second)
+
+    def test_a_blocked_browser_keeps_one_code_for_the_visit(self):
+        write = {"do": "write", "text": "Hi", "reply": {"json": self.ITEM}}
+        out = run(write, write, blocked=True)
+        self.assertEqual(len({c[2]["author"] for c in out["calls"] if c[0] == "POST"}), 1)
+
     def test_removing_asks_once_more(self):
         press = {"do": "press", "within": "feedback-list", "label": "Remove"}
         out = run({"do": "write", "text": "Hi", "reply": {"json": self.ITEM}}, press,

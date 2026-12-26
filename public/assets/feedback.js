@@ -20,8 +20,10 @@
   let owner = false; // the server says whether this browser's code is the site owner's
 
   const codes = {}; // kept for this visit when the browser refuses to store anything
+  const storageWorks = () => safeStorageSet("demistify.local.check", "1");
   function randomCode(key) {
-    let code = codes[key] || safeStorageGet(key, "");
+    // "Clear my data" empties the storage, and then a new code has to be made and kept
+    let code = safeStorageGet(key, storageWorks() ? "" : codes[key] || "");
     if (!/^[a-f0-9]{32}$/.test(code)) {
       code = [...crypto.getRandomValues(new Uint8Array(16))].map((b) => b.toString(16).padStart(2, "0")).join("");
       safeStorageSet(key, code);

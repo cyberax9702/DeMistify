@@ -159,20 +159,23 @@ _PERSONAL = re.compile(
 # out, because replacing it would mean writing Spanish that no person has checked. "Una persona que
 # gana menos es elegible" and "Usted califica si..." state the rule and stay, and so does any
 # sentence with a deadline or a court step.
-_READER = r"(?:\busted(?: y su familia)?|\bud\.?|\bsus? hij[oa]s?|\bsu familia)(?: (?:si|no|ya|tambien))?"
+_READER = r"(?:\bustede?s?(?: y su familia)?|\buds?\.?|\bsus? (?:hij[oa]s?|espos[oa]|familia|hogar))(?: (?:si|no|ya|tambien))?"
 _NOBODY_NAMED = r"^\W*(?:(?:si|no|ya)\b,? )?"  # the verb opens the sentence, so it is about the reader
 _AFTER_COMMA = r"^\W*(?:con|por|como|dad[oa]s?|en|segun)\b[^.?!]*, (?:usted )?(?:si |no )?"
+# "Son elegibles los niños menores de 19" opens with the verb too, but its subject follows
+_NAMED_AFTER = r"(?![^.?!]*?\b(?:elegibles?|exent[oa]s?|califican?|requisitos)\b(?: de \w+)? (?:tod[oa]s? |cualquier |quien |(?:el|la|los|las) (?!credito|reembolso|programa|beneficio|exencion)))"
 _STATUS = (
     r"(?:califican?(?! (?:como|de))|calificarian?|cumplen? (?:con )?(?:los|todos los) requisitos|es elegible|son elegibles|estan? (?:automaticamente )?exent[oa]s?"
-    r"|tienen? derecho al? (?:credito|cal\s?fresh|medi-?\s?cal|beneficios)|no deben? impuestos|(?:no )?tienen? que (?:trabajar|declarar)(?! (?:antes|todos?|sus?|cada)\b)"
-    r"|(?:no )?tienen? que cumplir (?:con )?(?:las|los|esas?|estas?|esos?) (?:reglas?|requisitos?|horas))\b"
+    r"|reunen? (?:los|todos los) requisitos|no necesitan? (?:presentar|declarar|pagar)|no estan? obligad[oa]s? a"
+    r"|tienen? derecho al? (?:recibir )?(?:credito|cal\s?fresh|medi-?\s?cal|beneficios)|no deben? impuestos|no tienen? que (?:trabajar|declarar)(?! (?:antes|todos?|sus?|cada)\b)"
+    r"|no tienen? que cumplir (?:con )?(?:las|los|esas?|estas?|esos?) (?:reglas?|requisitos?|horas))\b"
 )
 _CHOICE = (
-    r"(?:debe|deberia) (?:reclamar|deducir|elegir|escoger|detallar|contribuir|declarar(?:se)?|presentar)\b"
+    r"(?:debe|deberia) (?:reclamar|deducir|elegir|escoger|detallar|contribuir|(?:declararse|declarar|presentar)(?: (?:sus impuestos|una declaracion|su declaracion))? como)\b"
     r"(?=.{0,40}\b(?:creditos?|deduccion\w*|dependientes?|solter[oa]|casad[oa]|cabeza de|roth|ira|401)\b)"
 )
 _VERDICT = re.compile(
-    rf"{_READER} (?:{_STATUS}|{_CHOICE})|{_NOBODY_NAMED}(?:{_STATUS}|{_CHOICE})|{_AFTER_COMMA}(?:{_STATUS}|{_CHOICE})"
+    rf"{_READER} (?:{_STATUS}|{_CHOICE})|{_NOBODY_NAMED}{_NAMED_AFTER}(?:{_STATUS}|{_CHOICE})|{_AFTER_COMMA}(?:{_STATUS}|{_CHOICE})"
     r"|\bcalificas\b|\beres elegible\b|\bestas exent[oa]\b|\b(?:su|la) mejor opcion es\b|\ble conviene\b|\blo mejor para usted\b"
     r"|\busted (?:no )?(?:perdera|recibira) (?:su|el|los) (?:medi|cal|credito|beneficio|reembolso)"
 )

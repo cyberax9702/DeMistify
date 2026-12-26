@@ -30,7 +30,9 @@ class SpanishAnswers(unittest.TestCase):
     def test_more_ways_to_say_a_verdict(self):
         for text in ("Usted sí califica para CalFresh.", "Usted califica.", "Calificas para CalFresh.", "Sus hijos califican para Medi-Cal.",
                      "Usted tiene derecho al crédito.", "Le conviene detallar sus deducciones.", "Según la guía, usted califica para CalFresh.",
-                     "Con esos ingresos, califica para CalFresh.", "Usted debe presentar como cabeza de familia.", "Usted no es elegible para Medi-Cal."):
+                     "Con esos ingresos, califica para CalFresh.", "Usted debe presentar como cabeza de familia.", "Usted no es elegible para Medi-Cal.",
+                     "Usted no necesita presentar una declaración.", "Usted no está obligado a declarar.", "Su hogar califica para CalFresh.",
+                     "Sí, usted tiene derecho a recibir Medi-Cal.", "Usted reúne los requisitos para CalFresh.", "Ustedes califican para CalFresh."):
             with self.subTest(text=text):
                 self.assertEqual(spanish.without_verdicts(text), "")
 
@@ -40,7 +42,10 @@ class SpanishAnswers(unittest.TestCase):
                      "El dinero de la cuenta que viene de SSI está exento.", "El Seguro Social está exento del impuesto de California.",
                      "Una mujer embarazada no tiene que cumplir las reglas de trabajo.", "Usted debe reclamar sus beneficios semanales al EDD.",
                      "Usted debe reclamar su sueldo ante el Comisionado Laboral.", "Debe reclamar el depósito por escrito.",
-                     "Usted debe elegir un plan de Medi-Cal.", "Usted debe declarar todos sus ingresos."):
+                     "Usted debe elegir un plan de Medi-Cal.", "Usted debe declarar todos sus ingresos.",
+                     "Tiene que declarar las propinas como ingresos.", "Debe presentar el formulario 540 para reclamar el crédito.",
+                     "Tiene que trabajar con su condado para renovar.", "Es elegible toda persona que vive en California.",
+                     "Son elegibles los niños menores de 19.", "Califican los inquilinos con ingresos bajos.", "Está exento de cuotas el que gana poco."):
             with self.subTest(text=text):
                 self.assertEqual(spanish.without_verdicts(text), text)
 
@@ -95,10 +100,12 @@ class SpanishAnswers(unittest.TestCase):
 class MiIsNotMichigan(unittest.TestCase):
     def test_the_spanish_word_for_my_is_not_a_state(self):
         for q in ("¿Pueden echarme de mi casa?", "hay moho en mi apartamento y el dueño no hace nada", "me robaron dinero de mi cuenta, ¿qué hago?",
-                  "ME QUIEREN SACAR DE MI CASA", "mi desempleo fue negado, ¿cómo apelo?"):
+                  "ME QUIEREN SACAR DE MI CASA", "mi desempleo fue negado, ¿cómo apelo?",
+                  "¿Me pueden sacar de MI casa?"):
             with self.subTest(q=q):
                 self.assertIsNone(other_place(q))
-        for q in ("eviction in mi", "I live in MI", "Vivo en MI, me desalojan", "Detroit mi eviction"):
+        for q in ("eviction in mi", "I live in MI", "Vivo en MI, me desalojan", "Detroit mi eviction", "got evicted in ann arbor mi what now",
+                  "i live in flint mi can my landlord raise my rent"):
             with self.subTest(q=q):
                 self.assertEqual(other_place(q).name, "Michigan")
 

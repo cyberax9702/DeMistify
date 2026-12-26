@@ -96,7 +96,16 @@ class CallsPerDay(unittest.TestCase):
             with mock.patch.object(backend, "update", side_effect=OSError), self.assertLogs("demistify.limits", "ERROR"):
                 self.assertEqual(self.take(server), 10)
             clock[0] = 61.0
-            self.assertEqual(self.take(server), 90)
+            for _ in range(30):
+                server.take()
+            server._left = 0
+            clock[0] = 200.0  # a second outage the same day gets its own tenth
+            with mock.patch.object(backend, "update", side_effect=OSError), self.assertLogs("demistify.limits", "ERROR"):
+                self.assertEqual(self.take(server), 10)
+            clock[0] = 300.0
+            made = 10 + 30 + 10 + self.take(server)
+            self.assertLessEqual(made, 100)
+            self.assertGreater(made, 80)
 
     def test_servers_that_start_and_stop_do_not_use_up_a_quiet_day(self):
         backend = MemoryBackend()

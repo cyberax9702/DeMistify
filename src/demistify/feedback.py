@@ -172,6 +172,7 @@ def _check_may_change(entry: Dict[str, Any], author: str, owner: bool) -> None:
 def _tally(entry: Dict[str, Any]) -> Dict[str, Any]:
     """Replace who voted how with plain counts, so voter codes never leave the server."""
     entry.pop("author", None)
+    entry.pop("removed", None)
     votes = entry.pop("votes", {}).values()
     entry["up"] = sum(1 for v in votes if v > 0)
     entry["down"] = sum(1 for v in votes if v < 0)
@@ -230,18 +231,22 @@ class FeedbackStore:
 
             def apply(item: Dict[str, Any]) -> None:
                 nonlocal found
+                # Who wrote a removed reply is kept, so the same person can try again when a first
+                # try stopped before the earlier versions were cleared
+                removed = item.setdefault("removed", {})
                 reply = next((r for r in item.get("replies", []) if r["id"] == reply_id), None)
-                found = reply is not None
+                found = reply is not None or reply_id in removed
+                if found:
+                    _check_may_change(reply or {"author": removed[reply_id]}, author, owner)
                 if reply is not None:
-                    _check_may_change(reply, author, owner)
                     item["replies"].remove(reply)
+                    removed[reply_id] = reply.get("author", "")
 
             saved = self._change(key, apply)
-            if saved is None:
+            if saved is None or not found:
                 return None
-            # Also when the reply is already gone: an earlier try may have stopped before this step
             self.backend.forget_versions(key)
-            return saved if found else None
+            return saved
         raw = self.backend.read(key)
         if raw is None:
             return None

@@ -132,8 +132,12 @@ class BucketDeletes(unittest.TestCase):
         with mock.patch.object(backend, "forget_versions", side_effect=[OSError("down"), None]) as forget:
             with self.assertRaises(OSError):
                 store.remove(post["id"], reply_id=reply, author=ME)
-            store.remove(post["id"], reply_id=reply, author=ME)
-        self.assertEqual(forget.call_count, 2)
+            with self.assertRaises(PermissionError):
+                store.remove(post["id"], reply_id=reply, author=OTHER)
+            self.assertIsNone(store.remove(post["id"], reply_id="f" * 32, author=OTHER))
+            self.assertEqual(forget.call_count, 1)  # nobody else can clear a post's earlier versions
+            saved = store.remove(post["id"], reply_id=reply, author=ME)
+        self.assertEqual((forget.call_count, saved["replies"], "removed" in saved), (2, [], False))
 
     def test_after_a_reply_is_removed_only_earlier_versions_go(self):
         self.bucket.forget_versions("x")

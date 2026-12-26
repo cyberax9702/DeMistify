@@ -21,15 +21,15 @@ BENEFITS = re.compile(
 )
 # As in English, benefits answers that turn on immigration status are left to free legal help
 _IMMIGRATION = re.compile(
-    r"\binmigra\w*|\bmigratori\w*|\bindocumentad\w*|\brefugiad\w*|\basilo\b|\bciudadan\w*"
-    r"|\bresiden\w+ (?:permanente|legal|hace)|\bcarga publica|\btarjeta verde|\bgreen card\b|\bitin\b|\bdeport\w*|\bdaca\b|\btps\b|\bla migra\b"
-    r"|\b(?:a|con|por) ice\b|\bpermiso de trabajo|\bestatus legal|\b(?:mi|la|tengo|tener|con|de) residencia\b"
+    r"\binmigra\w*|\bmigratori\w*|\bindocumentad\w*|\brefugiad\w*|\basilo\b(?! de ancianos)(?<!un asilo)|\bciudadan\w*"
+    r"|\bresiden\w+ (?:permanente|legal|hace)|\bcarga publica|\btarjeta verde|\bgreen card\b|\bitin\b|\bdeport(?:a|e(?!s?\b)|o\b|ar|ac)\w*|\bdaca\b|\btps\b|\bla migra\b"
+    r"|\b(?:a|con|por) ice\b|\bpermiso de trabajo|\bestatus legal|(?<!prueba de )(?<!comprobante de )\b(?:mi|la|tarjeta de|papeles de|solicitud de|(?:tengo|tener|con)(?! residencia en)) residencia\b|\bla mica\b"
     # "Es ilegal que mi casero..." is about the landlord, not about a person's status
     r"|\b(?:estoy|estamos|esta|estan|soy|somos|son|vivo|vivimos|entre|entro) (?:aqui )?ilegal(?:es|mente)?\b|\bilegal\w* en (?:el|este) pais|\binmigrantes? ilegal"
     r"|\bno (?:estoy|esta|estamos|estan|soy|somos) legal(?:es)?\b"
-    r"|\b(?:sin|no (?:tengo|tiene|tienen|tenemos)|tener|tengo|falta de)(?: los| mis| sus)? (?:papeles|documentos)\b(?! (?:de(?! (?:residencia|inmigra))|para|que|del|a la mano|firmad\w*|todavia|aun)\b)"
-    r"|\b(?:necesit\w+|piden) papeles para (?:recibir|tener|obtener|pedir|calificar)|\bnecesit\w+ papeles para (?:el )?(?:medi|cal)|\b(?:necesit\w+|piden) papeles de (?:residencia|inmigra)|\barregl\w+ (?:mis |los |sus )?papeles"
-    r"|\bpatrocinador\w*|\bmatricula consular|\bno naci (?:aqui|en)|\bvin(?:o|ieron) de visita"
+    r"|\b(?:sin|no (?:tengo|tiene|tienen|tenemos)|tener|tengo|falta de)(?: los| mis| sus)? (?:papeles|documentos)\b(?! (?:de(?! (?:residencia|inmigra))|para|que|del|a la mano|firmad\w*|todavia|aun|necesari\w+|ni)\b)"
+    r"|\b(?:necesit\w+|piden) papeles para (?:recibir|tener|obtener|pedir|calificar)|\bnecesit\w+ papeles para (?:el )?(?:medi|cal)|\b(?:necesit\w+|piden) papeles de (?:residencia|inmigra)|\barregl\w+ (?:mis |los |sus )?papeles\b(?! del?\b)"
+    r"|\bpatrocinador\w*|\bmatricula consular|\bno naci (?:aqui|en)|\bvino de visita"
     r"|\b(?:llegar|llegue|llegamos|llego|llegaron) de (?:mexico|guatemala|el salvador|honduras|nicaragua|venezuela|cuba|colombia|peru|ecuador|otro pais)\b"
 )
 _NO_SSN = re.compile(
@@ -49,9 +49,20 @@ _ANY_BENEFIT = re.compile(
 )
 
 
+_SPANISH_WORDS = re.compile(r"\b(?:soy|somos|puedo|puede|pueden|pido|tengo|pedir|para|mis|van|quiero|necesito|naci|el(?! (?:monte|cajon|centro|cerrito|dorado|segundo|sobrante|paso)\b))\b")
+_LOST_EVERYTHING = re.compile(r"\b(?:perdi|perdimos|incendio|robaron|se me quemaron|identidad)\b")
+
+
+def looks_spanish(text: str) -> bool:
+    """Short Spanish questions can pass for English, so an "English" one with these words gets both checks."""
+    return bool(_SPANISH_WORDS.search(plain(text)))
+
+
 def is_immigration_benefits_question(text: str) -> bool:
     """True when a benefits answer would turn on someone's immigration status."""
     text = plain(text)
+    if _LOST_EVERYTHING.search(text):
+        text = re.sub(r"\b(?:papeles|documentos)\b", " ", text)
     if not (BENEFITS.search(text) or _ANY_BENEFIT.search(text)):
         return False
     if _IS_A_CITIZEN.search(text) and not _SOMEONE_ELSE.search(_IS_A_CITIZEN.sub(" ", text)):

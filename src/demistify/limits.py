@@ -175,6 +175,7 @@ class DailyCalls:
             self._retry_at = time.monotonic() + 60
             return
         self._left, self._spent, self._owed, self._reserved_at = taken, taken == 0, 0, now
+        self._own = 0
 
 
 class QuestionCalls:

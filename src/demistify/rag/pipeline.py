@@ -72,9 +72,12 @@ def _citation(passage: RetrievedPassage, quote: str) -> Dict[str, Any]:
 _ABOUT_CALIFORNIA_TAX = re.compile(
     r"(?i)\b(?:ftb|caleitc|franchise\s+tax\s+board|540-?(?:es|nr)|form\s+540|(?:california|calif|ca)(?:['’]s)?\s+"
     r"(?:(?:state|income|estimated|earned|personal|standard|itemized|child|young|renter['’]?s?|20\d\d|nonresident|resident|540|minimum|llc)\s+){0,3}"
-    r"(?:tax(?:es)?|deductions?|credits?|exemptions?|returns?|brackets?|rates?|withholding|540|sdi)"
+    r"(?:tax(?:es)?|deductions?|credits?|exemptions?|returns?|brackets?|rates?|withholding|540|sdi|llc\s+fee)"
+    r"|(?:my|the)\s+540\b|forms?\s+(?:3522|568|3514|3519)|llc\s+fee\s+in\s+(?:california|calif)"
     r"|(?:tax(?:es)?|deductions?|credits?|exemptions?|brackets?|rates?)\s+(?:in|for|to|of)\s+(?:the\s+state\s+of\s+)?(?:california|calif))\b"
 )
+# "I got an FTB notice for 2023" asks what to do now, which any year's guide can answer
+_ABOUT_A_BILL = re.compile(r"(?i)\b(?:notices?|letters?|bills?|owe[ds]?|payment\s+plan|refunds?|penalt\w+|levy|garnish\w*|audit\w*|amend\w*)\b")
 _ABOUT_FEDERAL_TAX = re.compile(r"(?i)\b(?:federal|irs|1040(?:-?es)?)\b")
 # Other names the API takes for the same scope
 _SCOPES = {
@@ -142,8 +145,17 @@ class DemistifyPipeline:
         }
 
     def _cites_other_year(self, passages: List[RetrievedPassage], years: Sequence[int]) -> bool:
-        """California's index can't be searched by year, so check the year of what was cited."""
-        return any(self._california_years.get(p.filename, years[0]) not in years for p in passages)
+        """California's index can't be searched by year, so check the year of what was cited.
+
+        A document whose year is not in sources.json could be from any year, so it counts as another.
+        """
+        return any(self._california_years.get(p.filename) not in years for p in passages)
+
+    @staticmethod
+    def _cited(raw_answer: Dict[str, Any], passages: List[RetrievedPassage]) -> List[RetrievedPassage]:
+        """Of the passages found, those the answer cites. The vertex_gemini backend finds more than it uses."""
+        ids = {c.get("source_id") for c in raw_answer.get("citations") or []}
+        return [p for p in passages if p.source_id in ids] or passages
 
     def _california_years_cited(self, passages: List[RetrievedPassage]) -> List[int]:
         return sorted({self._california_years[p.filename] for p in passages if p.filename in self._california_years})
@@ -331,18 +343,20 @@ class DemistifyPipeline:
         # sources.json, so they are always checked.
         tax_years = getattr(self.discovery_answer_client, "tax_years", ())
         plan = None
-        about_tax = intent.is_tax_question or jurisdiction.startswith("tax-")
+        california_tax = bool(_ABOUT_CALIFORNIA_TAX.search(safe_question)) and not _ABOUT_FEDERAL_TAX.search(safe_question)
+        about_tax = intent.is_tax_question or jurisdiction.startswith("tax-") or california_tax
         california = california_plan(safe_question, self._california_years.values()) if about_tax else None
-        if california and jurisdiction == "tax-ca" and not california.years:
+        default_scope = chosen in ("both", "auto") and jurisdiction in ("both", "all") and not other_state
+        if california and not california.years and (
+            jurisdiction == "tax-ca" or default_scope and california_tax and not _ABOUT_A_BILL.search(safe_question)
+        ):
             return self._no_california_year(california.notice, pii_scan)
         if isinstance(tax_years, tuple) and tax_years and self.synthesis_backend == "discoveryengine":
             plan = plan_years(safe_question, tax_years)
             # "California estimated tax for 2026" needs California's own 2026 documents, which are
             # left out when every tax guide is searched for a year other than the latest
             if (
-                chosen in ("both", "auto") and jurisdiction in ("both", "all") and about_tax and not other_state
-                and california and california.years and LATEST_TAX_YEAR not in california.years
-                and _ABOUT_CALIFORNIA_TAX.search(safe_question) and not _ABOUT_FEDERAL_TAX.search(safe_question)
+                default_scope and california_tax and california and california.years and LATEST_TAX_YEAR not in california.years
             ):
                 jurisdiction = "tax-ca"
             if not about_tax:  # a year in "evicted in 2020" is not a tax year
@@ -380,7 +394,7 @@ class DemistifyPipeline:
                 calls=calls,
                 **({"years": years} if years else {}),
             )
-            wrong_year = by_california_year and self._cites_other_year(passages, years)
+            wrong_year = by_california_year and self._cites_other_year(self._cited(raw_answer, passages), years)
             if (
                 plan and plan.fallback and calls.can_call()
                 and (raw_answer.get("status") != "answered" or wrong_year)
@@ -397,7 +411,8 @@ class DemistifyPipeline:
                     years=years,
                     calls=calls,
                 )
-                wrong_year = by_california_year and self._cites_other_year(passages, (*years, *asked_years))
+                wrong_year = by_california_year and self._cites_other_year(
+                    self._cited(raw_answer, passages), (*years, *asked_years))
         else:
             calls.take()
             passages = self.retriever.search(safe_question, jurisdiction=jurisdiction)
@@ -407,7 +422,7 @@ class DemistifyPipeline:
                 passages=passages,
                 reframe_as_general_criteria=reframe,
             )
-            wrong_year = by_california_year and self._cites_other_year(passages, years)
+            wrong_year = by_california_year and self._cites_other_year(self._cited(raw_answer, passages), years)
         if wrong_year:
             return self._no_california_year(
                 "I did not find a California document for the tax year you asked about that answers "
@@ -487,8 +502,8 @@ class DemistifyPipeline:
         verified["synthesis_backend"] = self.synthesis_backend
         verified["intent_category"] = intent.category
         # Mention the year only when a federal tax document is actually cited
-        cited_years = self._california_years_cited(passages)
-        asked = split_years(safe_question)[0] if about_tax else ()
+        cited_years = self._california_years_cited(self._cited(raw_answer, passages))
+        asked = split_years(safe_question)[0]
         if by_california_year:
             if cited_years:  # a comparison of two years can come back with a document for only one
                 year_notice = california_notice(cited_years, asked)
@@ -498,7 +513,7 @@ class DemistifyPipeline:
             year_notice += " California documents were left out." + (
                 " To use them, choose California Tax." if set(years) & set(self._california_years.values()) else ""
             )
-        if not by_california_year and about_tax and cited_years and cited_years != list(asked or (LATEST_TAX_YEAR,)):
+        if not by_california_year and cited_years and cited_years != list(asked or (LATEST_TAX_YEAR,)):
             year_notice = " ".join(filter(None, [year_notice, california_notice(cited_years, asked)]))
         verified["framing_notice"] = " ".join(filter(None, [intent.framing_notice, year_notice])) or None
         verified["pii_warning"] = pii_scan.user_warning
