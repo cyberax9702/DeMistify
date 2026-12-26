@@ -73,13 +73,14 @@ Free AI apps fail fast if bots or viral spikes burn through API budgets. Build c
 |---|---|---|
 | Paid Google calls for one question, retries included | 3 calls and 45 seconds | `CALLS_PER_QUESTION` in `limits.py` |
 | Paid Google calls for the whole site in a UTC day, counted across servers in the feedback bucket | 1,000 | `DAILY_SEARCH_LIMIT` |
-| Questions from one address, counted on each server | 15 a minute and 60 in 24 hours | `RATE_LIMIT_PER_MINUTE`, `DAILY_QUESTIONS_PER_VISITOR` |
+| Questions from one address, counted on each server | 15 a minute | `RATE_LIMIT_PER_MINUTE` |
+| Paid Google calls caused by one address, counted on each server | 60 in 24 hours, so at most 180 on 3 servers | `DAILY_SEARCHES_PER_VISITOR` |
 | Repeat questions | Answered from memory for an hour, at no cost | `FAQ_CACHE_TTL_SECONDS` |
 | Servers | 3 at most | `--max-instances` in `deploy_cloud_run.sh` |
 
 People behind one shared address, such as a library, share its limit. Crisis lines always show, whatever limit is reached.
 
-**Planned, not built:** a bot check (Firebase App Check or Turnstile), a shared cache, and an automatic cutoff when a billing budget is reached. **Set a Google Cloud budget alert by hand before the site goes public.** An alert only sends an email. The daily limit is what stops the spending.
+**Planned, not built:** a bot check (Firebase App Check or Turnstile), a shared cache, and an automatic cutoff when a billing budget is reached. **Set a Google Cloud budget alert by hand before the site goes public.** An alert only sends an email. The daily limit is what stops the spending. It is firm while storage works. During a storage outage each server that starts may make a tenth of it on its own.
 
 ---
 

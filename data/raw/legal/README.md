@@ -13,7 +13,7 @@ To add additional official legal guides whose portals block automated downloads:
    .venv/bin/python scripts/seed_gov_legal_docs.py
    ```
 
-Don't use `upload_local_docs.py` for these: it skips the checks for error pages and does not remove web menus.
+`upload_local_docs.py` gives saved files the same checks and clean-up, but it only uploads what is in the folder. The seeding script also downloads everything else and keeps the whole collection in step with the manifest.
 
 ## Pages that dhcs.ca.gov will not give a script
 

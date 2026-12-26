@@ -3,9 +3,11 @@
 from __future__ import annotations
 
 import json
+import os
 import sys
 import tempfile
 import unittest
+from datetime import datetime, timezone
 from pathlib import Path
 from unittest.mock import MagicMock
 
@@ -199,6 +201,8 @@ class TestUploadAndImportContracts(unittest.TestCase):
             root = Path(tmp)
             pdf = root / "2025-540-ca.pdf"
             pdf.write_bytes(b"%PDF-1.7 content")
+            saved = datetime(2026, 1, 2, 12, tzinfo=timezone.utc).timestamp()
+            os.utime(pdf, (saved, saved))
 
             blob_mock = MagicMock()
             bucket_mock = MagicMock()
@@ -238,7 +242,8 @@ class TestUploadAndImportContracts(unittest.TestCase):
             self.assertEqual(blob_mock.content_type, "application/pdf")
             blob_mock.upload_from_string.assert_called_once_with(
                 b"%PDF-1.7 content", content_type="application/pdf")
-            self.assertRegex(blob_mock.metadata["retrieved"], r"^20\d\d-\d\d-\d\d$")
+            # The day the person saved it, not the day it was uploaded
+            self.assertEqual(blob_mock.metadata["retrieved"], "2026-01-02")
 
             req_sent = de_client.import_documents.call_args.kwargs["request"]
             self.assertEqual(

@@ -57,14 +57,24 @@ class MemoryBackend:
 class BucketBackend:
     """A private Cloud Storage bucket; object versioning keeps earlier edits."""
 
-    def __init__(self, bucket_name: str, folder: str = "feedback") -> None:
+    def __init__(self, bucket_name: str, folder: str = "feedback", *, quick: bool = False) -> None:
         from google.cloud import storage
 
         self.bucket = storage.Client().bucket(bucket_name)
         self.folder = folder
+        # Google's library otherwise waits a minute and retries for two, while a question waits too
+        self.wait: Dict[str, Any] = {"timeout": 3, "retry": None} if quick else {}
 
     def read_all(self) -> List[str]:
-        return [b.download_as_text() for b in self.bucket.list_blobs(prefix=f"{self.folder}/")]
+        from google.api_core.exceptions import NotFound
+
+        texts = []
+        for blob in self.bucket.list_blobs(prefix=f"{self.folder}/"):
+            try:
+                texts.append(blob.download_as_text())
+            except NotFound:  # removed while this list was being read
+                pass
+        return texts
 
     def count(self) -> int:
         return sum(1 for _ in self.bucket.list_blobs(prefix=f"{self.folder}/"))
@@ -75,7 +85,7 @@ class BucketBackend:
 
         try:
             self.bucket.blob(f"{self.folder}/{key}.json").upload_from_string(
-                value, content_type="application/json", if_generation_match=0
+                value, content_type="application/json", if_generation_match=0, **self.wait
             )
         except PreconditionFailed:
             pass
@@ -85,15 +95,27 @@ class BucketBackend:
         return [b for b in self.bucket.list_blobs(prefix=name, versions=True) if b.name == name]
 
     def delete(self, key: str) -> None:
-        """Delete an entry and every earlier version of it."""
-        for blob in self._versions(key):
-            self.bucket.blob(blob.name, generation=blob.generation).delete()
+        """Delete an entry and every version of it, also one saved while this runs."""
+        for _ in range(5):
+            versions = self._versions(key)
+            if not versions:
+                return
+            self._delete(versions)
+        raise ValueError("Many people are saving at once. Please try again.")
+
+    def _delete(self, versions: List[Any]) -> None:
+        from google.api_core.exceptions import NotFound
+
+        for blob in versions:
+            try:
+                self.bucket.blob(blob.name, generation=blob.generation).delete()
+            except NotFound:  # someone else just removed it
+                pass
 
     def forget_versions(self, key: str) -> None:
         """Delete the earlier versions of an entry and keep the one that is shown."""
-        for blob in self._versions(key):
-            if blob.time_deleted is not None:  # set once a newer version replaced it
-                self.bucket.blob(blob.name, generation=blob.generation).delete()
+        # time_deleted is set once a newer version replaced it
+        self._delete([blob for blob in self._versions(key) if blob.time_deleted is not None])
 
     def read(self, key: str) -> Optional[str]:
         blob = self.bucket.get_blob(f"{self.folder}/{key}.json")
@@ -106,21 +128,24 @@ class BucketBackend:
 
     def update(self, key: str, change: Callable[[str], str]) -> Optional[str]:
         """Rewrite one entry, retrying if someone else saved it in between."""
-        from google.api_core.exceptions import PreconditionFailed
+        from google.api_core.exceptions import NotFound, PreconditionFailed
 
         for attempt in range(5):
-            blob = self.bucket.get_blob(f"{self.folder}/{key}.json")
+            blob = self.bucket.get_blob(f"{self.folder}/{key}.json", **self.wait)
             if blob is None:
                 return None
             try:
-                value = change(blob.download_as_text(if_generation_match=blob.generation))
+                value = change(blob.download_as_text(if_generation_match=blob.generation, **self.wait))
                 blob.upload_from_string(
-                    value, content_type="application/json", if_generation_match=blob.generation
+                    value, content_type="application/json", if_generation_match=blob.generation, **self.wait
                 )
                 return value
-            except PreconditionFailed:
+            except (NotFound, PreconditionFailed):
                 time.sleep(0.2 * (attempt + 1))
         raise ValueError("Many people are saving at once. Please try again.")
+
+
+_LOOKS_BLANK = "\u2800\u115f\u1160\u3164\uffa0"  # letters and symbols that show nothing
 
 
 def _clean(text: str) -> str:
@@ -129,7 +154,7 @@ def _clean(text: str) -> str:
 
 def _written(text: str) -> str:
     """The cleaned text. Raises ValueError when there is nothing in it to read."""
-    if all(c.isspace() or unicodedata.category(c) in ("Cc", "Cf", "Zs") for c in text):
+    if all(c.isspace() or c in _LOOKS_BLANK or unicodedata.category(c) in ("Cc", "Cf", "Zs") for c in text):
         raise ValueError("Please write something first.")
     return _clean(text)
 
@@ -212,10 +237,11 @@ class FeedbackStore:
                     item["replies"].remove(reply)
 
             saved = self._change(key, apply)
-            if saved is None or not found:
+            if saved is None:
                 return None
+            # Also when the reply is already gone: an earlier try may have stopped before this step
             self.backend.forget_versions(key)
-            return saved
+            return saved if found else None
         raw = self.backend.read(key)
         if raw is None:
             return None

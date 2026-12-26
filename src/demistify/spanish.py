@@ -6,11 +6,13 @@ Nothing is translated. NOTE: needs review by a fluent speaker before public laun
 from __future__ import annotations
 
 import re
-import unicodedata
 from dataclasses import dataclass
 from typing import Any, Dict, List, Optional, Tuple
 
 from demistify.guardrails.fraud import asks_to_cheat_in_spanish
+from demistify.guardrails.immigration_es import BENEFITS as _BENEFITS
+from demistify.guardrails.immigration_es import is_immigration_benefits_question
+from demistify.guardrails.immigration_es import plain as _plain
 from demistify.guardrails.legal import _SENTENCE_END as SENTENCE_END
 from demistify.guardrails.legal import drop_stale_figures
 from demistify.places import other_place
@@ -89,12 +91,6 @@ LAWHELP = OfficialResource(
 )
 
 
-def _plain(text: str) -> str:
-    """Lowercase without accents, so "dueño" and "dueno" match alike."""
-    decomposed = unicodedata.normalize("NFD", text.lower())
-    return "".join(c for c in decomposed if not unicodedata.combining(c))
-
-
 _URGENT = re.compile(
     r"desaloj|desahuci|aviso de \w+ dias|\b(?:3|tres) dias\b|cerraduras?|\bme (?:saca|quiere sacar|"
     r"corta|quita|embarga)|me cortaron|sin (?:luz|agua|calefaccion|comida)|demand|citacion|"
@@ -117,25 +113,6 @@ _WORK_RULES = re.compile(
     r"|\b(?:tengo|tiene|tienes|tenemos|cumpl\w+|de|mayor(?:es)? de|menor(?:es)? de|hasta(?: los)?|a los|entre|y|con)\s+(?:los\s+)?\d{1,2}(?:\s+(?:a|y)\s+\d{1,2})?\s+anos\b"
     r"|\b(?:buscar|buscando|conseguir|encontrar|perdi|tener|sin)\s+(?:un\s+|el\s+|mi\s+)?(?:trabajo|empleo)\b"
 )
-_BENEFITS = re.compile(
-    r"\bmedi-?\s?cal\b|\bcal\s?fresh\b|\bestampillas\b|\bcupones (?:de|para) (?:comida|alimentos)|\babawd|\bebt\b|\bsnap\b"
-    r"|\b(?:beneficios|asistencia|ayuda) (?:de|para|con) (?:la )?(?:comida|alimentos|alimentacion)|\basistencia alimentaria"
-)
-# As in English, benefits answers that turn on immigration status are left to free legal help
-_IMMIGRATION = re.compile(
-    r"\binmigra\w*|\bmigratori\w*|\bindocumentad\w*|\bsin papeles|\brefugiad\w*|\basilo\b|\bciudadan\w*"
-    r"|\bresiden\w+ permanente|\bcarga publica|\bvisa\b|\btarjeta verde|\bgreen card\b|\bitin\b|\bdeport\w*|\bdaca\b|\btps\b"
-    r"|\bpermiso de trabajo|\bestatus legal|\b(?:mi|la|tengo|tener|con) residencia\b|\bilegal(?:es|mente)?\b"
-    r"|\b(?:sin|no (?:tengo|tiene|tienen|tenemos)|necesit\w+|piden|tener|tengo|falta de)(?: los| mis| sus)? papeles\b"
-    r"(?! (?:de(?!\s+(?:residencia|inmigra))|para (?:mi|la) (?:audiencia|entrevista|renovacion)|que)\b)"
-    r"|\b(?:sin|no (?:tengo|tiene|tienen|tenemos))(?: un| el| mi| su)?(?: numero de)? seguro social\b"
-)
-# Every program where immigration status can matter. Unemployment is here but not in _BENEFITS,
-# because questions about losing a job are what it is for.
-_ANY_BENEFIT = re.compile(
-    r"\bbeneficios?\b|\bayudas?\b|\basistencia\b|\bdesempleo\b|\bcalworks\b|\bwic\b|\bssi\b|\bseccion 8\b|\bcovered california\b"
-    r"|\bincapacidad\b|\bpermiso familiar\b|\bseguro medico\b|\bcarga publica\b"
-)
 
 
 # The Spanish tax guides are for one tax year, so another year is never answered from them
@@ -146,6 +123,11 @@ _TAX = re.compile(
 _YEAR = re.compile(r"(?<![$,.\d/-])\b(20[0-3]\d)\b(?![,.]\d)(?!\s*(?:/|-\d|dolares|pesos|horas|millas|al mes|por mes))")
 _YEAR_WORD = r"(?:ano|anos|ejercicio)"
 _YEAR_BEFORE = re.compile(rf"\b(?:del?|en|para|por|durante|entre|desde|y|o|al?|el|mi|{_YEAR_WORD}(?: fiscal| tributario)?)\s+(?:el\s+)?(?:{_YEAR_WORD}\s+)?$")
+# "Deducción estándar 2023" and "CalEITC 2026"
+_TAX_BEFORE_YEAR = re.compile(
+    r"\b(?:impuestos?|deduccion(?:es)?|estandar|tributari[oa]s?|fiscal|reembolsos?|declaracion|caleitc|eitc|irs|ftb|creditos?|hijos|limites?|tablas?|1040|540|w-?2)\s+$"
+)
+_NOTICE = re.compile(r"\b(?:avis\w+|cartas?|embarg\w+|auditori\w+)\b[^.?!;]{0,30}\ben\s+(?:el\s+)?$")  # when a letter came
 _LIFE_EVENT = re.compile(
     r"\b(?:naci\w*|compr\w+|cas(?:e|o|amos|ado|ada)|divorci\w+|mud\w+|lleg\w+|murio|fallecio|desde|abri\w*|empez\w+|jubil\w+)\b[^.?!;]{0,30}$"
 )
@@ -161,7 +143,9 @@ def _tax_years(text: str) -> Tuple[int, ...]:
         event = _LIFE_EVENT.search(before)
         if event and not _NEW_CLAUSE.search(event.group()):
             continue
-        if _YEAR_BEFORE.search(before):
+        if _NOTICE.search(before):
+            continue
+        if _YEAR_BEFORE.search(before) or _TAX_BEFORE_YEAR.search(before):
             years.add(int(match.group(1)))
     return tuple(sorted(years))
 
@@ -172,24 +156,41 @@ _PERSONAL = re.compile(
     r"|tengo que|puedo (?:reclamar|recibir|deducir|declarar)|cuanto (?:debo|me toca)|voy a (?:perder|deber))\b"
 )
 # Verdicts about the reader that only their county, court or the IRS can give. The sentence is left
-# out, because replacing it would mean writing Spanish that no person has checked. "Usted califica
-# si..." states the rule and stays, and so does any sentence with a deadline or a court step.
+# out, because replacing it would mean writing Spanish that no person has checked. "Una persona que
+# gana menos es elegible" and "Usted califica si..." state the rule and stay, and so does any
+# sentence with a deadline or a court step.
+_READER = r"(?:\busted(?: y su familia)?|\bud\.?|\bsus? hij[oa]s?|\bsu familia)(?: (?:si|no|ya|tambien))?"
+_NOBODY_NAMED = r"^\W*(?:(?:si|no|ya)\b,? )?"  # the verb opens the sentence, so it is about the reader
+_AFTER_COMMA = r"^\W*(?:con|por|como|dad[oa]s?|en|segun)\b[^.?!]*, (?:usted )?(?:si |no )?"
+_STATUS = (
+    r"(?:califican?(?! (?:como|de))|calificarian?|cumplen? (?:con )?(?:los|todos los) requisitos|es elegible|son elegibles|estan? (?:automaticamente )?exent[oa]s?"
+    r"|tienen? derecho al? (?:credito|cal\s?fresh|medi-?\s?cal|beneficios)|no deben? impuestos|(?:no )?tienen? que (?:trabajar|declarar)(?! (?:antes|todos?|sus?|cada)\b)"
+    r"|(?:no )?tienen? que cumplir (?:con )?(?:las|los|esas?|estas?|esos?) (?:reglas?|requisitos?|horas))\b"
+)
+_CHOICE = (
+    r"(?:debe|deberia) (?:reclamar|deducir|elegir|escoger|detallar|contribuir|declarar(?:se)?|presentar)\b"
+    r"(?=.{0,40}\b(?:creditos?|deduccion\w*|dependientes?|solter[oa]|casad[oa]|cabeza de|roth|ira|401)\b)"
+)
 _VERDICT = re.compile(
-    r"\b(?:usted |ud\.? )?(?:si )?(?:califica para|es elegible para|esta (?:automaticamente )?exent[oa]|"
-    r"no tiene que (?:trabajar|cumplir))\b|\b(?:su|la) mejor opcion es\b"
-    r"|\b(?:usted )?(?:debe|deberia) (?:reclamar|deducir|elegir|escoger|detallar|contribuir|declarar(?:se)? como)\b"
+    rf"{_READER} (?:{_STATUS}|{_CHOICE})|{_NOBODY_NAMED}(?:{_STATUS}|{_CHOICE})|{_AFTER_COMMA}(?:{_STATUS}|{_CHOICE})"
+    r"|\bcalificas\b|\beres elegible\b|\bestas exent[oa]\b|\b(?:su|la) mejor opcion es\b|\ble conviene\b|\blo mejor para usted\b"
+    r"|\busted (?:no )?(?:perdera|recibira) (?:su|el|los) (?:medi|cal|credito|beneficio|reembolso)"
 )
 _CONDITION = re.compile(
-    r"\b(?:si|cuando|en caso de|siempre que|a menos que|solo si|segun|podria|puede que|generalmente|para saber|quienes?|personas que|pregunte)\b"
+    r"\b(?:si|cuando|en caso de|siempre que|a menos que|solo si|segun (?:sus?|cuant\w+|el (?:tamano|ingreso|numero))|podria|puede que|generalmente|para saber"
+    r"|quienes?|personas que|pregunte)\b"
 )
+_YES = re.compile(r"\b(usted|ud\.?|hij[oa]s?|familia) si\b|^(\W*)si\b(?=,? (?:usted|califica|es elegible))")  # "sí" without its accent is not "if"
 _STEP_OR_DEADLINE = re.compile(
     r"\b(?:plazos?|fecha limite|dias?|semanas?|horas?|antes del?|cuanto antes|de inmediato|inmediatamente|hoy|cortes?|juez|jueza|citacion|demanda|"
     r"audiencia|apel\w+|desalojo|embargo|respuesta|contestacion|exencion de cuotas)\b"
 )
 _NOTHING_FOUND = re.compile(
-    r"\b(?:documentos?|guias?|fuentes?|publicaciones|informacion|paginas?|extractos?)\b[^.?!]{0,50}\bno (?:contienen?|mencionan?|incluyen?|"
-    r"describen?|explican?|indican?|tienen?|abordan?|cubren?|especifican?|dicen?|proporcionan?|ofrecen?|responden?)\b"
+    r"\b(?:documentos?|guias?|fuentes?|publicaciones|informacion|paginas?|extractos?)\b(?:(?!\b(?:que|porque|sin)\b)[^.?!]){0,50}\bno (?:contienen?|mencionan?|"
+    r"incluyen?|describen?|explican?|indican?|abordan?|cubren?|especifican?|dicen?|proporcionan?|ofrecen?|responden?|tienen? (?:esta |esa |la )?(?:informacion|respuesta))\b"
+    r"|\bno (?:se )?(?:encontr\w+|hay|tengo|tenemos) (?:una |la |esta |esa |suficiente )?(?:informacion|respuesta)\b"
 )
+_STILL_ANSWERS = re.compile(r"\b(?:pero|aunque|sin embargo)\b|^\W*(?:si|cuando)\b")
 
 
 def without_verdicts(text: str) -> str:
@@ -198,10 +199,17 @@ def without_verdicts(text: str) -> str:
     kept = []
     for i in range(0, len(parts), 2):
         plain = _plain(parts[i])
+        if "sí" in parts[i].lower():
+            plain = _YES.sub(lambda m: m[1] or m[2] or "", plain)
         if _VERDICT.search(plain) and not _CONDITION.search(plain) and not _STEP_OR_DEADLINE.search(plain):
             continue
         kept.append(parts[i] + (parts[i + 1] if i + 1 < len(parts) else ""))
     return "".join(kept).strip()
+
+
+def _says_nothing_was_found(text: str) -> bool:
+    first = _plain(SENTENCE_END.split(text)[0])
+    return bool(_NOTHING_FOUND.search(first) and not _STILL_ANSWERS.search(first))
 
 
 def safe_answer(raw: Dict[str, Any]) -> Optional[Dict[str, Any]]:
@@ -209,15 +217,17 @@ def safe_answer(raw: Dict[str, Any]) -> Optional[Dict[str, Any]]:
     def clean(value: Any) -> str:
         return without_verdicts(drop_stale_figures(str(value or "")))
 
+    lists = {key: [v for v in map(clean, raw.get(key) or []) if v]
+             for key in ("plain_english_steps", "watch_out_for", "action_checklist")}
     short = clean(raw.get("short_answer"))
-    if not short or _NOTHING_FOUND.search(_plain(SENTENCE_END.split(short)[0])):
+    if not short and raw.get("short_answer") and lists["plain_english_steps"]:
+        short = lists["plain_english_steps"].pop(0)  # as in English, the rule itself answers instead
+    if not short or _says_nothing_was_found(short):
         return None
-    return {
-        "short_answer": short,
-        "jargon_glossary": raw.get("jargon_glossary") or [],
-        **{key: [v for v in map(clean, raw.get(key) or []) if v]
-           for key in ("plain_english_steps", "watch_out_for", "action_checklist")},
-    }
+    glossary = [
+        {**entry, "plain_meaning": clean(entry.get("plain_meaning"))} for entry in raw.get("jargon_glossary") or []
+    ]
+    return {"short_answer": short, "jargon_glossary": [e for e in glossary if e["plain_meaning"]], **lists}
 
 
 @dataclass(frozen=True)
@@ -243,9 +253,7 @@ def classify(question: str) -> SpanishIntent:
         federal=bool(_FEDERAL.search(text) or _SCAM.search(text)),
         scam=bool(_SCAM.search(text)),
         no_guide=bool("abawd" in text or _BENEFITS.search(text) and _WORK_RULES.search(text)),
-        immigration=bool(
-            _IMMIGRATION.search(text) and (_BENEFITS.search(text) or _ANY_BENEFIT.search(text))
-        ),
+        immigration=is_immigration_benefits_question(text),
         tax_years=_tax_years(text),
         personal=bool(_PERSONAL.search(text)),
     )

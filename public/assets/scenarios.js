@@ -73,6 +73,7 @@
       el("p", `${t("What to check")}: ${t(s.expected)}`, "muted-note"));
     if (s.question) {
       card.append(button("Run", "btn-primary", () => {
+        if (isSubmitting) return;
         setSelectedJurisdiction(s.jur);
         els.questionInput.value = s.question;
         updateClientPiiBanner();

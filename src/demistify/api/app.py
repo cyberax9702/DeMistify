@@ -10,6 +10,7 @@ import json
 import logging
 import os
 import secrets
+import threading
 import time
 from collections import OrderedDict
 from pathlib import Path
@@ -18,7 +19,7 @@ from typing import Any, Callable, Dict, List, Literal, Optional, Tuple
 from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 from demistify.config import GCPConfig
 from demistify.guardrails.crisis import detect_crisis
@@ -29,6 +30,7 @@ from demistify.limits import (
     DistinctPerDay,
     SlidingWindowRateLimiter,
     network,
+    on_paid_call,
 )
 from demistify.testing import ScenarioTracker
 from demistify.rag.pipeline import DemistifyPipeline
@@ -41,7 +43,15 @@ PROJECT_ROOT = Path(__file__).resolve().parents[3]
 PUBLIC_DIR = PROJECT_ROOT / "public"
 
 
-class AskRequest(BaseModel):
+class Body(BaseModel):
+    @field_validator("*", mode="before")
+    @classmethod
+    def _only_real_characters(cls, value: Any) -> Any:
+        """Half an emoji, cut by a phone keyboard, can't be hashed or sent on."""
+        return value.encode("utf-8", "ignore").decode() if isinstance(value, str) else value
+
+
+class AskRequest(Body):
     """Input payload for /v1/ask."""
 
     question: str = Field(..., min_length=3, max_length=1500)
@@ -55,7 +65,7 @@ class AskRequest(BaseModel):
     language: Literal["en", "es"] = "en"
 
 
-class Author(BaseModel):
+class Author(Body):
     """Who is asking to change a post: the browser that wrote it, or the site owner's code."""
 
     author: str = Field(default="", max_length=32, pattern=r"^([a-f0-9]{32})?$")  # kept in the browser
@@ -68,7 +78,7 @@ class FeedbackRequest(Author):
     text: str = Field(..., min_length=1, max_length=2000)
 
 
-class ResultRequest(BaseModel):
+class ResultRequest(Body):
     code: str = Field(..., min_length=1, max_length=40)
     scenario: str = Field(..., max_length=8)
     verdict: Literal["pass", "fail"]
@@ -84,7 +94,7 @@ class ReplyRequest(Author):
     text: str = Field(..., min_length=1, max_length=2000)
 
 
-class VoteRequest(BaseModel):
+class VoteRequest(Body):
     voter: str = Field(..., pattern=r"^[a-f0-9]{32}$")  # random code kept in the browser
     value: Literal[-1, 0, 1]
     reply_id: str = Field(default="", max_length=32)
@@ -92,9 +102,9 @@ class VoteRequest(BaseModel):
 
 def client_address(request: Request) -> str:
     """The caller's address, for the limits. Cloud Run appends it to X-Forwarded-For."""
-    forwarded = request.headers.get("x-forwarded-for", "")
+    forwarded = request.headers.getlist("x-forwarded-for")
     if forwarded and os.environ.get("K_SERVICE"):
-        return network(forwarded.split(",")[-1].strip())
+        return network(forwarded[-1].split(",")[-1].strip())
     return network(request.client.host) if request.client else "unknown"
 
 
@@ -169,6 +179,7 @@ class PublicRuleCache:
         self.ttl_seconds = ttl_seconds
         self._store: "OrderedDict[Tuple[str, str], Tuple[float, Dict[str, Any]]]" = OrderedDict()
         self._secret = secrets.token_bytes(32)
+        self._lock = threading.Lock()
 
     def _normalize_key(self, jurisdiction: str, question: str) -> Tuple[str, str]:
         normalized_q = " ".join(question.strip().lower().split())
@@ -180,15 +191,16 @@ class PublicRuleCache:
     ) -> Optional[Dict[str, Any]]:
         ts = time.monotonic() if now is None else now
         key = self._normalize_key(jurisdiction, question)
-        entry = self._store.get(key)
-        if entry is None:
-            return None
-        expires_at, payload = entry
-        if ts >= expires_at:
-            self._store.pop(key, None)
-            return None
-        self._store.move_to_end(key)
-        return dict(payload)
+        with self._lock:
+            entry = self._store.get(key)
+            if entry is None:
+                return None
+            expires_at, payload = entry
+            if ts >= expires_at:
+                self._store.pop(key, None)
+                return None
+            self._store.move_to_end(key)
+            return dict(payload)
 
     def put_if_cacheable(
         self,
@@ -239,7 +251,7 @@ def create_app(
         config=cfg,
         daily_calls=DailyCalls(
             int(os.environ.get("DAILY_SEARCH_LIMIT") or "1000"),
-            BucketBackend(bucket, "usage") if bucket else MemoryBackend(),
+            BucketBackend(bucket, "usage", quick=True) if bucket else MemoryBackend(),
         ),
     )
     if feedback is None:
@@ -254,8 +266,9 @@ def create_app(
     limiter = rate_limiter or SlidingWindowRateLimiter(
         max_requests=limit_per_min, window_seconds=60
     )
+    # Counts paid calls, not questions, so nobody can use up the site's day with costly questions
     per_day = SlidingWindowRateLimiter(
-        max_requests=int(os.environ.get("DAILY_QUESTIONS_PER_VISITOR") or "60"), window_seconds=86_400
+        max_requests=int(os.environ.get("DAILY_SEARCHES_PER_VISITOR") or "60"), window_seconds=86_400
     )
     cache = rule_cache or PublicRuleCache(
         max_entries=int(os.environ.get("FAQ_CACHE_MAX_ENTRIES", "256")),
@@ -351,13 +364,14 @@ def create_app(
                         headers={"X-Demistify-Cache": "HIT"},
                     )
 
-            if not per_day.allow(visitor):
+            if per_day.is_full(visitor):
                 return limited(429, (
                     "You've reached today's limit for this free public service. Please try again tomorrow. "
                     "For help today, call 211."
                 ))
 
             # Privacy guarantee: never log payload.question
+            on_paid_call.set(lambda: per_day.allow(visitor))
             result = active_pipeline.ask(
                 payload.question,
                 jurisdiction=payload.jurisdiction,
@@ -413,8 +427,10 @@ def create_app(
     testers_only = [Depends(for_testers)]
 
     @app.get("/v1/feedback", dependencies=testers_only)
-    def list_feedback() -> Dict[str, Any]:
-        return {"items": feedback.list()}
+    def list_feedback(request: Request) -> Dict[str, Any]:
+        # The page shows the owner Edit and Remove on every post, and other testers only on their own
+        code = request.headers.get("x-tester-code", "")[:40]
+        return {"items": feedback.list(), "owner": _is_owner(code, request)}
 
     # Separate from the question limit, so discussing never blocks asking
     writes = SlidingWindowRateLimiter(max_requests=20, window_seconds=60)
@@ -488,7 +504,8 @@ def create_app(
         return _saved(item_id, lambda: feedback.reply(
             item_id, name=payload.name, text=payload.text, author=payload.author))
 
-    @app.delete("/v1/feedback/{item_id}", dependencies=testers_only)
+    # A POST, because some networks drop the body of a DELETE and the author code is in it
+    @app.post("/v1/feedback/{item_id}/remove", dependencies=testers_only)
     def remove_feedback(item_id: str, payload: RemoveRequest, request: Request) -> Dict[str, Any]:
         """Remove a post or a reply for good, earlier versions included."""
         _limit(writes, request)

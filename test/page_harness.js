@@ -35,7 +35,9 @@ class Node {
   async fire(type, event = {}) {
     for (const fn of this.listeners[type] || []) await fn({ preventDefault() {}, target: this, ...event });
   }
-  focus() { focused = this.id || this.className; }
+  focus() { // like a browser: a plain paragraph can't take focus
+    if ("tabindex" in this.attrs || /^(A|BUTTON|INPUT|TEXTAREA|SELECT)$/.test(this.tagName)) focused = this.id || this.className;
+  }
   scrollIntoView() { this.scrolled = true; }
   all() { return this.children.flatMap((c) => (typeof c === "string" ? [] : [c, ...c.all()])); }
   querySelector(selector) {
@@ -89,8 +91,8 @@ const context = vm.createContext({
 });
 context.window = Object.assign(context, {
   localStorage: {
-    getItem: (k) => (store.has(k) ? store.get(k) : null),
-    setItem: (k, v) => store.set(k, String(v)),
+    getItem: (k) => { if (input.blocked) throw new Error("blocked"); return store.has(k) ? store.get(k) : null; },
+    setItem: (k, v) => { if (input.blocked) throw new Error("blocked"); store.set(k, String(v)); },
     removeItem: (k) => store.delete(k),
     key: (i) => [...store.keys()][i],
     get length() { return store.size; },
@@ -108,6 +110,23 @@ const steps = {
     replies = reply ? [reply] : [];
     byId.get("question-input").value = question;
     await byId.get("ask-form").fire("submit");
+  },
+  async askTwiceAtOnce({ question, reply }) {
+    replies = [reply, reply];
+    byId.get("question-input").value = question;
+    await Promise.all([byId.get("ask-form").fire("submit"), byId.get("ask-form").fire("submit")]);
+  },
+  async exampleWhileAsking({ question, reply }) {
+    replies = [reply, reply];
+    byId.get("question-input").value = question;
+    const first = byId.get("ask-form").fire("submit");
+    const chip = Object.assign(new Node("button"), { textContent: "Another question" });
+    await byId.get("starter-questions").fire("click", { target: { closest: () => chip } });
+    await first;
+  },
+  async note({ text }) {
+    byId.get("scratchpad-input").value = text;
+    await byId.get("scratchpad-input").fire("input");
   },
   async tab({ name, reply }) {
     replies = reply ? [reply] : [];
@@ -137,6 +156,8 @@ const steps = {
       error: byId.get("error-banner").hidden ? null : byId.get("error-banner").textContent,
       answer: byId.get("answer-panel").hidden ? null : byId.get("short-answer-text").textContent,
       ticks: byId.get("checklist-items").children.map((label) => [label.children[1].textContent, label.children[0].checked]),
+      question: byId.get("question-input").value,
+      noteStatus: byId.get("scratchpad-status").textContent,
       openTab: tabs.find((n) => n.attrs["aria-selected"] === "true").id,
       focused,
       loading: !byId.get("loading-indicator").hidden,

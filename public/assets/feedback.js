@@ -17,19 +17,23 @@
   const OWN_KEY = "demistify.local.ownFeedback";
   const VOTES_KEY = "demistify.local.votes";
   let items = [];
+  let owner = false; // the server says whether this browser's code is the site owner's
 
+  const codes = {}; // kept for this visit when the browser refuses to store anything
   function randomCode(key) {
-    let code = safeStorageGet(key, "");
+    let code = codes[key] || safeStorageGet(key, "");
     if (!/^[a-f0-9]{32}$/.test(code)) {
       code = [...crypto.getRandomValues(new Uint8Array(16))].map((b) => b.toString(16).padStart(2, "0")).join("");
       safeStorageSet(key, code);
     }
+    codes[key] = code;
     return code;
   }
 
   function saved(key, fallback) {
     try {
-      return JSON.parse(safeStorageGet(key, "")) || fallback;
+      const value = JSON.parse(safeStorageGet(key, ""));
+      return value && typeof value === "object" && Array.isArray(value) === Array.isArray(fallback) ? value : fallback;
     } catch {
       return fallback;
     }
@@ -65,7 +69,7 @@
       const yes = button(t("Remove"), async () => {
         yes.disabled = true;
         try {
-          onDone(await send(`/v1/feedback/${id}`, "DELETE", { reply_id: replyId, author: author(), code: code() }));
+          onDone(await send(`/v1/feedback/${id}/remove`, "POST", { reply_id: replyId, author: author(), code: code() }));
         } catch {
           $("status").textContent = t("Could not save. Please try again.");
           box.replaceChildren(ask);
@@ -93,9 +97,9 @@
 
   async function load() {
     try {
-      const resp = await fetch("/v1/feedback");
+      const resp = await fetch("/v1/feedback", { headers: { "X-Tester-Code": encodeURIComponent(code()) } });
       if (!resp.ok) throw new Error();
-      items = (await resp.json()).items;
+      ({ items, owner = false } = await resp.json());
       render();
     } catch {
       $("status").textContent = t("Could not load feedback right now.");
@@ -183,7 +187,7 @@
         li.querySelector(".reply-form textarea").focus();
       }));
     // The server decides who may change a post. The buttons only show where they can work.
-    if (isOwn(item.id) || code()) {
+    if (isOwn(item.id) || owner) {
       actions.append(button(t("Edit"), () => {
         editing = item.id;
         $("kind").value = item.kind;
@@ -203,7 +207,7 @@
       const entry = el("li");
       const votes = el("div", "", "feedback-actions");
       votes.append(...voteButtons(item, reply));
-      if (isOwn(reply.id) || code()) votes.append(removeButtons(item.id, reply.id, replace));
+      if (isOwn(reply.id) || owner) votes.append(removeButtons(item.id, reply.id, replace));
       entry.append(el("strong", [reply.name || t("Tester"), when(reply.created)].join(" · ")),
         el("p", reply.text), votes);
       replies.append(entry);

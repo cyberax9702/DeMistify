@@ -7,6 +7,7 @@ from unittest.mock import MagicMock
 
 import no_local_env  # noqa: F401
 from demistify.config import load_manifest_collections
+from demistify.rag.pipeline import DemistifyPipeline
 from test_answer_safety import Search
 
 YEARS = "2024 2025 2026"
@@ -45,7 +46,9 @@ class CaliforniaYears(unittest.TestCase):
         self.assertEqual(search.google.answer_query.call_count, 2)
         self.assertIn("tax year 2025", preamble(search, 1))
         self.assertEqual(out["status"], "answered")
-        self.assertIn("uses the 2025 forms", out["framing_notice"])
+        self.assertEqual(out["framing_notice"], (
+            "The California documents used here are for tax year 2025. None is for 2026, "
+            "so don't use these figures for that year."))
 
     def test_a_2026_document_never_passes_for_2025(self):
         _, out = ask("What is the standard deduction for 2025?", NEW)
@@ -56,10 +59,62 @@ class CaliforniaYears(unittest.TestCase):
         self.assertFalse(search.searched)
         self.assertIn("2025 and 2026 only", out["short_answer"])
 
-    def test_no_year_named_works_as_before(self):
-        for file in (OLD, NEW):
-            _, out = ask("How do I pay estimated tax?", file)
-            self.assertEqual((out["status"], out["framing_notice"]), ("answered", None))
+    def test_no_year_named_is_answered_and_a_2026_figure_says_so(self):
+        for scope in ("tax-ca", "both"):
+            with self.subTest(scope=scope):
+                _, out = ask("How do I pay California estimated tax?", OLD, scope=scope)
+                self.assertEqual((out["status"], out["framing_notice"]), ("answered", None))
+                _, out = ask("How do I pay California estimated tax?", NEW, scope=scope)
+                self.assertEqual(out["status"], "answered")
+                self.assertIn("tax year 2026", out["framing_notice"])
+
+    def test_comparing_two_years_says_which_one_has_no_document(self):
+        for scope in ("tax-ca", "both"):
+            for file, used, missing in ((OLD, "2025", "2026"), (NEW, "2026", "2025")):
+                with self.subTest(scope=scope, file=file):
+                    _, out = ask("California standard deduction for 2025 vs 2026", file, scope=scope)
+                    self.assertEqual(out["status"], "answered")
+                    self.assertIn(f"for tax year {used}. None is for {missing}", out["framing_notice"])
+
+    def test_the_year_is_checked_however_the_scope_is_named_and_the_server_is_set_up(self):
+        for scope in ("california", "ftb", "ca", "us-ca", "TAX-CA"):
+            with self.subTest(scope=scope):
+                search, out = ask("What was the standard deduction for 2023?", OLD, scope=scope)
+                self.assertFalse(search.searched)
+                self.assertEqual(out["intent_category"], "tax_year_not_held")
+        search = Search("Pay in four parts.", files=(OLD,), years="")
+        out = search.ask("What was the standard deduction for 2023?", "tax-ca")
+        self.assertFalse(search.searched)
+        out = search.ask("What is the standard deduction for 2025?", "tax-ca")
+        self.assertEqual(out["status"], "answered")
+
+    def test_the_other_backend_checks_the_year_too(self):
+        passage = MagicMock(filename="2025-540-booklet.html", source_id="a", prefix="tax-ca/", jurisdiction="US-CA")
+        retriever, synthesizer = MagicMock(), MagicMock()
+        retriever.search.return_value = [passage]
+        synthesizer.synthesize.return_value = {"status": "answered", "short_answer": "It is $5,000."}
+        pipeline = DemistifyPipeline(retriever=retriever, synthesizer=synthesizer)
+        for year in (2023, 2026):
+            with self.subTest(year=year):
+                out = pipeline.ask(f"What is the standard deduction for {year}?", jurisdiction="tax-ca")
+                self.assertEqual(out["intent_category"], "tax_year_not_held")
+
+    def test_living_in_california_does_not_move_a_federal_question(self):
+        for q in ("I live in California, how much can I put in my Roth IRA in 2026?",
+                  "im in california whats the 2026 standard deduction",
+                  "What's the 2026 mileage rate? I drive in California",
+                  "I moved from California to Texas, what is the 2026 standard deduction?",
+                  "I got a $540 refund, what is the child tax credit for 2026?"):
+            with self.subTest(q=q):
+                _, out = ask(q, "tax-fed/p590a.pdf", scope="both")
+                self.assertNotEqual(out["jurisdiction_scope"], "tax-ca")
+
+    def test_california_tax_questions_are_moved(self):
+        for q in ("What is the CalEITC for 2026?", "what is the calif renters credit for 2026",
+                  "What are the tax brackets in California for 2026?", "What is on FTB form 540-ES for 2026?"):
+            with self.subTest(q=q):
+                _, out = ask(q, NEW, scope="both")
+                self.assertEqual(out["jurisdiction_scope"], "tax-ca")
 
     def test_a_federal_question_is_not_moved(self):
         search, out = ask("What is the federal and California deduction for 2026?", "tax-fed/p590a.pdf", scope="both")

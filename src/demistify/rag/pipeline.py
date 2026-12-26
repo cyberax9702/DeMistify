@@ -28,6 +28,7 @@ from demistify.rag.retriever import GovDocRetriever, RetrievedPassage
 from demistify.rag.synthesizer import PlainEnglishSynthesizer
 from demistify.tax_year import (
     PRIOR_YEARS_URL,
+    california_notice,
     california_plan,
     not_used_notice,
     plan_years,
@@ -67,8 +68,19 @@ def _citation(passage: RetrievedPassage, quote: str) -> Dict[str, Any]:
     }
 
 
-_ABOUT_CALIFORNIA_TAX = re.compile(r"(?i)\b(?:california|calif|ftb|540(?:-?es|-?nr)?|caleitc)\b")
+# California's own tax, not a federal question from someone who mentions living there
+_ABOUT_CALIFORNIA_TAX = re.compile(
+    r"(?i)\b(?:ftb|caleitc|franchise\s+tax\s+board|540-?(?:es|nr)|form\s+540|(?:california|calif|ca)(?:['’]s)?\s+"
+    r"(?:(?:state|income|estimated|earned|personal|standard|itemized|child|young|renter['’]?s?|20\d\d|nonresident|resident|540|minimum|llc)\s+){0,3}"
+    r"(?:tax(?:es)?|deductions?|credits?|exemptions?|returns?|brackets?|rates?|withholding|540|sdi)"
+    r"|(?:tax(?:es)?|deductions?|credits?|exemptions?|brackets?|rates?)\s+(?:in|for|to|of)\s+(?:the\s+state\s+of\s+)?(?:california|calif))\b"
+)
 _ABOUT_FEDERAL_TAX = re.compile(r"(?i)\b(?:federal|irs|1040(?:-?es)?)\b")
+# Other names the API takes for the same scope
+_SCOPES = {
+    **dict.fromkeys(("california", "ftb", "ca", "us-ca"), "tax-ca"),
+    **dict.fromkeys(("federal", "irs", "us-federal"), "tax-fed"),
+}
 _FTB_FORMS = OfficialResource(
     "California FTB forms", "https://www.ftb.ca.gov/forms/", "Official California forms for every tax year."
 )
@@ -132,6 +144,9 @@ class DemistifyPipeline:
     def _cites_other_year(self, passages: List[RetrievedPassage], years: Sequence[int]) -> bool:
         """California's index can't be searched by year, so check the year of what was cited."""
         return any(self._california_years.get(p.filename, years[0]) not in years for p in passages)
+
+    def _california_years_cited(self, passages: List[RetrievedPassage]) -> List[int]:
+        return sorted({self._california_years[p.filename] for p in passages if p.filename in self._california_years})
 
     def _cites_topic(self, passages: List[RetrievedPassage], topic: str) -> bool:
         return any((topic, p.filename) in self._topic_files for p in passages)
@@ -300,7 +315,8 @@ class DemistifyPipeline:
                 ),
             )
 
-        jurisdiction = self._route(jurisdiction, intent)
+        chosen = jurisdiction.lower().strip()
+        jurisdiction = self._route(_SCOPES.get(chosen, chosen), intent)
         reframe = intent.action == GuardrailAction.EDUCATIONAL_REFRAME
 
         other_state = intent.detected_out_of_scope_jurisdiction
@@ -311,17 +327,20 @@ class DemistifyPipeline:
                 f"Explain federal rules only and leave out California rules.)"
             )
 
-        # Pick the tax year when the federal store can filter on it
+        # Pick the tax year when the federal store can filter on it. California's years come from
+        # sources.json, so they are always checked.
         tax_years = getattr(self.discovery_answer_client, "tax_years", ())
         plan = None
+        about_tax = intent.is_tax_question or jurisdiction.startswith("tax-")
+        california = california_plan(safe_question, self._california_years.values()) if about_tax else None
+        if california and jurisdiction == "tax-ca" and not california.years:
+            return self._no_california_year(california.notice, pii_scan)
         if isinstance(tax_years, tuple) and tax_years and self.synthesis_backend == "discoveryengine":
             plan = plan_years(safe_question, tax_years)
-            about_tax = intent.is_tax_question or jurisdiction.startswith("tax-")
-            california = california_plan(safe_question, self._california_years.values())
             # "California estimated tax for 2026" needs California's own 2026 documents, which are
             # left out when every tax guide is searched for a year other than the latest
             if (
-                jurisdiction == "both" and about_tax
+                chosen in ("both", "auto") and jurisdiction in ("both", "all") and about_tax and not other_state
                 and california and california.years and LATEST_TAX_YEAR not in california.years
                 and _ABOUT_CALIFORNIA_TAX.search(safe_question) and not _ABOUT_FEDERAL_TAX.search(safe_question)
             ):
@@ -334,8 +353,6 @@ class DemistifyPipeline:
             elif jurisdiction == "tax-ca":
                 # With no year named, the latest documents answer as they are
                 plan = california or replace(plan, years=(), fallback=None)
-                if california and not california.years:
-                    return self._no_california_year(california.notice, pii_scan)
             elif not plan.years:
                 return self._early_response(
                     status="abstained",
@@ -347,6 +364,8 @@ class DemistifyPipeline:
                     resources=[OfficialResource("IRS prior-year forms", PRIOR_YEARS_URL,
                                                 "Official forms and instructions for earlier tax years.")],
                 )
+        elif jurisdiction == "tax-ca":
+            plan = california
         years = plan.years if plan else ()
         year_notice = plan.notice if plan else ""
         calls = QuestionCalls(self.daily_calls)
@@ -379,10 +398,6 @@ class DemistifyPipeline:
                     calls=calls,
                 )
                 wrong_year = by_california_year and self._cites_other_year(passages, (*years, *asked_years))
-            if wrong_year:
-                return self._no_california_year(
-                    "I did not find a California document for the tax year you asked about that answers "
-                    "this, so I won't guess.", pii_scan)
         else:
             calls.take()
             passages = self.retriever.search(safe_question, jurisdiction=jurisdiction)
@@ -392,6 +407,11 @@ class DemistifyPipeline:
                 passages=passages,
                 reframe_as_general_criteria=reframe,
             )
+            wrong_year = by_california_year and self._cites_other_year(passages, years)
+        if wrong_year:
+            return self._no_california_year(
+                "I did not find a California document for the tax year you asked about that answers "
+                "this, so I won't guess.", pii_scan)
 
         if other_state and all(p.jurisdiction == "US-CA" for p in passages):
             return self._early_response(
@@ -467,14 +487,19 @@ class DemistifyPipeline:
         verified["synthesis_backend"] = self.synthesis_backend
         verified["intent_category"] = intent.category
         # Mention the year only when a federal tax document is actually cited
+        cited_years = self._california_years_cited(passages)
+        asked = split_years(safe_question)[0] if about_tax else ()
         if by_california_year:
-            pass  # someone named the year, and these documents have one
+            if cited_years:  # a comparison of two years can come back with a document for only one
+                year_notice = california_notice(cited_years, asked)
         elif year_notice and not any(p.prefix == "tax-fed/" for p in passages):
             year_notice = ""
         elif years and LATEST_TAX_YEAR not in years and intent.is_tax_question:
             year_notice += " California documents were left out." + (
                 " To use them, choose California Tax." if set(years) & set(self._california_years.values()) else ""
             )
+        if not by_california_year and about_tax and cited_years and cited_years != list(asked or (LATEST_TAX_YEAR,)):
+            year_notice = " ".join(filter(None, [year_notice, california_notice(cited_years, asked)]))
         verified["framing_notice"] = " ".join(filter(None, [intent.framing_notice, year_notice])) or None
         verified["pii_warning"] = pii_scan.user_warning
         verified["privacy_guarantee"] = PRIVACY_GUARANTEE
@@ -536,7 +561,7 @@ class DemistifyPipeline:
             return early("abstained", spanish.NO_SOURCE, "immigration_status")
         if intent.no_guide:
             return early("abstained", spanish.NO_SOURCE, "no_spanish_source")
-        if intent.tax_years and LATEST_TAX_YEAR not in intent.tax_years:
+        if any(year != LATEST_TAX_YEAR for year in intent.tax_years):
             # The page itself is in English only, so it keeps its English name
             return early(
                 "abstained", spanish.NO_SOURCE, "tax_year_not_held",

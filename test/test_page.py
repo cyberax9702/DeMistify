@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 import shutil
 import subprocess
 import unittest
@@ -38,6 +39,12 @@ class Checklist(unittest.TestCase):
                   ask(reply=answer(checklist=["Look for the 10-day deadline on the summons", "Find the summons"])))
         self.assertEqual(out["seen"][-1]["ticks"],
                          [["Look for the 10-day deadline on the summons", False], ["Find the summons", True]])
+
+    def test_a_tick_on_a_step_that_is_gone_for_now_is_kept(self):
+        tick = {"do": "tick", "step": 0}
+        out = run(ask(reply=answer(checklist=["A"])), tick, ask(reply=answer(checklist=["B"])), tick,
+                  ask(reply=answer(checklist=["A", "B"])))
+        self.assertEqual(out["seen"][-1]["ticks"], [["A", True], ["B", True]])
 
     def test_a_tick_can_be_taken_back(self):
         out = run(ask(reply=answer(checklist=["A", "B"])), {"do": "tick", "step": 1}, {"do": "tick", "step": 1},
@@ -94,12 +101,51 @@ class Failures(unittest.TestCase):
 
 
 @unittest.skipUnless(shutil.which("node"), "needs Node.js")
+class OddBrowsers(unittest.TestCase):
+    def test_damaged_saved_data_does_not_stop_the_page(self):
+        for bad in ("[null]", '[{"question": 1}]', "{}", "not json", '[{"question":"Q"}]'):
+            with self.subTest(bad=bad):
+                out = run(ask(reply=answer("New answer")), storage={
+                    "demistify.local.savedAnswers.v1": bad, "demistify.local.ownFeedback": '{"a":1}', "demistify.local.votes": "[]"})
+                self.assertEqual(out["seen"][-1]["answer"], "New answer")
+
+    def test_the_browser_never_puts_the_question_in_an_address(self):
+        page = (HARNESS.parent.parent / "public/index.html").read_text(encoding="utf-8")
+        box = re.search(r"<textarea[^>]*id=\"question-input\"[^>]*>", page).group()
+        self.assertNotIn("name=", box)
+
+    def test_with_storage_blocked_the_page_works_and_does_not_claim_to_save(self):
+        out = run(ask(reply=answer("New answer")), {"do": "note", "text": "x"}, blocked=True)
+        self.assertEqual((out["seen"][0]["answer"], out["seen"][-1]["noteStatus"]), ("New answer", ""))
+        self.assertIn("Saved", run({"do": "note", "text": "x"})["seen"][-1]["noteStatus"])
+
+    def test_one_question_at_a_time(self):
+        for step in ("askTwiceAtOnce", "exampleWhileAsking"):
+            with self.subTest(step):
+                out = run({"do": step, "question": QUESTION, "reply": answer()})
+                self.assertEqual([c[2]["question"] for c in out["calls"]], [QUESTION])
+                self.assertEqual(out["seen"][-1]["question"], QUESTION)
+
+    def test_a_question_stopped_for_personal_numbers_hides_the_old_answer(self):
+        seen = run(ask(reply=answer("Old answer")), ask("My SSN is 123-45-6789, can I get CalFresh?"))["seen"][-1]
+        self.assertIsNone(seen["answer"])
+
+    def test_tester_tabs_are_hidden_on_a_public_site(self):
+        public = HARNESS.parent.parent / "public"
+        self.assertRegex((public / "assets/styles.css").read_text(encoding="utf-8"),
+                         r'\[data-tester-tabs="off"\] \.tester-only[^{]*\{\s*display: none')
+        page = (public / "index.html").read_text(encoding="utf-8")
+        for tab in ("tab-feedback", "tab-tests"):
+            self.assertRegex(page, rf'<[^>]*(?:id="{tab}"[^>]*tester-only|tester-only[^>]*id="{tab}")')
+
+
+@unittest.skipUnless(shutil.which("node"), "needs Node.js")
 class FeedbackTab(unittest.TestCase):
     ITEM = {"id": "c" * 32, "kind": "comment", "name": "", "text": "Hi", "up": 0, "down": 0,
             "created": 1, "updated": 1, "replies": []}
 
-    def open(self, **options):
-        return {"do": "tab", "name": "feedback", "reply": {"json": {"items": [self.ITEM]}}}
+    def open(self, **more):
+        return {"do": "tab", "name": "feedback", "reply": {"json": {"items": [self.ITEM], **more}}}
 
     def test_nothing_is_loaded_until_a_tab_is_opened(self):
         out = run(ask(reply=answer()))
@@ -112,15 +158,19 @@ class FeedbackTab(unittest.TestCase):
         out = run({"do": "write", "text": "Hi", "reply": {"json": self.ITEM}})
         self.assertIn("Edit", out["seen"][-1]["feedbackButtons"])
         self.assertRegex(out["calls"][0][2]["author"], r"^[a-f0-9]{32}$")
-        owner = run(self.open(), storage={"demistify.local.testerCode": "abc123"})
-        self.assertIn("Remove", owner["seen"][-1]["feedbackButtons"])
+        # Having a tester code is not enough. The server says whose code it is.
+        code = {"demistify.local.testerCode": "abc123"}
+        self.assertNotIn("Remove", run(self.open(), storage=code)["seen"][-1]["feedbackButtons"])
+        self.assertIn("Remove", run(self.open(owner=True), storage=code)["seen"][-1]["feedbackButtons"])
 
     def test_removing_asks_once_more(self):
         press = {"do": "press", "within": "feedback-list", "label": "Remove"}
         out = run({"do": "write", "text": "Hi", "reply": {"json": self.ITEM}}, press,
                   {**press, "reply": {"json": {"id": self.ITEM["id"], "removed": True}}})
         self.assertIn("Cancel", out["seen"][1]["feedbackButtons"])
-        self.assertEqual([c[0] for c in out["calls"]], ["POST", "GET", "DELETE"])
+        self.assertEqual([c[0] for c in out["calls"]], ["POST", "GET", "POST"])
+        self.assertTrue(out["calls"][-1][1].endswith("/remove"))
+        self.assertRegex(out["calls"][-1][2]["author"], r"^[a-f0-9]{32}$")
         self.assertEqual(out["seen"][-1]["feedbackButtons"], [])
 
 

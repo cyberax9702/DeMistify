@@ -79,20 +79,7 @@ DOCUMENTS: Dict[str, List[Dict[str, str]]] = {
             "url": "https://www.irs.gov/pub/irs-pdf/p596.pdf",
         },
     ],
-    "tax-ca/": [
-        {
-            "filename": "ftb-540-personal-income-tax-booklet.pdf",
-            "url": "https://www.ftb.ca.gov/forms/2025/2025-540-booklet.pdf",
-        },
-        {
-            "filename": "ftb-pub-1001-supplemental-guidelines-ca-adjustments.pdf",
-            "url": "https://www.ftb.ca.gov/forms/2025/2025-1001-publication.pdf",
-        },
-        {
-            "filename": "ftb-pub-1031-guidelines-determining-resident-status.pdf",
-            "url": "https://www.ftb.ca.gov/forms/2025/2025-1031-publication.pdf",
-        },
-    ],
+    # California's are listed in data/manifests/sources.json. ftb.ca.gov refuses downloads by a script.
 }
 
 HEADERS = {

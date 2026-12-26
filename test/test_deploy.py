@@ -20,7 +20,7 @@ case "$*" in
   *"secrets create"*) cat >/dev/null ;;
   *"run services describe"*"--format=json"*)
     echo '{{"status":{{"traffic":[{{"percent":100}},{{"tag":"candidate","url":"{CANDIDATE}"}}]}}}}' ;;
-  *"run services describe"*) [[ -z "${{FIRST_DEPLOY:-}}" ]] ;;
+  *"run services list"*) [[ -z "${{LIST_FAILS:-}}" ]] || exit 1; [[ -n "${{FIRST_DEPLOY:-}}" ]] || echo demistify ;;
 esac
 """
 PYTHON = f"""#!/usr/bin/env bash
@@ -77,6 +77,24 @@ class Deploy(unittest.TestCase):
         done, lines = self.deploy(FIRST_DEPLOY="1")
         self.assertEqual(done.returncode, 0, done.stderr)
         self.assertNotIn("--no-traffic", lines[self.step(lines, "run deploy")])
+
+    def test_the_first_deploy_is_never_public(self):
+        done, lines = self.deploy("SITE_PUBLIC=true", FIRST_DEPLOY="1")
+        self.assertEqual(done.returncode, 1)
+        self.assertIsNone(self.step(lines, "run deploy"))
+        self.assertIn("never been deployed", done.stderr)
+
+    def test_a_failed_look_up_is_not_taken_for_a_first_deploy(self):
+        done, lines = self.deploy(LIST_FAILS="1")
+        self.assertNotEqual(done.returncode, 0)
+        self.assertIsNone(self.step(lines, "run deploy"))
+
+    def test_removed_posts_do_not_stay_and_settings_reach_the_site(self):
+        _, lines = self.deploy("SITE_PASSWORD=long-made-up-password\nDAILY_SEARCH_LIMIT=77\nDAILY_SEARCHES_PER_VISITOR=8")
+        self.assertIsNotNone(self.step(lines, "--clear-soft-delete"))
+        deploy = lines[self.step(lines, "run deploy")]
+        for setting in ("DAILY_SEARCH_LIMIT=77", "DAILY_SEARCHES_PER_VISITOR=8", "SHOW_TESTER_TABS=false"):
+            self.assertIn(setting, deploy)
 
     def test_no_password_stops_the_deploy_unless_the_site_is_public(self):
         for settings in ("", "SITE_PUBLIC=yes"):

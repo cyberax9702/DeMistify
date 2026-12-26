@@ -38,12 +38,13 @@ class Phrases(unittest.TestCase):
     def test_an_error_page_is_refused_and_a_guide_about_errors_is_not(self):
         text = "Lo que hay que saber. " * 60
         for title in ("Página no encontrada", "Page Not Found | CFPB", "Acceso denegado", "403 Forbidden", "Error 404",
-                      "Just a moment...", "Sorry, this page can't be found"):
+                      "Just a moment...", "Sorry, this page can't be found", "California Courts | Page not found",
+                      "We can’t find that page", "Human Verification", "Error"):
             with self.subTest(title=title):
                 page = f"<html><title>{title}</title><body>{text}</body></html>"
                 self.assertIn("error page", payload_problem("a.html", page.encode()))
         for title in ("Cómo disputar los errores de sus informes de crédito", "403(b) plans", "Form 540 booklet",
-                      "What to do if your payment was not found"):
+                      "What to do if your payment was not found", "Error messages on MyFTB"):
             with self.subTest(title=title):
                 page = f"<html><title>{title}</title><body>{text}</body></html>"
                 self.assertEqual(payload_problem("a.html", page.encode()), "")

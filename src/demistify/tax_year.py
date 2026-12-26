@@ -125,6 +125,16 @@ def plan_years(question: str, available: Iterable[int]) -> YearPlan:
     return YearPlan(found, notice, LATEST_TAX_YEAR if newer else None)
 
 
+def california_notice(cited: Iterable[int], asked: Iterable[int] = ()) -> str:
+    """Name the years of the California documents an answer cites, and any year asked about that has none."""
+    cited = list(cited)
+    missing = [y for y in asked if y not in cited]
+    notice = f"The California documents used here are for tax year {_listed(cited)}."
+    if missing:
+        notice += f" None is for {_listed(missing)}, so don't use these figures for {'that year' if len(missing) == 1 else 'those years'}."
+    return notice
+
+
 def california_plan(question: str, held: Iterable[int]) -> Optional[YearPlan]:
     """The years to answer from when only California's tax documents are searched.
 

@@ -20,13 +20,14 @@ _SCRIPTS_AND_TAGS = re.compile(r"(?is)<(script|style)\b.*?</\1>|<[^>]+>")
 _TITLE_OR_HEADING = re.compile(r"(?is)<(title|h1)\b[^>]*>(.*?)</\1>")
 # Only a page title or main heading counts: an official guide can mention "page not found"
 _ERROR_PAGE = re.compile(
-    r"(?i)^\W*(?:(?:error\W*)?(?:40[0134]|429|50[0234])\s*(?:$|[-:|!.]|error|not |bad|forbidden|unauthorized|internal|service|page)|error\b|access (?:is )?(?:denied|restricted)|forbidden|not found"
+    r"(?i)^\W*(?:(?:error\W*)?(?:40[0134]|429|50[0234])\s*(?:$|[-:|!.]|error|not |bad|forbidden|unauthorized|internal|service|page)|error(?:\s*$|\s*[-:|]|\W+(?:occurred|page))|human verification|access (?:is )?(?:denied|restricted)|forbidden|not found"
     r"|(?:sorry\W+)?(?:the |this |that )?(?:web ?)?page (?:(?:was |is |could )?not (?:be )?(?:found|available)|can(?:no|')t be found|unavailable)"
     r"|(?:service|site|website) (?:temporarily )?unavailable|just a moment|attention required|are you (?:a )?(?:human|robot)"
-    r"|(?:please )?verify (?:that )?you|security check|request (?:rejected|blocked)|pardon our interruption|site maintenance"
+    r"|we can(?:no|')t find (?:the|that|this|your) page|(?:please )?verify (?:that )?you|security check|request (?:rejected|blocked)|pardon our interruption|site maintenance"
     r"|(?:la )?pagina no (?:encontrada|disponible|existe)|(?:no se (?:encontro|pudo encontrar))|acceso denegado)"
 )
-_ACCENTS = str.maketrans("áéíóúñ", "aeioun")
+_ACCENTS = str.maketrans("áéíóúñ’", "aeioun'")
+_TITLE_PARTS = re.compile(r"\s+[|–—-]\s+")  # "California Courts | Page not found"
 
 
 def visible_text(page: str) -> str:
@@ -36,7 +37,7 @@ def visible_text(page: str) -> str:
 def _error_heading(page: str) -> str:
     for _, inner in _TITLE_OR_HEADING.findall(page):
         heading = visible_text(inner)
-        if _ERROR_PAGE.search(heading.lower().translate(_ACCENTS)):
+        if any(_ERROR_PAGE.search(part.lower().translate(_ACCENTS)) for part in (heading, *_TITLE_PARTS.split(heading))):
             return heading
     start = visible_text(page)[:80]
     return start if _ERROR_PAGE.search(start.lower().translate(_ACCENTS)) else ""

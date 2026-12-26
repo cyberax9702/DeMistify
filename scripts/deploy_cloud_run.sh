@@ -55,7 +55,7 @@ fi
 
 SYNTHESIS_BACKEND="${SYNTHESIS_BACKEND:-discoveryengine}"
 RATE_LIMIT_PER_MINUTE="${RATE_LIMIT_PER_MINUTE:-15}"
-DAILY_QUESTIONS_PER_VISITOR="${DAILY_QUESTIONS_PER_VISITOR:-60}"
+DAILY_SEARCHES_PER_VISITOR="${DAILY_SEARCHES_PER_VISITOR:-60}"
 DAILY_SEARCH_LIMIT="${DAILY_SEARCH_LIMIT:-1000}"
 PYTHON="${ROOT_DIR}/.venv/bin/python"
 
@@ -63,6 +63,19 @@ FEEDBACK_BUCKET="${FEEDBACK_BUCKET:-${GCP_PROJECT_ID}-demistify-feedback}"
 SERVICE_ACCOUNT="${SERVICE_NAME}-run@${GCP_PROJECT_ID}.iam.gserviceaccount.com"
 SECRET="${SERVICE_NAME}-site-password"
 g() { gcloud "$@" --project="${GCP_PROJECT_ID}"; }
+
+# A first deploy has no earlier version to keep showing, so Google does not allow --no-traffic, and
+# the new version is live before it is checked. A list that can't be read stops the script here:
+# taking that for a first deploy would skip the check.
+existing="$(g run services list --region="${REGION}" --filter="metadata.name=${SERVICE_NAME}" --format='value(metadata.name)')"
+traffic_flag=()
+if [[ -n "${existing}" ]]; then
+  traffic_flag=(--no-traffic)
+elif [[ "${SITE_PUBLIC}" == "true" ]]; then
+  echo "ERROR: ${SERVICE_NAME} has never been deployed, so everyone would see it before it is checked." >&2
+  echo "Deploy it once with SITE_PASSWORD, then deploy again with SITE_PUBLIC=true." >&2
+  exit 1
+fi
 
 # The service gets its own account: search, plus read/write on the feedback bucket only
 g iam service-accounts describe "${SERVICE_ACCOUNT}" >/dev/null 2>&1 ||
@@ -101,11 +114,6 @@ else
   password_flag=(--set-secrets="SITE_PASSWORD=${SECRET}:${SECRET_VERSION}")
 fi
 
-# A first deploy has no earlier version to keep showing, so Google does not allow --no-traffic
-traffic_flag=()
-if g run services describe "${SERVICE_NAME}" --region="${REGION}" >/dev/null 2>&1; then
-  traffic_flag=(--no-traffic)
-fi
 
 echo "Deploying ${SERVICE_NAME} to Cloud Run in project ${GCP_PROJECT_ID} (${REGION})..."
 echo "Backend mode: ${SYNTHESIS_BACKEND} | Scale: 0..3 instances | Memory: 512Mi"
@@ -125,14 +133,18 @@ gcloud run deploy "${SERVICE_NAME}" \
   --cpu=1 \
   --concurrency=40 \
   --timeout=60 \
-  --set-env-vars="GCP_PROJECT_ID=${GCP_PROJECT_ID},GCP_LOCATION=${GCP_LOCATION:-global},GCS_BUCKET_NAME=${GCS_BUCKET_NAME},DISCOVERY_ENGINE_ID=${DISCOVERY_ENGINE_ID},SYNTHESIS_BACKEND=${SYNTHESIS_BACKEND},DATA_STORE_TAX_FED=${DATA_STORE_TAX_FED},DATA_STORE_TAX_CA=${DATA_STORE_TAX_CA},DATA_STORE_LEGAL=${DATA_STORE_LEGAL},RATE_LIMIT_PER_MINUTE=${RATE_LIMIT_PER_MINUTE},DATA_STORE_LEGAL_ES=${DATA_STORE_LEGAL_ES},FEEDBACK_BUCKET=${FEEDBACK_BUCKET},TAX_YEARS=${TAX_YEARS:-},DAILY_QUESTIONS_PER_VISITOR=${DAILY_QUESTIONS_PER_VISITOR},DAILY_SEARCH_LIMIT=${DAILY_SEARCH_LIMIT},SITE_PUBLIC=${SITE_PUBLIC},LOG_USER_QUERIES=false"
+  --set-env-vars="GCP_PROJECT_ID=${GCP_PROJECT_ID},GCP_LOCATION=${GCP_LOCATION:-global},GCS_BUCKET_NAME=${GCS_BUCKET_NAME},DISCOVERY_ENGINE_ID=${DISCOVERY_ENGINE_ID},SYNTHESIS_BACKEND=${SYNTHESIS_BACKEND},DATA_STORE_TAX_FED=${DATA_STORE_TAX_FED},DATA_STORE_TAX_CA=${DATA_STORE_TAX_CA},DATA_STORE_LEGAL=${DATA_STORE_LEGAL},RATE_LIMIT_PER_MINUTE=${RATE_LIMIT_PER_MINUTE},DATA_STORE_LEGAL_ES=${DATA_STORE_LEGAL_ES},FEEDBACK_BUCKET=${FEEDBACK_BUCKET},TAX_YEARS=${TAX_YEARS:-},DAILY_SEARCHES_PER_VISITOR=${DAILY_SEARCHES_PER_VISITOR},DAILY_SEARCH_LIMIT=${DAILY_SEARCH_LIMIT},SITE_PUBLIC=${SITE_PUBLIC},SHOW_TESTER_TABS=${SHOW_TESTER_TABS:-false},FAQ_CACHE_TTL_SECONDS=${FAQ_CACHE_TTL_SECONDS:-3600},GEMINI_MODEL=${GEMINI_MODEL:-gemini-3-flash-preview},LOG_USER_QUERIES=false"
 
 CANDIDATE_URL="$(g run services describe "${SERVICE_NAME}" --region="${REGION}" --format=json | "${PYTHON}" -c '
 import json, sys
 traffic = json.load(sys.stdin)["status"].get("traffic") or []
 print(next((t["url"] for t in traffic if t.get("tag") == "candidate" and t.get("url")), ""))')"
 if [[ -z "${CANDIDATE_URL}" ]]; then
-  echo "ERROR: Google gave no address for the new version, so it was not checked. Visitors still see the old one." >&2
+  if (( ${#traffic_flag[@]} )); then
+    echo "ERROR: Google gave no address for the new version, so it was not checked. Visitors still see the old one." >&2
+  else
+    echo "ERROR: Google gave no address for the new version, so it was not checked. This was the first deploy, so it is already live." >&2
+  fi
   exit 1
 fi
 

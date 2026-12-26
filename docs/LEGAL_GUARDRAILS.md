@@ -43,7 +43,7 @@ Every incoming prompt is categorized before generation:
 - System instructions forbid answering from parametric memory when official retrieved snippets do not support the claim.
 - Every factual figure (dollar threshold, age rule, deadline) must link directly to the retrieved publication title, page/section excerpt, and `.gov` URL.
 - California tax documents have a `tax_year` in the manifest. A question about 2026 is never answered from a 2025 document without saying so.
-- Every upload records the date a document was fetched (`scripts/seed_gov_legal_docs.py --dates`).
+- Every upload to the California, legal and Spanish collections records the date a document was fetched (`scripts/seed_gov_legal_docs.py --dates`).
 - *Planned:* a visible source date on every answer (e.g., *"Grounded in IRS Pub. 17 (2025 edition)"*).
 
 ### Layer 4: Post-Generation Prescriptive Language Filter

@@ -330,25 +330,63 @@ MEDI_CAL_WORK_RULES_PAGE = OfficialResource(
     description="The state's own page on who must follow the rules, who is excused, and the dates.",
 )
 
+# A person's status. Everyday papers, a Visa card and a lost Social Security card are not this.
 _IMMIGRATION = _rx(
-    r"immigra\w*|undocumented|green\s+cards?\b|visas?\b(?!\s+(?:cards?|debit|credit))|asylum|asylees?\b"
-    r"|refugees?\b|parolees?\b|daca\b|public\s+charge|(?<!senior\s)(?:non-?)?citizen\w*|permanent\s+residen\w*"
-    r"|uscis\b|\bice\s+agents?\b|deport\w*|dreamers?\b|\btps\b|h-?1b\b|mixed[\s-]status|legal\s+status|(?:here|in\s+the\s+(?:us|country))\s+illegally"
-    r"|illegal(?:s\b|\s+(?:alien|worker|person|people|resident)s?)|work\s+(?:permit|authorization)|employment\s+authorization|overstay\w*"
-    r"|(?:need|without|no|have|has|had|lack\w*|having)\s+(?:any\s+|legal\s+|proper\s+|valid\s+|the\s+right\s+)?papers\b"
-    # "Do I need papers for my interview" is about paperwork, and "no papers from the county" about mail
-    r"(?!\s+(?:for\s+(?:my|the|an?)|from|about|showing|that|proving|saying|to\s+(?:renew|prove|show|sign|send|fill|turn))\b)"
-    r"|(?:without|no|(?:don.?t|doesn.?t|do\s+not|does\s+not|didn.?t|never)\s+(?:have|had|got|get))\s+(?:an?\s+|my\s+|his\s+|her\s+|their\s+|any\s+)?"
-    r"(?:valid\s+)?(?:ssns?\b|socials?\b(?!\s+(?:work|media|life|service))|social\s+security\s+(?:numbers?|cards?)\b)"
+    r"immigra(?:nts?|tion|te)\b|undocumented|green\s+cards?\b(?!\s+from\b)|asylum|asylees?\b"
+    r"|refugees?\b|parolees?\b|daca\b|public\s+charge|(?<!senior\s)(?<!elderly\s)(?:non-?)?citizen(?:s|ship)?\b|permanent\s+residen\w*|\blpr\b"
+    r"|uscis\b|deport\w*|dreamers?\b(?!\s+(?:mattress|bed))|\btps\b|h-?1b\b|mixed[\s-]status|(?:here|in\s+the\s+(?:us|country))\s+illegally"
+    r"|(?:my|our|his|her|their|immigration|without|no|have|has)\s+legal\s+status\b"
+    r"|illegal(?:s\b|\s+(?:alien|worker|person|people|resident)s?)|employment\s+authorization|overstay\w*"
+    r"|ice\s+(?:agents?|raids?|find|finds|come|comes|detain\w*|check\w*)\b|(?:with|to|will|by|call|calls)\s+ice\b(?!\s+(?:cream|chest|machine|box|cubes?))"
+    r"|(?:we|they|he|she|i|you|(?:he|she)['\u2019]?s|i['\u2019]?m|(?:we|they|you)['\u2019]?re|husband|wife|parents?|mom|dad)\s+(?:is\s+|are\s+|am\s+)?(?:not|isn['\u2019]?t|aren['\u2019]?t)\s+(?:here\s+)?legal\b(?!\s+(?:to|for|aid|advice|help))"
+    r"|(?:need|have|has)\s+to\s+be\s+(?:here\s+)?legal(?:ly)?\b|i-?(?:130|485|551|765|864)\b|affidavit\s+of\s+support|(?:my|immigration)\s+sponsor\s+(?:have|has|pay|owe|income)\w*"
+    r"|prucol\b|matricula\b|vawa\b|qualified\s+(?:alien|immigrant)s?|(?:5|five)[\s-]+year\s+bar"
+    r"|(?:people|persons?|someone|parents?|husband|wife|mom|dad|mother|father)\s+without\s+(?:documents|papers)\b|not\s+from\s+here\b"
+    r"|here\s+from\s+(?:mexico|guatemala|el\s+salvador|honduras|nicaragua|venezuela|cuba|haiti|colombia|peru|ecuador|brazil|china|india|(?:the\s+)?philippines"
+    r"|vietnam|korea|ukraine|russia|afghanistan|syria|iraq|iran|another\s+country|outside)\b"
+    # "no papers", but not "no papers from the county" or "papers I need to fill out"
+    r"|(?:without|no|lack\w*|(?:don.?t|doesn.?t|do\s+not|does\s+not|didn.?t|never)\s+(?:have|got|had))\s+(?:any\s+|legal\s+|proper\s+|valid\s+|the\s+right\s+)?papers\b"
+    r"(?!\s+(?:for|from|about|showing|that|proving|saying|to\s+(?:renew|prove|show|sign|send|fill|turn)|left|just|they|on|yet|with|anymore|because)\b)"
+    r"|needs?\s+papers\s+to\s+(?:get|qualify|have|receive|be)\b|(?:check|fix(?:ing)?)\s+(?:my\s+|your\s+|our\s+|for\s+|people['\u2019]?s\s+)?papers\b"
 )
+_VISA = _rx(
+    r"(?:tourist|student|work|expired|visitor|fiance|immigrant|travel|[a-z]-?\d+[a-z]?|[utk])[\s-]+visas?\b|visas?\s+(?:status|expired|application|holders?|denied)\b"
+    r"|(?:on|with|have|has|had|get|got|affect|hurt)\s+(?:an?\s+|my\s+|his\s+|her\s+|their\s+)?(?:\w+\s+)?visas?\b"
+)
+_VISA_CARD = _rx(r"cards?\b|charg\w+|bills?\b|pay(?:ing)?\s+(?:with|by)\b|prepaid|debit|gift\w*|paid\b|refund\w*|balance|deposit\w*|my\s+edd\b")
+_WORK_PERMIT = _rx(r"work\s+(?:permit|authorization)\b")
+_YOUNG_WORKER = _rx(r"teen\w*|minors?\b|high\s+school|1[4-7][\s-]*(?:year|yr|yo)\w*|restrictions?|light\s+duty")
+_NO_SSN = _rx(
+    r"(?:without|no|(?:don.?t|doesn.?t|do\s+not|does\s+not|didn.?t|never)\s+(?:have|had|got|get))\s+(?:an?\s+|my\s+|his\s+|her\s+|their\s+|any\s+)?"
+    r"(?:valid\s+)?(?:ssns?\b|socials?\b(?!\s+(?:security|work\w*|media|life|service\w*|skills))|social\s+security\s+(?:numbers?|cards?)\b)"
+    r"|needs?\s+an?\s+(?:ssn|social\s+security\s+number)\b"
+)
+# A newborn's number, or a card that was lost, is paperwork
+_SSN_PAPERWORK = _rx(
+    r"bab(?:y|ies)\b|newborns?\b|infants?\b|just\s+born|lost\b|stolen\b|replac\w+|in\s+the\s+mail|with\s+me\b|on\s+me\b|yet\b|died\b|deceased\b|forgot\w*|memoriz\w+"
+)
+_IS_A_CITIZEN = _rx(r"(?:i['\u2019]?m|i\s+am|we\s+are|we['\u2019]?re)\s+(?:an?\s+|both\s+|all\s+)?(?:u\.?s\.?\s+|american\s+|natural[\s-]born\s+|naturalized\s+)?citizens?\b|citizens?\s+advice")
+_SOMEONE_ELSE = _rx(r"(?:but|husband|wife|spouse|partner|parents?|mother|father|mom|dad|kids?|children|not|isn.?t|aren.?t)\b")
 # People with an ITIN also ask ordinary tax questions about their benefits
 _ITIN = _rx(r"itins?\b|taxpayer\s+identification\s+numbers?\b")
 # Every program where immigration status can matter, whether or not Demistify has a guide on it
 _BENEFIT_PROGRAM = _rx(
     r"benefits?\b|cash\s+(?:aid|assistance)|welfare\b|public\s+(?:assistance|charge|housing)|government\s+(?:help|aid|assistance)"
-    r"|food\s+(?:assistance|help)|wic\b|ssi\b|ssp\b|capi\b|tanf\b|calworks|general\s+(?:relief|assistance)|covered\s+california"
+    r"|food\s+(?:assistance|help)|help\s+with\s+food|snap\b(?!\s+(?:on|off))|wic\b|ssi\b|ssp\b|capi\b|tanf\b|calworks|general\s+(?:relief|assistance)|covered\s+california"
     r"|section\s+8|housing\s+vouchers?|obamacare|health\s+(?:insurance|coverage)|liheap\b|ihss\b"
 )
+
+
+def _mentions_status(text: str) -> bool:
+    if _IS_A_CITIZEN.search(text) and not _SOMEONE_ELSE.search(text):
+        text = _IS_A_CITIZEN.sub(" ", text)
+    return bool(
+        _IMMIGRATION.search(text)
+        or (_VISA.search(text) and not _VISA_CARD.search(text))
+        or (_WORK_PERMIT.search(text) and not _YOUNG_WORKER.search(text))
+        or (_NO_SSN.search(text) and not _SSN_PAPERWORK.search(text))
+        or (_ITIN.search(text) and not is_tax_question(text))
+    )
 
 _TAX_CONTEXT = re.compile(
     r"(?i)\b(?:tax\w*|irs|ftb|deductible|standard\s+deduction|1099\w*|w-?2s?|eitc|eic\b|caleitc|schedule\s+[a-e]\b"
@@ -396,7 +434,7 @@ def is_immigration_benefits_question(topics: Tuple[Topic, ...], text: str) -> bo
     """True when a benefits answer would turn on someone's immigration status."""
     if not {MEDI_CAL, BENEFITS, JOB_LOSS} & set(topics) and not _BENEFIT_PROGRAM.search(text):
         return False
-    return bool(_IMMIGRATION.search(text) or (_ITIN.search(text) and not is_tax_question(text)))
+    return _mentions_status(text)
 
 
 def is_tax_question(text: str) -> bool:

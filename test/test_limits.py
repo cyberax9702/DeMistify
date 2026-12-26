@@ -3,15 +3,17 @@
 from __future__ import annotations
 
 import json
+import threading
 import unittest
 from unittest import mock
 from unittest.mock import MagicMock
 
 from fastapi.testclient import TestClient
 from google.api_core import exceptions as gcp_exceptions
+from starlette.datastructures import Headers
 
 import no_local_env  # noqa: F401
-from demistify.api.app import create_app
+from demistify.api.app import client_address, create_app
 from demistify.feedback import MemoryBackend
 from demistify.limits import (
     DailyCalls,
@@ -81,11 +83,81 @@ class CallsPerDay(unittest.TestCase):
         today[0] = "2026-12-27"
         self.assertEqual(self.take(DailyCalls(40, backend, day=day)), 40)
 
-    def test_with_storage_down_each_server_keeps_to_its_share(self):
+    def test_with_storage_down_each_server_keeps_to_a_tenth(self):
         backend = MagicMock()
         backend.create.side_effect = gcp_exceptions.ServiceUnavailable("503")
         with self.assertLogs("demistify.limits", "ERROR"):
-            self.assertEqual(self.take(DailyCalls(30, backend)), 10)
+            self.assertEqual(self.take(DailyCalls(100, backend)), 10)
+
+    def test_calls_made_during_an_outage_are_added_to_the_count(self):
+        backend, clock = MemoryBackend(), [0.0]
+        with mock.patch("demistify.limits.time.monotonic", lambda: clock[0]):
+            server = DailyCalls(100, backend, day=lambda: "2026-12-26")
+            with mock.patch.object(backend, "update", side_effect=OSError), self.assertLogs("demistify.limits", "ERROR"):
+                self.assertEqual(self.take(server), 10)
+            clock[0] = 61.0
+            self.assertEqual(self.take(server), 90)
+
+    def test_servers_that_start_and_stop_do_not_use_up_a_quiet_day(self):
+        backend = MemoryBackend()
+        for _ in range(100):
+            DailyCalls(1000, backend, day=lambda: "2026-12-26").take()
+        self.assertEqual(json.loads(backend.read("2026-12-26")), {"calls": 100})
+
+    def test_a_busy_server_saves_the_count_less_often(self):
+        backend = MemoryBackend()
+        server = DailyCalls(1000, backend, day=lambda: "2026-12-26")
+        with mock.patch.object(backend, "update", wraps=backend.update) as update:
+            self.take(server, tries=100)
+        self.assertLess(update.call_count, 15)
+
+    def test_calls_left_over_from_yesterday_are_not_used_today(self):
+        backend, today = MemoryBackend(), ["2026-12-26"]
+        server = DailyCalls(1000, backend, day=lambda: today[0])
+        self.take(server, tries=20)
+        today[0] = "2026-12-27"
+        server.take()
+        self.assertGreaterEqual(json.loads(backend.read("2026-12-27"))["calls"], 1)
+
+    def test_many_people_at_once_never_pass_the_limit(self):
+        backend, lock = MemoryBackend(), threading.Lock()
+        plain = backend.update
+
+        def one_at_a_time(key, change):  # as the bucket does
+            with lock:
+                return plain(key, change)
+
+        backend.update = one_at_a_time
+        servers = [DailyCalls(200, backend, day=lambda: "2026-12-26") for _ in range(3)]
+        made = []
+
+        def visitor(server):
+            for _ in range(20):
+                try:
+                    server.take()
+                    made.append(1)
+                except DailyLimitReached:
+                    pass
+
+        threads = [threading.Thread(target=visitor, args=(servers[n % 3],)) for n in range(30)]
+        [t.start() for t in threads]
+        [t.join() for t in threads]
+        self.assertEqual(len(made), 200)
+
+    def test_the_real_site_counts_in_the_shared_bucket_and_does_not_wait_long_for_it(self):
+        with mock.patch.dict("os.environ", {"DAILY_SEARCH_LIMIT": "77", "FEEDBACK_BUCKET": "made-up"}), \
+                mock.patch("google.cloud.storage.Client"), mock.patch("demistify.api.app.DemistifyPipeline") as pipeline:
+            create_app(config=CONFIG, password="p")
+        daily = pipeline.call_args.kwargs["daily_calls"]
+        self.assertEqual((daily.limit, daily.backend.folder), (77, "usage"))
+        self.assertEqual(daily.backend.wait, {"timeout": 3, "retry": None})
+
+    def test_spanish_questions_count_too(self):
+        search = Search(files=("legal-es/es-cdss-pub13.pdf",))
+        backend = MemoryBackend()
+        search.pipeline.daily_calls = DailyCalls(50, backend, day=lambda: "2026-12-26")
+        search.ask("¿Cómo pido una audiencia de CalFresh?")
+        self.assertEqual(json.loads(backend.read("2026-12-26")), {"calls": 1})
 
     def test_the_site_says_so_and_still_shows_crisis_lines(self):
         search = Search(files=(FEDERAL,))
@@ -102,9 +174,29 @@ class CallsPerDay(unittest.TestCase):
         self.assertIn("7233", ask("My husband hits me. Can I break my lease?").json()["crisis_notice"])
 
 
-class QuestionsPerVisitor(unittest.TestCase):
+class CallsPerVisitor(unittest.TestCase):
+    def test_a_costly_question_counts_for_every_call_it_makes(self):
+        search = Search(cited=(), files=("tax-fed/p590a.pdf",), years="2024 2025 2026")
+        with mock.patch.dict("os.environ", {"DAILY_SEARCHES_PER_VISITOR": "3"}):
+            client = TestClient(create_app(pipeline=search.pipeline, config=CONFIG, password=""))
+        ask = lambda q: client.post("/v1/ask", json={"question": q}).status_code  # noqa: E731
+        self.assertEqual(ask("Tell me the IRA limit for 2026"), 200)
+        self.assertEqual(search.google.answer_query.call_count, 3)
+        self.assertEqual(ask("Can my landlord evict me?"), 429)
+
+    def test_half_an_emoji_is_dropped(self):
+        client = TestClient(create_app(pipeline=Search(files=(FEDERAL,)).pipeline, config=CONFIG, password=""))
+        sent = client.post("/v1/ask", content=b'{"question": "How do I dispute a debt? \\ud83d"}', headers={"Content-Type": "application/json"})
+        self.assertEqual(sent.status_code, 200)
+
+    def test_the_address_google_adds_last_is_the_one_that_counts(self):
+        request = MagicMock()
+        request.headers = Headers(raw=[(b"x-forwarded-for", b"1.1.1.1"), (b"x-forwarded-for", b"2.2.2.2, 198.51.100.7")])
+        with mock.patch.dict("os.environ", {"K_SERVICE": "x"}):
+            self.assertEqual(client_address(request), "198.51.100.7")
+
     def test_one_address_has_a_daily_limit(self):
-        with mock.patch.dict("os.environ", {"DAILY_QUESTIONS_PER_VISITOR": "2", "K_SERVICE": "x"}):
+        with mock.patch.dict("os.environ", {"DAILY_SEARCHES_PER_VISITOR": "2", "K_SERVICE": "x"}):
             client = TestClient(create_app(pipeline=Search(files=(FEDERAL,)).pipeline, config=CONFIG, password="p"),
                                 headers={"Authorization": "Basic OnA="})
 

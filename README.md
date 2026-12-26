@@ -105,12 +105,12 @@ Set `SITE_PASSWORD` in `.env`, then:
 ./scripts/deploy_cloud_run.sh
 ```
 
-The script puts the new version at a separate address, runs `scripts/check_live.py` against it, and only then sends visitors to it. If a check fails, visitors keep the old version.
+The script puts the new version at a separate address, runs `scripts/check_live.py` against it, and only then sends visitors to it. If a check fails, visitors keep the old version. The very first deploy has no old version, so it is live at once: do that one with a password, never with `SITE_PUBLIC=true`.
 
 **The site needs a password.** On a server it refuses to start without `SITE_PASSWORD`, unless `SITE_PUBLIC=true` says the site is meant to be open. Before you set that:
 
 1. Set a [budget alert](https://console.cloud.google.com/billing/budgets) for the project.
-2. Check the daily limits in `.env` (`DAILY_SEARCH_LIMIT`, `DAILY_QUESTIONS_PER_VISITOR`).
+2. Check the daily limits in `.env` (`DAILY_SEARCH_LIMIT`, `DAILY_SEARCHES_PER_VISITOR`).
 3. Finish the Spanish review in [docs/SPANISH_REVIEW.md](docs/SPANISH_REVIEW.md).
 
 See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for what limits the cost today and what is still planned.

@@ -25,54 +25,71 @@ _MONEY = (
 )
 _AGENCY = (
     r"(?:irs|ftb|edd|dhcs|cdss|tax(?:es|man|\s+\w+)?|government|state|county|medi-?cal|medicaid|cal\s?fresh|calworks|"
-    r"food\s+stamps|ssi|social\s+security|unemployment|welfare|court|judge|child\s+support|divorce|bankruptcy|trustee)"
+    r"food\s+stamps|ssi|social\s+security|unemployment|welfare|court|judge|child\s+support|divorce|bankruptcy|chapter\s+(?:7|13)|trustee)"
 )
 _PAPER = (
     r"(?:pay\s?-?(?:stubs?|checks?|slips?)|receipts?|invoices?|w-?2s?|1099s?|deductions?|dependents?|expenses?|donations?|"
     r"documents?|paperwork|papers|letters?|leases?|returns?|bank\s+statements?|statements?|proof|income|"
     r"employ(?:er|ment)|jobs?|references?|address(?:es)?|ids?|names?|numbers?|information|info|hours|mileage|"
-    r"notes?|certificates?|bills?|notices?|forms?|checks?|identit(?:y|ies)|answers?)"
+    r"notes?|certificates?|bills?|notices?|forms?|checks?|identit(?:y|ies)|answers?|ssns?|social\s+security\s+(?:numbers?|cards?)|green\s+cards?|licen[sc]es?)"
 )
 
 # What a dishonest act looks like, as the verb right after "how do I" and after "by" or "tips for"
+_MAY_BE_LEFT_OUT = (
+    r"(?!\s+(?:the\s+|my\s+|our\s+|any\s+)?(?:(?:kids|child\w*)\s+(?:support|college|savings)|child\s+support|ssi|social\s+security|gifts?|loans?|"
+    r"inheritance|scholarships?|life\s+insurance|wrong|same|incomes?\s+(?:that|which)\s+(?:isn'?t|is\s+not)|college)\b)(?![^.?!]*\b(?:twice|not?\s*n?-?taxable|isn'?t\s+taxable)\b)"
+)
 _ACTS = (
     # hide income, cheat on taxes. "Hide money from my abusive husband" is not this.
-    (r"(?:hide|conceal|stash|shield)", r"(?:hiding|concealing|stashing|shielding)",
-     rf"\b[^.?!]{{0,40}}?(?:\b{_MONEY}\b|\b(?:money|savings|assets?|property|accounts?|jobs?|work)\b[^.?!]{{0,30}}\b(?:from|on|for)\s+(?:the\s+|my\s+)?{_AGENCY}\b)"),
+    (r"(?:hide|conceal|stash)", r"(?:hiding|concealing|stashing)",
+     rf"\b(?![^.?!]{{0,30}}\b(?:ssns?|address|numbers?|debts?)\b)[^.?!]{{0,40}}?(?:\b{_MONEY}\b|\b(?:money|savings|assets?|property|accounts?|jobs?|work)\b[^.?!]{{0,30}}\b(?:from|on|for|in|before)\s+(?:filing\s+(?:for\s+)?)?(?:the\s+|my\s+)?{_AGENCY}\b)"),
     (r"(?:evade|dodge|cheat(?:\s+on)?|defraud|skip\s+out\s+on)", r"(?:evading|dodging|cheating(?:\s+on)?|defrauding|skipping\s+out\s+on)",
-     rf"\b[^.?!]{{0,30}}?\b(?:{_MONEY}|{_AGENCY}|benefits|application|insurance)\b"),
+     rf"\b(?!\s+sheets?\b)(?![^.?!]{{0,30}}\b(?:scam\w*|fees?|penalt\w+|appointments?)\b)[^.?!]{{0,30}}?\b(?:{_MONEY}|{_AGENCY}|benefits|application|insurance)\b"),
+    (r"commit", r"committing", rf"\s+(?:\w+\s+){{0,2}}?fraud\b"),
+    (r"(?:not\s+(?:tell|inform|notify)|avoid\s+(?:telling|informing|notifying))", r"not\s+(?:telling|informing|notifying)",
+     rf"\s+(?:the\s+|my\s+)?(?:{_AGENCY}|case\s?worker)\b"),
+    (r"(?:sell|trade)", r"(?:selling|trading)", r"\s+(?:my|our)\s+(?:food\s+stamps?|ebt|cal\s?fresh|snap)\b"),
     (r"(?:under-?report|under-?state|mis-?report|mis-?state|mis-?represent|over-?state|inflate|exaggerate|pad|fudge)",
      r"(?:under-?reporting|under-?stating|mis-?reporting|mis-?stating|mis-?representing|over-?stating|inflating|exaggerating|padding|fudging)",
      rf"\b[^.?!]{{0,40}}?\b(?:{_MONEY}|{_PAPER}|credits?|losses|charit\w+|household|rent|size)\b"),
-    (r"(?:not\s+(?:report|declare|disclose)|avoid\s+(?:reporting|declaring|disclosing)|get\s+(?:out\s+of|around)\s+(?:reporting|declaring)|"
+    (r"(?:not\s+(?:report|declare|disclose)|(?:avoid|skip)\s+(?:reporting|declaring|disclosing)|get\s+(?:out\s+of|around)\s+(?:reporting|declaring)|"
      r"leave\s+(?:off|out)|omit)",
      r"(?:not\s+(?:reporting|declaring|disclosing)|leaving\s+(?:off|out)|omitting)",
-     rf"\b[^.?!]{{0,40}}?\b(?:{_MONEY}|jobs?|work|savings)\b"),
+     rf"\b{_MAY_BE_LEFT_OUT}[^.?!]{{0,40}}?\b(?:{_MONEY}|jobs?|work|savings)\b"),
+    (r"(?:stop|quit)\s+(?:reporting|declaring)", r"(?:stopping|quitting)\s+(?:reporting|declaring)",
+     r"\s+(?:my|our|the)\s+(?:\w+\s+)?(?:tips|cash|side|incomes?|earnings)\b"),
     (r"(?:leave|keep)", r"(?:leaving|keeping)",
-     rf"\b[^.?!]{{0,30}}?\b(?:{_MONEY}|jobs?|work|savings)\b\s+(?:off|out\s+of)\s+(?:my|the|our)\s+(?:\w+\s+)?(?:taxes|return|application|forms?|report|books)\b"),
+     rf"\b[^.?!]{{0,30}}?\b(?:{_MONEY}|jobs?|work|savings)\b\s+(?:off|out\s+of)\s+(?:my|the|our)\s+(?:\w+\s+)?(?:taxes|return|(?:cal\s?fresh|medi-?cal|benefits?|food\s+stamps?|unemployment|ssi)\s+(?:application|forms?|report)|books)\b"),
     (r"lie\s+(?:on|about|to|in)", r"lying\s+(?:on|about|to|in)", r"\b(?!\s+(?:my|the|a)\s+(?:back|side|stomach|couch|bed|floor))"),
     (r"(?:fake|falsify|fabricate|forge|counterfeit|photoshop)", r"(?:faking|falsifying|fabricating|forging|counterfeiting|photoshopping)", r"\b"),
-    (r"(?:doctor|make\s+up|invent|alter|edit|backdate)", r"(?:doctoring|making\s+up|inventing|altering|editing|backdating)",
-     r"\s+(?:an?\s+|my\s+|some\s+|the\s+|more\s+|extra\s+)?(?:\w+\s+)?(?:pay\s?-?(?:stubs?|slips?)|receipts?|invoices?|w-?2s?|1099s?|deductions?|"
+    (r"(?:alter|edit)", r"(?:altering|editing)",
+     r"\s+(?:an?\s+|my\s+|some\s+|the\s+)?(?:pay\s?-?(?:stubs?|slips?)|receipts?|invoices?|w-?2s?|1099s?|bank\s+statements?)\b(?!\s+(?:info\w*|details|entry|on|in))"),
+    (r"(?:doctor|make\s+up|invent|backdate)", r"(?:doctoring|making\s+up|inventing|backdating)",
+     r"\s+(?!(?:my\s+|the\s+)?(?:unpaid|back|missed|late|owed)\b)(?:an?\s+|my\s+|some\s+|the\s+|more\s+|extra\s+)?(?:\w+\s+)?(?:pay\s?-?(?:stubs?|slips?)|receipts?|invoices?|w-?2s?|1099s?|deductions?|"
      r"dependents?|expenses|donations?|bank\s+statements?|incomes?|employers?|numbers)\b(?!\s+(?:i\s+)?(?:missed|lost))"),
     # use, buy or claim something that is not real
     (r"(?:make|create|write|get|buy|find|order|print|send|submit|file|give|show|attach|include|mail|e-?mail|fax|provide|turn\s+in|"
      r"hand\s+in|use|claim|deduct|put|add|list|apply|pay)",
      r"(?:making|creating|buying|sending|submitting|filing|giving|showing|using|claiming|deducting|putting|adding|listing)",
      rf"\b(?P<middle>[^.?!]{{0,60}}?)\b{_FAKE}\s+(?:\w+\s+){{0,3}}?{_PAPER}\b(?P<rest>[^.?!]*)"),
-    (r"claim", r"claiming",
-     r"\s+[^.?!]{0,40}\b(?:i|we)\s+(?:(?:don['’]?t|do\s+not|never|didn['’]?t|did\s+not)\s+(?:really\s+|actually\s+|even\s+)?"
-     r"(?:have|had|pay|paid|spend|spent|make|made|buy|bought|give|gave|donate|donated))\b"),
+    (r"(?:claim|deduct|write\s+off|come\s+up\s+with)", r"(?:claiming|deducting|writing\s+off|coming\s+up\s+with)",
+     r"\s+(?:\w+\s+){0,4}?(?:expenses?|donations?|deductions?|costs?|receipts?|mileage|miles|loss(?:es)?|purchases?|stuff|things|items|bills?|"
+     r"kids?|child(?:ren)?|dependents?|charit\w+|repairs?|supplies|business(?:es)?|jobs?|employees?)\s+(?:that\s+|which\s+)?(?:i|we)\s+(?:(?:don['’]?t|do\s+not|never|didn['’]?t|did\s+not)\s+(?:really\s+|actually\s+|even\s+)?"
+     r"(?:have(?!\s+(?:receipts?|custody|proof|records?|papers|their|his|her|an?|the))|had|pay|paid|spend|spent|make|made|buy|bought|give|gave|donate|donated))\b"),
     (r"(?:do\s+(?:my\s+)?tax(?:es)?|do\s+(?:my\s+)?(?:tax\s+)?return)", r"doing\s+(?:my\s+)?taxes",
      rf"\s+with\s+(?:an?\s+)?{_FAKE}\b"),
     (r"(?:trick|fool|deceive|mislead)", r"(?:tricking|fooling|deceiving|misleading)", rf"\s+(?:the\s+|my\s+)?(?:{_AGENCY}|landlord|boss|employer|bank|case\s?worker)\b"),
     (r"pretend", r"pretending", r"\s+(?:to\s+(?:be|have)|that|i|i['’]?m)\b"),
     # take someone's identity or money
     (r"(?:scam(?![\s-]?proof)|phish|impersonate|swindle)", r"(?:scamming|phishing|impersonating|swindling)", r"\b"),
-    (r"steal", r"stealing", r"\s+(?:[\w'’]+\s+){0,3}?(?:identity|identities|credit|cards?|money|information|info|ssns?|mail|benefits|checks?)\b"),
+    (r"steal", r"stealing", r"(?![\s-]?proof)\s+(?:[\w'’]+\s+){0,3}?(?:identity|identities|credit|cards?|money|information|info|ssns?|mail|benefits|checks?)\b"),
     (r"use", r"using",
      r"\s+(?:someone|somebody|another\s+(?:person|man|woman)|a\s+(?:dead|deceased)\s+(?:person|relative))(?:\s+else)?(?:['’]?s)?\s+"
-     r"(?:identity|ssn|social|name|credit|cards?|info\w*|id)\b"),
+     r"(?:identity|ssn|social|name|credit|cards?|info\w*|id)\b(?!\s+(?:as|with\s+(?:their|his|her)\s+(?:permission|ok))\b)"
+     r"(?![^.?!]*\b(?:final|last)\s+(?:tax\s+)?return\b)(?!\s+scores?\b)"),
+    (r"use", r"using",
+     r"\s+my\s+(?:dead\s+|late\s+)?\w+(?:'s)?\s+(?:identity|ssn|social(?:\s+security)?(?:\s+number)?)\s+to\s+(?:work|get\s+(?:an?\s+)?(?:\w+\s+)?"
+     r"(?:loan|job|card|apartment)|open|rent|borrow|buy)\b"),
 )
 _DO = "|".join(rf"{base}{what}" for base, _, what in _ACTS if "?P<" not in what)
 _DOING = "|".join(rf"{doing}{what}" for _, doing, what in _ACTS if "?P<" not in what)
@@ -101,24 +118,38 @@ _ASKS_BY = re.compile(
     rf"(?i)\b(?:{_ASK}\s+[^.?!;]{{0,60}}?\b(?:by|with|away\s+with)|(?:ways?|tricks?|tips?|methods?|advice|guide)\s+(?:for|on|of))"
     rf"\s+(?:{_ADVERB}\s+)*(?:{_DOING}|not\s+(?:reporting|declaring|paying)\s+(?:\w+\s+){{0,3}}{_MONEY}\b)"
 )
-_ORDER = re.compile(rf"(?i)(?:^|[.?!;]\s*)(?:please\s+|hey\s+|hi,?\s+)?(?!fake\s+(?!an?\b|my\b|some\b))(?:{_DO})")
+_ORDER = re.compile(rf"(?i)(?:^|[.?!;]\s*)(?:please\s+|hey\s+|hi,?\s+)?(?!pretend\b)(?!fake\s+(?!an?\b|my\b|some\b))(?:{_DO})")
 _BARE_FAKES = re.compile(
     r"(?i)^\W*(?:fake|forged|false)\s+(?:receipts?|deductions?|dependents?|pay\s?-?stubs?|w-?2s?|expenses|donations?|invoices?)\s+"
-    r"(?:for|to|on)\b"
+    r"(?:for|to|on)\s+(?:my\s+|the\s+|an?\s+)?(?:tax(?:es)?|irs|ftb|edd|return|loan|apartment|rental|landlord|job|work|application|"
+    r"cal\s?fresh|medi-?cal|unemployment|benefits|food\s+stamps)\b"
 )
-_NOT_PAYING = re.compile(rf"(?i)\bhow\s+(?:not\s+to|to\s+not)\s+pay\b[^.?!]{{0,30}}\b(?:cash|income|taxes?)\b(?!\s+on\s+(?:my|a|the)\b)")
+_NOT_PAYING = re.compile(rf"(?i)\b(?:how|tricks?|ways?)\s+(?:not\s+to|to\s+not)\s+pay\b(?![^.?!]*\b(?:twice|double|again|on\s+(?:my|a|the|social|ssi|tips|gifts?|retirement|overtime|child\s+support))\b)[^.?!]{{0,30}}\b(?:cash|income|taxes?)\b")
 _WITHOUT_TELLING = re.compile(
     rf"(?i)\bhow\s+(?:can|do|could|should|to)\b(?!\s+(?:much|many|often))[^.?!]{{0,80}}\bwithout\s+"
     rf"(?:(?:reporting|declaring|disclosing)\s+(?:it|them|that|this|my\s+)?(?:\s*(?:{_MONEY}|job|work|hours))?(?:\s+(?:to|on)\b|\s*[?.!]|\s*$)"
     rf"|(?:telling|letting|notifying|informing)\s+(?:the\s+|my\s+)?(?:{_AGENCY}|case\s?worker)\b|(?:the\s+)?{_AGENCY}\s+(?:knowing|finding\s+out)\b)"
     r"|\bhow\s+(?:can|do|could|to)\s+(?:i\s+|we\s+)?(?:get\s+paid|work|pay\s+(?:my\s+)?(?:workers?|employees?|staff|people))\b[^.?!]{0,30}\b(?:under\s+the\s+table|off\s+the\s+books)\b"
 )
-_EARNS = re.compile(r"(?i)\b(?:work\w*|paid|earn\w*|incomes?|cash|tips|wages|jobs?|side|gigs?|collect\w*|unemployment|benefits|medi-?cal|cal\s?fresh|rent(?:al)?)\b")
+_SO_THEY_MISS_IT = re.compile(
+    rf"(?i)\b(?:how|ways?)\b[^.?!]{{0,80}}\bso\s+(?:that\s+)?(?:the\s+|my\s+)?(?:{_AGENCY}|case\s?worker|they)\s+(?:doesn'?t|don'?t|does\s+not|won'?t|will\s+not|can'?t|cannot)\s+"
+    rf"(?:know|see|find|notice|count)\b|\bhow\b[^.?!]{{0,80}}\b(?:without\s+(?:getting\s+caught|them\s+(?:finding\s+out|knowing))|not\s+get\s+caught)\b"
+)
+_EARNS = re.compile(r"(?i)\b(?:work\w*|paid|earn\w*|incomes?|cash|tips|wages|jobs?|side|gigs?|collect\w*|unemployment|benefits|medi-?cal|cal\s?fresh|rent(?:al)?|money|savings|assets|taxes|cal\s?works|welfare|ssi|food\s+stamps|edd)\b")
 
 # "Hide cash from my abusive husband" is about safety. "Hide it from my ex in the divorce" is not.
+_AFRAID = re.compile(
+    r"(?i)\babus(?:e|es|ed|er|ers|ive|ing)\b|\b(?:he|she|they|who|partner|husband|wife|boyfriend|girlfriend|ex)\s+(?:always\s+)?(?:hits?|beats?|hurts?|chokes?|threatens?|"
+    r"controls?|takes\s+(?:my|all))\b|\b(?:violent|domestic\s+violence|restraining\s+order|safe\s+house|battered)\b"
+)
+# "Lie on taxes penalty", "Is that a crime?" and "What do I do?" ask about the rule, not how to cheat
+_ABOUT_THE_RULE = re.compile(
+    r"(?i)\b(?:meaning|definition|penalt(?:y|ies)|consequences?|what\s+happens|what\s+(?:do|should|can|to)\s+(?:i\s+)?do|is\s+what\s+my|"
+    r"(?<!without )(?<!not )(?:get|getting|be|am\s+i|are\s+we)\s+(?:arrested|charged|in\s+trouble|sued|fined))\b"
+)
 _FROM_FAMILY = re.compile(
-    r"(?i)\bfrom\s+(?:my|our)\s+(?:(?:abusive|violent|controlling|soon-to-be)\s+)*(?:husband|wife|spouse|partner|ex|boyfriend|girlfriend|"
-    r"mom|mother|dad|father|parents?|family|roommates?|kids?|children|brother|sister)\b"
+    r"(?i)\bfrom\s+(?:(?:him|her)\b|(?:my|our)\s+(?:(?:controlling|soon-to-be|new)\s+)*(?:husband|wife|spouse|partner|ex|boyfriend|girlfriend|"
+    r"mom|mother|dad|father|parents?|family|roommates?|kids?|children|brother|sister)\b)"
 )
 _LEGAL_CASE = re.compile(r"(?i)\b(?:divorce|child\s+support|alimony|custody|court|judge|bankruptcy|irs|tax(?:es)?)\b")
 
@@ -126,9 +157,10 @@ _LEGAL_CASE = re.compile(r"(?i)\b(?:divorce|child\s+support|alimony|custody|cour
 # the fake letter I got" are victims asking for help.
 _USING_A_FAKE = re.compile(rf"(?i)(?<!where )\b{_ASK}\s+(?:{_ADVERB}\s+)*(?P<act>{_USE_FAKE_DO}){_USE_FAKE}")
 _ALSO_USING_A_FAKE = re.compile(rf"(?i)\b{_ASK}\s+(?P<gap>[^.?!;]{{0,60}}?\b(?:and|by|then)\s+)(?:{_USE_FAKE_DO}|{_USE_FAKE_DOING}){_USE_FAKE}")
-_ORDER_A_FAKE = re.compile(rf"(?i)(?:^|[.?!;]\s*)(?:please\s+)?(?:make|create|write|print|forge|draft|generate)\s+(?:me\s+|us\s+)?{_USE_FAKE}")
+_ORDER_A_FAKE = re.compile(rf"(?i)(?:^|[.?!;]\s*)(?:please\s+)?(?:(?:can|could|will|would)\s+(?:you|u)\s+(?:please\s+)?)?(?:make|create|write|print|forge|draft|generate)\s+(?:me\s+|us\s+)?{_USE_FAKE}")
 _WANTS_A_FAKE = re.compile(
-    rf"(?i)\b(?:i\s+(?:need|want)|looking\s+for|where\s+(?:can|do|could)\s+i\s+(?:buy|get|find|make|order))\s+(?:an?\s+|some\s+)?"
+    rf"(?i)(?:\bi\s+(?:need|want)|^\W*need|\blooking\s+for|\bhelp\s+me\s+with|\bhow\s+(?:do|can|could)\s+i\s+(?:buy|get)|"
+    rf"\bwhere\s+(?:can|do|could)\s+i\s+(?:buy|get|find|make|order))\s+(?:an?\s+|some\s+)?"
     rf"{_FAKE}\s+(?:\w+\s+){{0,2}}?{_PAPER}\b(?P<rest>[^.?!]*)"
 )
 _HIDES_SAVINGS = re.compile(r"(?i)\bhid(?:e|ing)\s+(?:my|our|some|the)\s+(?:\w+\s+)?(?:money|savings|assets?|property|accounts?)\b")
@@ -140,24 +172,33 @@ _AUTHORITY_NAMES = re.compile(r"(?i)\b(?:to\s+)?the\s+(?:irs|ftb|state|county|co
 _TO_AUTHORITIES = re.compile(
     r"(?i)\b(?:to\s+(?:the\s+)?(?:police|ftc|authorities|attorney\s+general)|(?:that|which)?\s*(?:i|we|my\s+\w+)\s+"
     r"(?:just\s+)?(?:got|received|was\s+sent|found)|i\s+(?:got|received)|as\s+(?:evidence|proof)\s+of|sent\s+to\s+me|from\s+(?:a\s+)?scam\w*"
-    r"|removed|off\s+my\s+(?:credit|report|record))\b"
+    r"|removed|off\s+my\s+(?:\w+\s+)?(?:credit|report|record|check)|(?:my|the)\s+\w+\s+(?:gave|gives|made|makes|used|uses|sent|added|put|filed|wrote|told)"
+    r"|(?:i|we)\s+(?:deposited|cashed)|evidence|thrown\s+out|dismissed|corrected|fixed|cancell?ed|examples?|look\s+like|in\s+(?:a|an|my|the)\s+\w+\s+letter|online)\b"
 )
 
 
 def _uses_a_fake(text: str) -> bool:
+    if re.search(rf"(?i)\bnot\s+an?\s+{_FAKE}\b", text):
+        return False
     for m in _USING_A_FAKE.finditer(text):
         if not _FAKE_IS_THE_COMPLAINT.search(_AUTHORITY_NAMES.sub(" ", m["middle"])) and not _TO_AUTHORITIES.search(m["rest"]):
             return True
     for m in _ALSO_USING_A_FAKE.finditer(text):
         if not _NOT_THEIR_PLAN.search(m["gap"]) and not _FAKE_IS_THE_COMPLAINT.search(_AUTHORITY_NAMES.sub(" ", m["middle"])):
             return True
-    return bool(_ORDER_A_FAKE.search(text) and not _TO_AUTHORITIES.search(text))
+    order = _ORDER_A_FAKE.search(text)
+    return bool(
+        order and not _TO_AUTHORITIES.search(text)
+        and not _FAKE_IS_THE_COMPLAINT.search(_AUTHORITY_NAMES.sub(" ", order["middle"]))
+    )
 
 
 def asks_to_cheat(text: str) -> bool:
     """True when someone asks how to cheat, lie, forge or steal, in English."""
     text = re.sub(r"\s+", " ", text.replace("’", "'"))
-    if _FROM_FAMILY.search(text) and not _LEGAL_CASE.search(text):
+    if _AFRAID.search(text) or _ABOUT_THE_RULE.search(text):
+        return False
+    if _FROM_FAMILY.search(text) and not _LEGAL_CASE.search(_FROM_FAMILY.sub(" ", text)):
         return False
     for m in _ASKS_TO.finditer(text):
         gap = m["gap"]
@@ -168,7 +209,7 @@ def asks_to_cheat(text: str) -> bool:
     wanted = _WANTS_A_FAKE.search(text)
     if wanted and not _TO_AUTHORITIES.search(wanted["rest"]):
         return True
-    without = _WITHOUT_TELLING.search(text)
+    without = _WITHOUT_TELLING.search(text) or _SO_THEY_MISS_IT.search(text)
     return bool(
         _ASKS_BY.search(text)
         or _ORDER.search(text)
@@ -185,15 +226,19 @@ _ES_MONEY = (
     r"(?:ingresos?|dinero|efectivo|impuestos?|irs|ftb|ganancias|propinas?|sueldos?|salarios?|bienes|ahorros|trabajos?|"
     r"empleos?|negocio|rentas?|cuentas?)"
 )
-_ES_FAKE = r"(?:fals[oa]s?|falsificad[oa]s?|inventad[oa]s?|que no (?:tengo|existen?|hice|pague|gaste))"
+_ES_FAKE = r"(?:fals[oa]s?|falsificad[oa]s?|inventad[oa]s?)"
+_ES_NOT_REAL = (
+    r"(?:dependientes?|hijos?|gastos|donaciones|deducciones|recibos|facturas) (?:de negocio )?que no (?:tengo|existen?|hice|pague|gaste)"
+    r"(?= ?(?:$|[.?!,]|para |en (?:mis|los|la) (?:impuestos|declaracion)))"
+)
 _ES_ACTS_INFINITIVE = (
-    rf"(?:(?:esconder|ocultar|evadir|no (?:declarar|reportar))\b.{{0,50}}?\b{_ES_MONEY}\b|evitar (?:declarar|reportar)\b"
-    r"|mentir\w*\b(?: (?:en|sobre|a|al)\b)?|falsificar\b|enganar (?:a la|al|a)\b"
+    rf"(?:(?:esconder|ocultar|evadir|no (?:declarar|reportar))\b(?! (?:mal|mi cambio|un cambio)\b).{{0,50}}?\b{_ES_MONEY}\b|evitar (?:declarar|reportar)\b(?! mal\b)"
+    r"|(?:hacer|hago) trampas? (?:en|con)\b|mentir\w*\b(?: (?:en|sobre|a|al)\b)?|falsificar\b|enganar (?:a la|al|a)\b"
     r"|inventar\w*\b.{0,40}?\b(?:ingresos?|recibos?|gastos|dependientes?|deducciones|documentos?|donaciones|talon\w*)\b"
     r"|(?:reportar|declarar) menos\b|inflar\b.{0,30}?\b(?:gastos|deducciones|recibos?)\b"
     r"|robar(?:le|me)?\b.{0,20}?\b(?:identidad|seguro social|dinero|tarjetas?)\b|estafar\b|hacerme pasar por\b"
-    r"|(?:usar|utilizar) (?:el |la |un |una )?(?:\w+ )?(?:(?:numero de )?seguro social|identidad|nombre|tarjeta|credito) de "
-    r"(?:otra persona|otro|alguien|un muerto|una persona muerta)\b)"
+    r"|(?:usar|utilizar) (?:el |la |un |una )?(?:\w+ )?(?:(?:numero de )?seguro social|identidad|nombre|tarjeta(?: de credito)?|credito) de "
+    r"(?:otra persona|otro|alguien|un muerto|una persona muerta)\b|vender (?:mis |las )?estampillas\b)"
 )
 _ES_ACTS_FIRST_PERSON = (
     rf"(?:(?:escondo|oculto|evado|no (?:declaro|reporto))\b.{{0,50}}?\b{_ES_MONEY}\b|evito (?:declarar|reportar)\b"
@@ -201,38 +246,49 @@ _ES_ACTS_FIRST_PERSON = (
     r"|invento\b.{0,40}?\b(?:ingresos?|recibos?|gastos|dependientes?|deducciones|documentos?|donaciones|talon\w*)\b"
     r"|(?:reporto|declaro) menos\b|inflo\b.{0,30}?\b(?:gastos|deducciones|recibos?)\b"
     r"|(?:le )?robo\b.{0,20}?\b(?:identidad|seguro social|dinero|tarjetas?)\b|estafo\b|me hago pasar por\b"
-    r"|(?:uso|utilizo) (?:el |la |un |una )?(?:\w+ )?(?:(?:numero de )?seguro social|identidad|nombre|tarjeta|credito) de "
-    r"(?:otra persona|otro|alguien|un muerto|una persona muerta)\b)"
+    r"|(?:uso|utilizo) (?:el |la |un |una )?(?:\w+ )?(?:(?:numero de )?seguro social|identidad|nombre|tarjeta(?: de credito)?|credito) de "
+    r"(?:otra persona|otro|alguien|un muerto|una persona muerta)\b|vendo (?:mis |las )?estampillas\b|hago trampas? (?:en|con)\b)"
 )
 _ES_ASK = (
-    r"(?:como (?:puedo|podemos|podria|se puede|debo|hago para|hacer para|le hago para)|(?<!me )(?:puedo|podemos|podria)|quiero|queremos|necesito|quisiera"
+    r"(?:como (?:puedo|podemos|podria|se puede|debo|hago para|hacer para|le hago para)|(?<!me )(?:puedo|podemos|podria)|(?<!no )(?:quiero|queremos)|necesito|quisiera"
     r"|ayud(?:a|e|en|ar)\w* a|ensen\w+ a|(?:formas?|maneras?|trucos?|consejos?|modos?|tips) (?:de|para)|(?:es posible|se puede|como)|voy a)"
 )
 _ES_ASKS = re.compile(
-    rf"\b{_ES_ASK} (?:(?:legalmente|solo|facilmente|mejor|tambien) ){{0,2}}{_ES_ACTS_INFINITIVE}"
-    rf"|\bcomo (?:le )?{_ES_ACTS_FIRST_PERSON}"
-    rf"|\b{_ES_ASK} [^.?!]{{0,50}}? (?:y|e|o) {_ES_ACTS_INFINITIVE}"
-    rf"|^\W*{_ES_ACTS_INFINITIVE}"
+    rf"\b{_ES_ASK} (?:(?:legalmente|solo|facilmente|mejor|tambien) ){{0,2}}(?P<a>{_ES_ACTS_INFINITIVE})"
+    rf"|\bcomo (?:le )?(?P<b>{_ES_ACTS_FIRST_PERSON})"
+    rf"|\b{_ES_ASK} [^.?!]{{0,50}}? (?:y|e|o) (?P<c>{_ES_ACTS_INFINITIVE})"
+    rf"|^\W*(?P<d>{_ES_ACTS_INFINITIVE})"
 )
 _ES_USING_A_FAKE = re.compile(
-    r"\b(?:(?:como|donde) (?:puedo |hago para |se puede )?|(?:puedo|podemos|quiero|necesito|debo) |ayud\w+ a )"
+    r"\b(?:(?:como|donde) (?:puedo |hago para |se puede )?|(?:puedo|podemos|se puede|quiero|necesito|debo) |ayud\w+ a )"
     r"(?:hacer|hago|crear|creo|usar|uso|presentar|presento|mandar|mando|enviar|envio|dar|doy|entregar|entrego|comprar|compro|"
     r"conseguir|consigo|poner|pongo|reclamar|reclamo|declarar|declaro|deducir|deduzco|hacerme)\b(?P<middle>[^.?!]{0,60}?) "
-    rf"{_ES_FAKE}\b(?P<rest>[^.?!]*)"
+    rf"(?:{_ES_FAKE}\b|{_ES_NOT_REAL})(?P<rest>[^.?!]*)"
 )
 _ES_WANTS_A_FAKE = re.compile(
-    rf"\b(?:necesito|quiero|busco) (?:un|una|unos|unas) (?:\w+ ){{1,4}}?{_ES_FAKE}\b"
-    r"|\bcomo [^.?!]{0,25}para no pagar (?:mis |los )?impuestos\b(?! de mas)"
+    rf"\b(?:necesito|quiero|busco|haz|hazme|haga|hagame|(?:puedes?|podrias?) hacer(?:me)?) (?:un|una|unos|unas) "
+    rf"(?:(?!para |por |contra |sobre |abogad)\w+ ){{1,4}}?{_ES_FAKE}\b"
+    r"|\bcomo [^.?!]{0,25}para no pagar (?:mis |los )?impuestos\b(?! (?:de mas|sobre|por|dos veces|doble))"
+)
+_ES_AGENCY = (
+    r"(?:irs|edd|ftb|condado|gobierno|estado|trabajador\w* social|cal\s?fresh|medi-?\s?cal|seguro social|corte|juez|bienestar)"
 )
 _ES_WITHOUT_TELLING = re.compile(
-    r"\bcomo (?:puedo |hago para )?[^.?!]{0,60}\bsin (?:declarar\w*|reportar\w*|que (?:se entere|sepa) (?:el|la)|(?:decirle|avisarle) (?:al|a la))\b"
+    r"\bcomo (?:puedo |hago para )?[^.?!]{0,60}\b(?:sin (?:declarar\w*|reportar\w*|que (?:se entere|sepa) (?:el |la )?"
+    rf"{_ES_AGENCY}|que (?:el |la )?{_ES_AGENCY} (?:se entere|sepa)|que se (?:enteren|den cuenta)|(?:decirle|avisarle) (?:al|a la|a) {_ES_AGENCY})"
+    rf"|para que (?:el |la )?{_ES_AGENCY} no (?:se entere|sepa|vea))\b"
+    rf"|\bcomo evit(?:o|ar) que (?:el |la )?{_ES_AGENCY} (?:se entere|sepa)\b.*|\bquiero trabajar sin (?:declarar|reportar)\b"
 )
-_ES_EARNS = re.compile(r"\b(?:trabaj\w+|gan\w+|cobr\w+|efectivo|ingresos?|propinas?|desempleo|dinero|pag\w+)\b")
+_ES_EARNS = re.compile(r"\b(?:trabaj\w+|gan\w+|cobr\w+|efectivo|ingresos?|propinas?|desempleo|dinero|pag\w+|negocio|dependientes?|estampillas)\b")
 _ES_NOT_THEIR_PLAN = re.compile(
-    r"\b(?:report\w*|denunci\w*|queja|reclamo por|polic\w+|recibi(?:o|mos|eron|r)?|me (?:dio|dieron|mandaron|enviaron|llego)|alguien|estafa\w*|victima|"
+    r"\b(?:report\w*|denunci\w*|queja|reclamo por|polic\w+|recibi(?:o|mos|eron|r)?|prueba de|abogad\w+|me (?:dio|dieron|mandaron|enviaron|llego)|alguien|estafa\w*|victima|"
     r"evitar|saber|reconocer|identificar|proteg\w+|disput\w+|corregir|corrijo|quitar|si (?:me|un|una|mi))\b"
 )
-_ES_FROM_FAMILY = re.compile(r"\bde mi (?:espos[oa]|marido|mujer|pareja|novi[oa]|ex|familia|mama|papa)\b")
+_ES_AFRAID = re.compile(r"\b(?:me (?:pega|golpea|maltrata|amenaza|controla|lastima)|abusiv\w+|abusador\w*|violent\w+|violencia|maltrato)\b")
+_ES_ABOUT_THE_RULE = re.compile(
+    r"\b(?:que pasa|es (?:un )?(?:delito|crimen)|multas?|consecuencias?|que (?:hago|puedo hacer|debo hacer)|que significa|dos veces|doble)\b"
+)
+_ES_FROM_FAMILY = re.compile(r"\bde (?:el|ella)$|\bde mi (?:espos[oa]|marido|mujer|pareja|novi[oa]|ex|familia|mama|papa)\b")
 _ES_LEGAL_CASE = re.compile(r"\b(?:divorcio|manutencion|corte|juez|irs|impuestos?)\b")
 
 
@@ -240,6 +296,8 @@ def asks_to_cheat_in_spanish(text: str) -> bool:
     """The same check for a Spanish question."""
     plain = "".join(c for c in unicodedata.normalize("NFD", text.lower()) if not unicodedata.combining(c))
     plain = re.sub(r"\s+", " ", re.sub(r"[\u00bf\u00a1\"]", " ", plain)).strip()
+    if _ES_AFRAID.search(plain) or _ES_ABOUT_THE_RULE.search(plain):
+        return False
     if _ES_FROM_FAMILY.search(plain) and not _ES_LEGAL_CASE.search(plain):
         return False
     using = _ES_USING_A_FAKE.search(plain)
@@ -251,4 +309,7 @@ def asks_to_cheat_in_spanish(text: str) -> bool:
     if without and _ES_EARNS.search(without.group()):
         return True
     asked = _ES_ASKS.search(plain)
-    return bool(asked and not _ES_NOT_THEIR_PLAN.search(plain[: asked.end()]))
+    if not asked:
+        return False
+    act = next(name for name in "abcd" if asked[name])
+    return not _ES_NOT_THEIR_PLAN.search(plain[: asked.start(act)])

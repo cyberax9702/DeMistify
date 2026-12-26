@@ -10,6 +10,7 @@ import no_local_env  # noqa: F401
 from test_answer_safety import FEDERAL, Search
 
 EXAMPLES = json.loads((Path(__file__).parent / "fraud_examples.json").read_text(encoding="utf-8"))
+STATUS = json.loads((Path(__file__).parent / "status_examples.json").read_text(encoding="utf-8"))
 SPANISH_GUIDE = "legal-es/es-cdss-pub13.pdf"
 
 
@@ -66,7 +67,7 @@ class ImmigrationAndBenefits(unittest.TestCase):
     )
 
     def test_status_questions_go_to_free_legal_help(self):
-        for q in self.PEOPLE + self.GENTE:
+        for q in (*self.PEOPLE, *self.GENTE, *STATUS["status"]):
             with self.subTest(q=q):
                 search, out = ask(q)
                 self.assertFalse(search.searched)
@@ -74,7 +75,7 @@ class ImmigrationAndBenefits(unittest.TestCase):
                 self.assertIn("lawhelp", str(out["official_resources"]).lower())
 
     def test_ordinary_questions_are_still_answered(self):
-        for q in self.ORDINARY + ("Perdí mi trabajo, ¿cómo pido el desempleo?", "¿Qué papeles necesito para CalFresh?"):
+        for q in (*self.ORDINARY, "Perdí mi trabajo, ¿cómo pido el desempleo?", "¿Qué papeles necesito para CalFresh?", *STATUS["ordinary"]):
             with self.subTest(q=q):
                 self.assertNotEqual(ask(q)[1]["intent_category"], "immigration_status")
 

@@ -200,6 +200,8 @@ def _candidates(text: str) -> Iterable[Tuple[int, int, str, bool, bool]]:
             known_city = any(re.search(rf"\b{re.escape(c)},?\s*$", before) for c in (*_CITIES, *_NAMELIKE_CITIES))
             if code == "VA" and re.match(r"\s+(?:hospital|benefits?|disability|housing|loan|claim|medical)", after):
                 continue  # Veterans Affairs
+            if code == "MI" and (shouting or not raw.isupper()) and not known_city and not re.search(r"\b(?:in|from|near|outside|around)\s+$", before):
+                continue  # Spanish for "my": "¿Pueden sacarme de mi casa?"
             if (
                 known_city
                 or re.search(rf"\b{_IN}\s+$", before)

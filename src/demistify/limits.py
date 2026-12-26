@@ -2,7 +2,7 @@
 
 Every search and every answer Google writes is paid for. Three limits stop the bill from running away:
 - a question makes at most CALLS_PER_QUESTION paid calls, however busy Google is
-- one address can ask only so many questions a minute and a day
+- one address can ask only so many questions a minute and cause only so many paid calls a day
 - the whole site makes at most DAILY_SEARCH_LIMIT paid calls a day, counted across all servers
 
 Days are UTC. Addresses stay in memory, are never written down, and are forgotten when unused.
@@ -16,6 +16,7 @@ import logging
 import threading
 import time
 from collections import deque
+from contextvars import ContextVar
 from datetime import datetime, timezone
 from typing import Any, Callable, Deque, Dict, Optional, Set
 
@@ -23,7 +24,8 @@ logger = logging.getLogger(__name__)
 
 CALLS_PER_QUESTION = 3
 SECONDS_PER_QUESTION = 45  # Cloud Run cuts a request off at 60
-MAX_SERVERS = 3  # --max-instances in scripts/deploy_cloud_run.sh
+# Set while a visitor's question is answered, to count each paid call against that visitor
+on_paid_call: ContextVar[Optional[Callable[[], object]]] = ContextVar("on_paid_call", default=None)
 
 
 class DailyLimitReached(RuntimeError):
@@ -106,12 +108,17 @@ class DistinctPerDay:
 class DailyCalls:
     """The whole site's paid calls for one day.
 
-    Servers come and go, so the count lives in the private feedback bucket. Each server takes calls
-    from it in small blocks, which keeps the writes few. When the bucket can't be reached, each
-    server falls back to its own share of the limit, so the site stays up and the cost stays capped.
+    Servers come and go, so the count lives in the private feedback bucket. A server takes one call
+    at a time from it, and larger blocks only while it is busy: a server that stops loses the calls
+    it took and did not use, and on a quiet day that must not use up the limit.
+
+    When the bucket can't be reached, a server may make a tenth of the limit on its own, and adds
+    those calls to the count once it can. Each server that starts during an outage gets that tenth,
+    so the total is a firm limit only while storage works.
     """
 
-    BLOCK = 20
+    BLOCK = 16
+    BUSY_SECONDS = 10
 
     def __init__(self, limit: int, backend: Any, *, day: Callable[[], str] = utc_day) -> None:
         self.limit = limit
@@ -120,7 +127,11 @@ class DailyCalls:
         self._lock = threading.Lock()
         self._today = ""
         self._left = 0  # taken from the shared count, not used yet
+        self._block = 1
+        self._reserved_at = float("-inf")
         self._own = 0  # calls made on this server's own share
+        self._owed = 0  # of those, the ones not in the shared count yet
+        self._started = ""  # the day whose count exists for certain
         self._spent = False
         self._retry_at = 0.0
 
@@ -129,35 +140,41 @@ class DailyCalls:
         with self._lock:
             today = self._day()
             if today != self._today:
-                self._today, self._left, self._own, self._spent, self._retry_at = today, 0, 0, False, 0.0
+                self._today, self._left, self._own, self._owed, self._spent, self._retry_at = today, 0, 0, 0, False, 0.0
             if self._left == 0 and not self._spent and time.monotonic() >= self._retry_at:
                 self._reserve(today)
             if self._left > 0:
                 self._left -= 1
                 return
-            if not self._spent and self._own < self.limit // MAX_SERVERS:
+            if not self._spent and self._own < max(1, self.limit // 10):
                 self._own += 1
+                self._owed += 1
                 return
             raise DailyLimitReached
 
     def _reserve(self, today: str) -> None:
         taken = 0
+        now = time.monotonic()
+        busy = now - self._reserved_at < self.BUSY_SECONDS
+        self._block = min(self.BLOCK, self._block * 2) if busy else 1
 
         def change(raw: str) -> str:
             nonlocal taken
-            used = int(json.loads(raw)["calls"])
-            taken = max(0, min(self.BLOCK, self.limit - used))
+            used = int(json.loads(raw)["calls"]) + self._owed
+            taken = max(0, min(self._block, self.limit - used))
             return json.dumps({"calls": used + taken})
 
         try:
-            self.backend.create(today, json.dumps({"calls": 0}))
+            if self._started != today:
+                self.backend.create(today, json.dumps({"calls": 0}))
+                self._started = today
             if self.backend.update(today, change) is None:
                 raise ValueError("The daily count is missing.")
         except Exception as exc:  # noqa: BLE001 - whatever went wrong, the server's own share applies
             logger.error("Daily call count unavailable: %s", type(exc).__name__)
             self._retry_at = time.monotonic() + 60
             return
-        self._left, self._spent = taken, taken == 0
+        self._left, self._spent, self._owed, self._reserved_at = taken, taken == 0, 0, now
 
 
 class QuestionCalls:
@@ -184,4 +201,6 @@ class QuestionCalls:
     def take(self) -> None:
         if self.daily is not None:
             self.daily.take()
+        if count := on_paid_call.get():
+            count()
         self.left -= 1

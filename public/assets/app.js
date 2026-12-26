@@ -172,7 +172,8 @@ function loadSavedAnswers() {
   try {
     const raw = safeStorageGet(STORAGE_KEYS.savedAnswers, "[]");
     const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed : [];
+    return Array.isArray(parsed)
+      ? parsed.filter((x) => x && typeof x.question === "string" && x.result && typeof x.result === "object") : [];
   } catch {
     return [];
   }
@@ -332,9 +333,9 @@ function renderAnswer(question, data, moveFocus = true) {
     checkedState = {};
   }
   // Each tick is saved with the words of its step. The same question can come back with other steps,
-  // and a tick saved by position would mark a step nobody has done. Ticks saved by position before
-  // this change match no step, so they are dropped.
-  const ticked = new Set(Object.keys(checkedState).filter((step) => checkedState[step] === true && checklist.includes(step)));
+  // and a tick saved by position would mark a step nobody has done. Ticks on steps that are not in
+  // this answer are kept: a saved answer can still show them. Old ticks saved by position are dropped.
+  const ticked = new Set(Object.keys(checkedState).filter((step) => checkedState[step] === true && !/^\d+$/.test(step)));
 
   checklist.forEach((itemText, idx) => {
     const id = `chk-${idx}`;
@@ -443,6 +444,8 @@ async function submitQuestion(event) {
   // On-device PII shield: block high-risk IDs BEFORE leaving the browser
   const piiCheck = updateClientPiiBanner();
   if (piiCheck.hasHighRisk) {
+    hideAnswer();
+    els.errorBanner.hidden = true;
     els.scrubPiiBtn.focus();
     return;
   }
@@ -546,6 +549,8 @@ function installClosedByFallback() {
 }
 
 function init() {
+  // First, so that nothing that goes wrong below can make the browser submit the form by itself
+  els.form.addEventListener("submit", submitQuestion);
   installClosedByFallback();
 
   document.addEventListener("click", (e) => {
@@ -564,8 +569,8 @@ function init() {
   renderSavedAnswers();
 
   els.scratchpad.addEventListener("input", () => {
-    safeStorageSet(STORAGE_KEYS.scratchpad, els.scratchpad.value);
-    els.scratchpadStatus.textContent = t("Saved privately on this device.");
+    const kept = safeStorageSet(STORAGE_KEYS.scratchpad, els.scratchpad.value);
+    els.scratchpadStatus.textContent = kept ? t("Saved privately on this device.") : "";
   });
 
   els.questionInput.addEventListener("input", updateClientPiiBanner);
@@ -578,11 +583,9 @@ function init() {
     announce(t("Personal numbers removed from your question."));
   });
 
-  els.form.addEventListener("submit", submitQuestion);
-
   els.starterContainer.addEventListener("click", (e) => {
     const btn = e.target.closest("button.chip-btn");
-    if (!btn) return;
+    if (!btn || isSubmitting) return; // the box must keep showing the question being answered
     const jur = btn.getAttribute("data-jur");
     if (jur) setSelectedJurisdiction(jur);
     els.questionInput.value = btn.textContent.trim();
@@ -601,9 +604,9 @@ function init() {
       result: currentResult,
       savedAtLabel: new Date().toLocaleDateString(),
     });
-    safeStorageSet(STORAGE_KEYS.savedAnswers, JSON.stringify(filtered.slice(0, 20)));
+    const kept = safeStorageSet(STORAGE_KEYS.savedAnswers, JSON.stringify(filtered.slice(0, 20)));
     renderSavedAnswers();
-    announce(t("Saved explanation privately on this device."));
+    if (kept) announce(t("Saved explanation privately on this device."));
   });
 
   // Native <dialog> modals
