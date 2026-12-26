@@ -85,7 +85,9 @@ const ES = {
   "Keep My Data": "Conservar mis datos",
   "Clear Everything": "Borrar todo",
   "Comments and feature requests": "Comentarios y sugerencias",
-  "Everyone testing this site can read and edit these. Unlike your questions, they are saved on our server, so leave out personal details.": "Todos los que prueban este sitio pueden leerlos y editarlos. A diferencia de sus preguntas, se guardan en nuestro servidor; no incluya datos personales.",
+  // "y editarlos" was taken out, because only the writer can edit now. A person still needs to write
+  // the sentence that says so (docs/SPANISH_REVIEW.md).
+  "Everyone testing this site can read these. Unlike your questions, they are saved on our server, so leave out personal details.": "Todos los que prueban este sitio pueden leerlos. A diferencia de sus preguntas, se guardan en nuestro servidor; no incluya datos personales.",
   "Type": "Tipo",
   "Comment": "Comentario",
   "Feature request": "Sugerencia",

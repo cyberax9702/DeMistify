@@ -10,8 +10,9 @@ import argparse
 import json
 import logging
 import sys
+from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Tuple
 
 import requests
 from google.api_core import exceptions as gcp_exceptions
@@ -23,7 +24,13 @@ SRC_DIR = PROJECT_ROOT / "src"
 if str(SRC_DIR) not in sys.path:
     sys.path.insert(0, str(SRC_DIR))
 
-from demistify.config import GCPConfig  # noqa: E402
+from demistify.config import GCPConfig, load_manifest_collections  # noqa: E402
+from demistify.source_checks import (  # noqa: E402
+    listed_document,
+    prepare_payload,
+    provenance,
+    withdrawn_reason,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -125,6 +132,47 @@ def discover_document_files(local_dir: Path) -> List[Path]:
     return valid_files
 
 
+def check_documents(
+    prefix: str, files: List[Path], *, allow_unlisted: bool = False
+) -> Tuple[List[Tuple[Path, bytes, Dict[str, str]]], List[Dict[str, str]]]:
+    """Put each file through the checks the automated loader uses.
+
+    Returns (files ready to index with their details, files refused with the reason).
+    """
+    ready: List[Tuple[Path, bytes, Dict[str, str]]] = []
+    refused: List[Dict[str, str]] = []
+    for path in files:
+        doc = listed_document(prefix, path.name)
+        reason = withdrawn_reason(prefix, path.name)
+        if reason:
+            problem = f"Taken off the list: {reason}"
+        elif doc is None and not allow_unlisted:
+            problem = "Not listed in data/manifests/sources.json, so an answer could not link to it"
+        else:
+            payload, problem = prepare_payload(
+                doc or {"filename": path.name, "title": path.stem}, path.read_bytes()
+            )
+        if problem:
+            logger.warning("Refusing %s: %s", path.name, problem)
+            refused.append({"filename": path.name, "reason": problem})
+        else:
+            saved_on = datetime.fromtimestamp(path.stat().st_mtime, timezone.utc)
+            ready.append((path, payload, provenance(doc or {}, payload, "saved copy", when=saved_on)))
+    return ready, refused
+
+
+def _extensions_to_import(prefix: str, present: List[str], mode: str) -> List[str]:
+    """Full mode drops from the index whatever the import doesn't name, so name every kind there is."""
+    if mode.lower() != "full":
+        return present
+    listed = {
+        Path(d["filename"]).suffix.lower()
+        for c in load_manifest_collections() if c.get("prefix") == prefix
+        for d in c.get("documents", [])
+    }
+    return sorted(set(present) | (listed & set(ALLOWED_EXTENSIONS)))
+
+
 # Backwards-compatible alias
 discover_pdf_files = discover_document_files
 
@@ -193,36 +241,41 @@ def upload_and_index_local_pdfs(
     wait_for_completion: bool = True,
     storage_client: Optional[Any] = None,
     de_client: Optional[Any] = None,
+    allow_unlisted: bool = False,
 ) -> Dict[str, Any]:
     """Upload validated PDF/HTML docs from local_dir to GCS and trigger Discovery Engine import."""
     cfg = config or GCPConfig()
     normalized_prefix = prefix if prefix.endswith("/") else f"{prefix}/"
-    doc_files = discover_document_files(local_dir)
-    present_exts = sorted({p.suffix.lower() for p in doc_files}) or [".pdf"]
+    ready, refused = check_documents(
+        normalized_prefix, discover_document_files(local_dir), allow_unlisted=allow_unlisted
+    )
+    present_exts = sorted({p.suffix.lower() for p, _, _ in ready}) or [".pdf"]
     import_payload = build_import_request(
         config=cfg,
         prefix=normalized_prefix,
         mode=mode,
-        extensions=present_exts,
+        extensions=_extensions_to_import(normalized_prefix, present_exts, mode),
         de_client=de_client,
     )
 
-    if not doc_files:
+    if not ready:
         return {
             "dry_run": dry_run,
             "mode": mode.lower(),
             "uploaded_files": [],
+            "refused": refused,
             "import_request": import_payload,
             "operation_name": None,
-            "status": "no_files_found",
+            "status": "all_files_refused" if refused else "no_files_found",
         }
 
-    planned_blobs = [f"{normalized_prefix}{p.name}" for p in doc_files]
+    planned_blobs = [f"{normalized_prefix}{p.name}" for p, _, _ in ready]
     if dry_run:
         return {
             "dry_run": True,
             "mode": mode.lower(),
             "uploaded_files": planned_blobs,
+            "refused": refused,
             "import_request": import_payload,
             "operation_name": None,
             "status": "dry_run",
@@ -233,11 +286,13 @@ def upload_and_index_local_pdfs(
         bucket = s_client.bucket(cfg.bucket_name)
         uploaded: List[str] = []
 
-        for doc_path in doc_files:
+        for doc_path, payload, details in ready:
             gcs_path = f"{normalized_prefix}{doc_path.name}"
             blob = bucket.blob(gcs_path)
             blob.content_type = CONTENT_TYPES[doc_path.suffix.lower()]
-            blob.upload_from_filename(str(doc_path))
+            blob.metadata = details
+            # The checked copy, with web menus taken out, and not the file as it was saved
+            blob.upload_from_string(payload, content_type=blob.content_type)
             uploaded.append(gcs_path)
             logger.info("Uploaded gs://%s/%s (%s)", cfg.bucket_name, gcs_path, blob.content_type)
 
@@ -256,6 +311,7 @@ def upload_and_index_local_pdfs(
             "dry_run": False,
             "mode": mode.lower(),
             "uploaded_files": uploaded,
+            "refused": refused,
             "import_request": import_payload,
             "operation_name": op_name,
             "status": "started",
@@ -311,6 +367,11 @@ def parse_args(argv: Optional[List[str]] = None) -> argparse.Namespace:
         help="Validate files and print planned upload/import actions without calling GCP.",
     )
     parser.add_argument(
+        "--allow-unlisted",
+        action="store_true",
+        help="Accept files that data/manifests/sources.json does not list. The other checks still apply.",
+    )
+    parser.add_argument(
         "--no-wait",
         action="store_true",
         help="Return immediately after starting the Discovery Engine import operation.",
@@ -327,9 +388,10 @@ def main(argv: Optional[List[str]] = None) -> int:
         mode=args.mode,
         dry_run=args.dry_run,
         wait_for_completion=not args.no_wait,
+        allow_unlisted=args.allow_unlisted,
     )
     print(json.dumps(summary, default=str, indent=2))
-    return 0
+    return 1 if summary.get("refused") else 0
 
 
 if __name__ == "__main__":

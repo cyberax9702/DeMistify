@@ -67,13 +67,19 @@ flowchart LR
 
 Free AI apps fail fast if bots or viral spikes burn through API budgets. Build cost ceilings into the architecture before launch:
 
-| Layer | Control | Goal |
+**In the code today** (`src/demistify/limits.py`, `src/demistify/api/app.py`):
+
+| Control | Limit | Setting |
 |---|---|---|
-| **Edge / Bot Defense** | Firebase App Check (reCAPTCHA Enterprise / Turnstile) | Block automated scrapers from hitting LLM endpoints |
-| **Rate Limiting** | Per-IP sliding window (e.g., 15 req/min, 60 req/day) + global daily query cap | Prevent single-actor abuse while remaining generous to real humans |
-| **Caching** | Normalized FAQ + semantic cache (Firestore or Redis) keyed by `(jurisdiction, normalized_question, corpus_version)` | Serve top repeat public questions (standard deduction, IRA limits, filing deadlines) at near-$0 marginal cost |
-| **Model Efficiency** | Gemini 2.5 Flash + bounded context window (`max_output_tokens <= 900`) | High quality plain-language synthesis at a fraction of Pro-tier cost |
-| **Hard Billing Guard** | Cloud Run `--max-instances` cap + GCP Billing Budget alerts + automated Pub/Sub kill-switch into read-only FAQ mode | Guarantee you can never receive a runaway cloud bill |
+| Paid Google calls for one question, retries included | 3 calls and 45 seconds | `CALLS_PER_QUESTION` in `limits.py` |
+| Paid Google calls for the whole site in a UTC day, counted across servers in the feedback bucket | 1,000 | `DAILY_SEARCH_LIMIT` |
+| Questions from one address, counted on each server | 15 a minute and 60 in 24 hours | `RATE_LIMIT_PER_MINUTE`, `DAILY_QUESTIONS_PER_VISITOR` |
+| Repeat questions | Answered from memory for an hour, at no cost | `FAQ_CACHE_TTL_SECONDS` |
+| Servers | 3 at most | `--max-instances` in `deploy_cloud_run.sh` |
+
+People behind one shared address, such as a library, share its limit. Crisis lines always show, whatever limit is reached.
+
+**Planned, not built:** a bot check (Firebase App Check or Turnstile), a shared cache, and an automatic cutoff when a billing budget is reached. **Set a Google Cloud budget alert by hand before the site goes public.** An alert only sends an email. The daily limit is what stops the spending.
 
 ---
 

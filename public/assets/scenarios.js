@@ -52,6 +52,12 @@
     message.scrollIntoView({ block: "nearest" });
   }
 
+  // Nothing here is needed until someone opens the tab
+  await new Promise((opened) => {
+    document.addEventListener("demistify:tab", (event) => {
+      if (event.detail === "tests") opened();
+    });
+  });
   const scenarios = await (await fetch("/assets/scenarios.json")).json();
   let group = "";
   for (const s of scenarios) {

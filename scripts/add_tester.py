@@ -2,6 +2,10 @@
 """Invite a tester and email them their code from your Gmail.
 
     python scripts/add_tester.py "First name" their@email [--spanish]
+    python scripts/add_tester.py "Your name" --admin
+
+--admin makes a code for you: enter it as your tester code on the site and you can change or
+remove any feedback.
 
 Needs GMAIL_ADDRESS and GMAIL_APP_PASSWORD in .env. Without them (or without an
 email) the code is only printed. The email address is not stored.
@@ -19,11 +23,12 @@ args = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.Raw
 args.add_argument("name")
 args.add_argument("email", nargs="?")
 args.add_argument("--spanish", action="store_true", help="fluent in Spanish")
+args.add_argument("--admin", action="store_true", help="may change and remove any feedback")
 a = args.parse_args()
 load_dotenv_file()
 bucket = os.environ.get("FEEDBACK_BUCKET") or "gv-mutation-e6d172-demistify-feedback"
 tracker = ScenarioTracker(BucketBackend(bucket, "testers"), BucketBackend(bucket, "results"))
-code = tracker.invite(a.name, ["en", "es"] if a.spanish else ["en"])
+code = tracker.invite(a.name, ["en", "es"] if a.spanish else ["en"], admin=a.admin)
 print(f"{a.name}: {code}")
 
 sender = os.environ.get("GMAIL_ADDRESS")

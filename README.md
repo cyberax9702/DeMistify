@@ -80,6 +80,10 @@ python scripts/seed_gov_legal_docs.py
 # Or upload locally downloaded PDFs / HTML booklets (e.g., California FTB)
 python scripts/upload_local_docs.py --prefix tax-ca/ --local-dir data/raw/tax-ca --dry-run
 python scripts/upload_local_docs.py --prefix tax-ca/ --local-dir data/raw/tax-ca --mode incremental
+
+# See how old each guide is, and what is indexed but no longer listed
+python scripts/seed_gov_legal_docs.py --dates
+python scripts/seed_gov_legal_docs.py --remove-unlisted --dry-run
 ```
 
 ### 4. Test & Launch
@@ -95,16 +99,21 @@ python -m unittest discover -s test -v
 
 ## Deploy to Google Cloud Run (Free-Tier / Scale-to-Zero Friendly)
 
+Set `SITE_PASSWORD` in `.env`, then:
+
 ```bash
-gcloud run deploy demistify \
-  --source . \
-  --region us-central1 \
-  --min-instances 0 \
-  --max-instances 3 \
-  --set-env-vars "GCP_PROJECT_ID=...,DISCOVERY_ENGINE_ID=...,SYNTHESIS_BACKEND=discoveryengine,DATA_STORE_TAX_FED=...,DATA_STORE_TAX_CA=..."
+./scripts/deploy_cloud_run.sh
 ```
 
-See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for Firebase App Check bot defense, FAQ caching, and billing-budget circuit breakers before opening a public deployment.
+The script puts the new version at a separate address, runs `scripts/check_live.py` against it, and only then sends visitors to it. If a check fails, visitors keep the old version.
+
+**The site needs a password.** On a server it refuses to start without `SITE_PASSWORD`, unless `SITE_PUBLIC=true` says the site is meant to be open. Before you set that:
+
+1. Set a [budget alert](https://console.cloud.google.com/billing/budgets) for the project.
+2. Check the daily limits in `.env` (`DAILY_SEARCH_LIMIT`, `DAILY_QUESTIONS_PER_VISITOR`).
+3. Finish the Spanish review in [docs/SPANISH_REVIEW.md](docs/SPANISH_REVIEW.md).
+
+See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for what limits the cost today and what is still planned.
 
 ---
 

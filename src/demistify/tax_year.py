@@ -125,6 +125,31 @@ def plan_years(question: str, available: Iterable[int]) -> YearPlan:
     return YearPlan(found, notice, LATEST_TAX_YEAR if newer else None)
 
 
+def california_plan(question: str, held: Iterable[int]) -> Optional[YearPlan]:
+    """The years to answer from when only California's tax documents are searched.
+
+    None when no year was asked about. Each California document has its year in sources.json, and
+    only a few are for 2026, so a question about 2026 that they don't cover falls back to 2025.
+    """
+    asked = split_years(question)[0]
+    if not asked:
+        return None
+    held = sorted(set(held))
+    found = tuple(y for y in asked if y in held)
+    if not found:
+        return YearPlan((), (
+            f"Demistify holds California tax documents for {_listed(held)} only, "
+            f"so it can't answer for {_listed(asked)}."
+        ))
+    missing = [y for y in asked if y not in found]
+    return YearPlan(
+        found,
+        f"This answer uses California documents for tax year {_listed(found)}."
+        + (f" Demistify does not hold {_listed(missing)}." if missing else ""),
+        None if LATEST_TAX_YEAR in found else LATEST_TAX_YEAR,
+    )
+
+
 def search_filter(years: Iterable[int]) -> str:
     """Documents for these years, plus those not tied to any year (tax_year 0)."""
     return " OR ".join(f"tax_year = {y}" for y in (0, *years))

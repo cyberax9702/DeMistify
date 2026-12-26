@@ -7,6 +7,8 @@ Demistify is built so personal data stays on the user's own device:
 - `/v1/ask` sets `Cache-Control: no-store` and never logs questions. Error logs hold only the kind of error. The short-lived answer cache stores a keyed hash in place of the question.
 - Questions are sent to Google Cloud to find the answer. The app turns off its own access log, but Cloud Run always writes a request log with the visitor's IP address, time and page (never the question, which is in the request body). Google keeps it for 30 days by default. The project owner can stop storing it with an exclusion filter on the `_Default` log sink.
 
+- Feedback is different: posts are saved in a private storage bucket. Each browser keeps a random code, the server stores only a hash of it, and only that browser or the site owner can change or remove a post. Removing one deletes its earlier versions too. Vote and visitor limits keep addresses in memory only.
+
 ## Reporting a Vulnerability or Guardrail Bypass
 If you discover:
 - A way to bypass PII detection or cause user data leakage,

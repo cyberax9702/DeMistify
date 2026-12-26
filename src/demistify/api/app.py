@@ -11,18 +11,25 @@ import logging
 import os
 import secrets
 import time
-from collections import OrderedDict, defaultdict, deque
+from collections import OrderedDict
 from pathlib import Path
-from typing import Any, Callable, Deque, Dict, List, Literal, Optional, Tuple
+from typing import Any, Callable, Dict, List, Literal, Optional, Tuple
 
-from fastapi import FastAPI, HTTPException, Request, Response
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi import Depends, FastAPI, HTTPException, Request, Response
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 from demistify.config import GCPConfig
 from demistify.guardrails.crisis import detect_crisis
 from demistify.feedback import BucketBackend, FeedbackStore, MemoryBackend
+from demistify.limits import (
+    DailyCalls,
+    DailyLimitReached,
+    DistinctPerDay,
+    SlidingWindowRateLimiter,
+    network,
+)
 from demistify.testing import ScenarioTracker
 from demistify.rag.pipeline import DemistifyPipeline
 from demistify.rag.retriever import DEFAULT_MANIFEST_PATH, RetrievalError
@@ -48,7 +55,14 @@ class AskRequest(BaseModel):
     language: Literal["en", "es"] = "en"
 
 
-class FeedbackRequest(BaseModel):
+class Author(BaseModel):
+    """Who is asking to change a post: the browser that wrote it, or the site owner's code."""
+
+    author: str = Field(default="", max_length=32, pattern=r"^([a-f0-9]{32})?$")  # kept in the browser
+    code: str = Field(default="", max_length=40)
+
+
+class FeedbackRequest(Author):
     kind: Literal["comment", "feature"] = "comment"
     name: str = Field(default="", max_length=40)
     text: str = Field(..., min_length=1, max_length=2000)
@@ -61,7 +75,11 @@ class ResultRequest(BaseModel):
     note: str = Field(default="", max_length=500)
 
 
-class ReplyRequest(BaseModel):
+class RemoveRequest(Author):
+    reply_id: str = Field(default="", max_length=32)
+
+
+class ReplyRequest(Author):
     name: str = Field(default="", max_length=40)
     text: str = Field(..., min_length=1, max_length=2000)
 
@@ -73,11 +91,28 @@ class VoteRequest(BaseModel):
 
 
 def client_address(request: Request) -> str:
-    """The caller's address. Cloud Run appends it to X-Forwarded-For."""
+    """The caller's address, for the limits. Cloud Run appends it to X-Forwarded-For."""
     forwarded = request.headers.get("x-forwarded-for", "")
     if forwarded and os.environ.get("K_SERVICE"):
-        return forwarded.split(",")[-1].strip()
-    return request.client.host if request.client else "unknown"
+        return network(forwarded.split(",")[-1].strip())
+    return network(request.client.host) if request.client else "unknown"
+
+
+def _switched_on(name: str) -> bool:
+    return os.environ.get(name, "").strip().lower() in ("1", "true", "yes", "on")
+
+
+def _refuse_to_run_open(password: str, public: bool) -> None:
+    """A server on the internet with no password must be meant that way.
+
+    Before, a deploy that forgot the password opened the site to everyone without a word.
+    """
+    online = bool(os.environ.get("K_SERVICE")) or os.environ.get("APP_ENV", "").strip().lower() == "production"
+    if online and not password and not public:
+        raise RuntimeError(
+            "SITE_PASSWORD is not set, so this site would be open to everyone. Set it, or set "
+            "SITE_PUBLIC=true if the site is meant to be public."
+        )
 
 
 def password_matches(header: str, password: str) -> bool:
@@ -95,32 +130,6 @@ def password_matches(header: str, password: str) -> bool:
 def _error_kind(exc: BaseException) -> str:
     cause = exc.__cause__
     return type(exc).__name__ + (f" ({type(cause).__name__})" if cause else "")
-
-
-class SlidingWindowRateLimiter:
-    """In-memory per-client sliding-window rate limiter (zero PII persistence)."""
-
-    def __init__(self, *, max_requests: int = 15, window_seconds: int = 60) -> None:
-        self.max_requests = max_requests
-        self.window_seconds = window_seconds
-        self._hits: Dict[str, Deque[float]] = defaultdict(deque)
-
-    def is_full(self, client_key: str, *, now: Optional[float] = None) -> bool:
-        """True when the client has used up the limit. Does not count as another try."""
-        ts = time.monotonic() if now is None else now
-        cutoff = ts - self.window_seconds
-        return sum(1 for hit in list(self._hits.get(client_key, ())) if hit > cutoff) >= self.max_requests
-
-    def allow(self, client_key: str, *, now: Optional[float] = None) -> bool:
-        ts = time.monotonic() if now is None else now
-        bucket = self._hits[client_key]
-        cutoff = ts - self.window_seconds
-        while bucket and bucket[0] <= cutoff:
-            bucket.popleft()
-        if len(bucket) >= self.max_requests:
-            return False
-        bucket.append(ts)
-        return True
 
 
 def _load_sources_summary(manifest_path: Path = DEFAULT_MANIFEST_PATH) -> Dict[str, Any]:
@@ -215,22 +224,38 @@ def create_app(
     public_dir: Path = PUBLIC_DIR,
     feedback: Optional[FeedbackStore] = None,
     password: Optional[str] = None,
+    tester_tabs: Optional[bool] = None,
 ) -> FastAPI:
     """Create and configure the FastAPI application."""
     cfg = config or GCPConfig()
-    active_pipeline = pipeline or DemistifyPipeline(config=cfg)
     site_password = os.environ.get("SITE_PASSWORD", "") if password is None else password
-    if feedback is None:
-        bucket = os.environ.get("FEEDBACK_BUCKET", "")
-        feedback = FeedbackStore(BucketBackend(bucket) if bucket else MemoryBackend())
+    public = _switched_on("SITE_PUBLIC")
+    _refuse_to_run_open(site_password, public)
+    # Feedback and test scenarios are for invited testers, so a public site goes without them
+    if tester_tabs is None:
+        tester_tabs = bool(site_password) or not public or _switched_on("SHOW_TESTER_TABS")
     bucket = os.environ.get("FEEDBACK_BUCKET", "")
+    active_pipeline = pipeline or DemistifyPipeline(
+        config=cfg,
+        daily_calls=DailyCalls(
+            int(os.environ.get("DAILY_SEARCH_LIMIT") or "1000"),
+            BucketBackend(bucket, "usage") if bucket else MemoryBackend(),
+        ),
+    )
+    if feedback is None:
+        feedback = FeedbackStore(BucketBackend(bucket) if bucket else MemoryBackend())
     tracker = ScenarioTracker(*(
         BucketBackend(bucket, folder) if bucket else MemoryBackend()
         for folder in ("testers", "results")))
+    # Codes are 40 random bits, so this only has to make guessing hopeless
+    wrong_codes = SlidingWindowRateLimiter(max_requests=30, window_seconds=300)
     wrong_passwords = SlidingWindowRateLimiter(max_requests=10, window_seconds=300)
     limit_per_min = int(os.environ.get("RATE_LIMIT_PER_MINUTE", "15"))
     limiter = rate_limiter or SlidingWindowRateLimiter(
         max_requests=limit_per_min, window_seconds=60
+    )
+    per_day = SlidingWindowRateLimiter(
+        max_requests=int(os.environ.get("DAILY_QUESTIONS_PER_VISITOR") or "60"), window_seconds=86_400
     )
     cache = rule_cache or PublicRuleCache(
         max_entries=int(os.environ.get("FAQ_CACHE_MAX_ENTRIES", "256")),
@@ -302,18 +327,19 @@ def create_app(
 
     @app.post("/v1/ask")
     def ask_question(payload: AskRequest, request: Request) -> JSONResponse:
-        if not limiter.allow(client_address(request)):
+        def limited(status_code: int, detail: str) -> JSONResponse:
             crisis = detect_crisis(payload.question)
             if crisis is not None:  # costs nothing, and nobody in danger should be told to wait
                 return JSONResponse(content=active_pipeline.crisis_response(
                     payload.question, crisis, language=payload.language, failed=not crisis.stop))
-            raise HTTPException(
-                status_code=429,
-                detail=(
-                    "You've reached the temporary rate limit for this free public service. "
-                    "Please wait a minute and try again."
-                ),
-            )
+            raise HTTPException(status_code=status_code, detail=detail)
+
+        visitor = client_address(request)
+        if not limiter.allow(visitor):
+            return limited(429, (
+                "You've reached the temporary rate limit for this free public service. "
+                "Please wait a minute and try again."
+            ))
 
         try:
             # Serve repeat general-rule questions at $0 marginal cloud cost
@@ -324,6 +350,12 @@ def create_app(
                         content=cached,
                         headers={"X-Demistify-Cache": "HIT"},
                     )
+
+            if not per_day.allow(visitor):
+                return limited(429, (
+                    "You've reached today's limit for this free public service. Please try again tomorrow. "
+                    "For help today, call 211."
+                ))
 
             # Privacy guarantee: never log payload.question
             result = active_pipeline.ask(
@@ -339,6 +371,14 @@ def create_app(
                 content=result,
                 headers={"X-Demistify-Cache": "MISS"},
             )
+        except HTTPException:
+            raise
+        except DailyLimitReached:
+            logger.error("Daily search limit reached")
+            return limited(503, (
+                "This free service has answered as many questions as it can today. Please try again tomorrow. "
+                "For help today, call 211."
+            ))
         except ValueError as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
         except RetrievalError as exc:
@@ -360,14 +400,36 @@ def create_app(
                     "Please try again in a moment."
                 ),
             ) from exc
+        except Exception as exc:  # noqa: BLE001 - a crash must still give the page a plain sentence
+            logger.error("Unexpected failure during /v1/ask: %s", _error_kind(exc))
+            raise HTTPException(
+                status_code=500, detail="Something went wrong looking up the official rules."
+            ) from exc
 
-    @app.get("/v1/feedback")
+    def for_testers() -> None:
+        if not tester_tabs:
+            raise HTTPException(status_code=404, detail="Not found.")
+
+    testers_only = [Depends(for_testers)]
+
+    @app.get("/v1/feedback", dependencies=testers_only)
     def list_feedback() -> Dict[str, Any]:
         return {"items": feedback.list()}
 
     # Separate from the question limit, so discussing never blocks asking
     writes = SlidingWindowRateLimiter(max_requests=20, window_seconds=60)
     votes = SlidingWindowRateLimiter(max_requests=60, window_seconds=60)
+    # A few browsers can share one address. A script inventing a new voter each time can't.
+    voters = DistinctPerDay(3)
+
+    def _is_owner(code: str, request: Request) -> bool:
+        """True for the site owner's code, made with add_tester.py --admin."""
+        if not code.strip() or wrong_codes.is_full(client_address(request)):
+            return False
+        person = tracker.tester(code)
+        if person is None:
+            wrong_codes.allow(client_address(request))
+        return bool(person and person.get("admin"))
 
     def _limit(window: SlidingWindowRateLimiter, request: Request) -> None:
         if not window.allow(client_address(request)):
@@ -380,17 +442,19 @@ def create_app(
                 item = save()
             except ValueError as exc:
                 raise HTTPException(status_code=400, detail=str(exc)) from exc
+            except PermissionError as exc:
+                raise HTTPException(status_code=403, detail=str(exc)) from exc
         if item is None:
             raise HTTPException(status_code=404, detail="Feedback not found.")
         return item
 
     app.state.tracker = tracker
 
-    @app.get("/v1/results")
+    @app.get("/v1/results", dependencies=testers_only)
     def test_results() -> Dict[str, Any]:
         return {"status": tracker.status()}
 
-    @app.post("/v1/results")
+    @app.post("/v1/results", dependencies=testers_only)
     def add_result(payload: ResultRequest, request: Request) -> Dict[str, Any]:
         _limit(writes, request)
         try:
@@ -402,28 +466,41 @@ def create_app(
             raise HTTPException(status_code=400, detail=str(exc)) from exc
         return {"status": tracker.status()}
 
-    @app.post("/v1/feedback")
+    @app.post("/v1/feedback", dependencies=testers_only)
     def add_feedback(payload: FeedbackRequest, request: Request) -> Dict[str, Any]:
         _limit(writes, request)
         try:
-            return feedback.add(kind=payload.kind, name=payload.name, text=payload.text)
+            return feedback.add(
+                kind=payload.kind, name=payload.name, text=payload.text, author=payload.author)
         except ValueError as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
 
-    @app.put("/v1/feedback/{item_id}")
+    @app.put("/v1/feedback/{item_id}", dependencies=testers_only)
     def edit_feedback(item_id: str, payload: FeedbackRequest, request: Request) -> Dict[str, Any]:
         _limit(writes, request)
         return _saved(item_id, lambda: feedback.edit(
-            item_id, kind=payload.kind, name=payload.name, text=payload.text))
+            item_id, kind=payload.kind, name=payload.name, text=payload.text,
+            author=payload.author, owner=_is_owner(payload.code, request)))
 
-    @app.post("/v1/feedback/{item_id}/replies")
+    @app.post("/v1/feedback/{item_id}/replies", dependencies=testers_only)
     def reply_feedback(item_id: str, payload: ReplyRequest, request: Request) -> Dict[str, Any]:
         _limit(writes, request)
-        return _saved(item_id, lambda: feedback.reply(item_id, name=payload.name, text=payload.text))
+        return _saved(item_id, lambda: feedback.reply(
+            item_id, name=payload.name, text=payload.text, author=payload.author))
 
-    @app.post("/v1/feedback/{item_id}/vote")
+    @app.delete("/v1/feedback/{item_id}", dependencies=testers_only)
+    def remove_feedback(item_id: str, payload: RemoveRequest, request: Request) -> Dict[str, Any]:
+        """Remove a post or a reply for good, earlier versions included."""
+        _limit(writes, request)
+        return _saved(item_id, lambda: feedback.remove(
+            item_id, reply_id=payload.reply_id, author=payload.author,
+            owner=_is_owner(payload.code, request)))
+
+    @app.post("/v1/feedback/{item_id}/vote", dependencies=testers_only)
     def vote_feedback(item_id: str, payload: VoteRequest, request: Request) -> Dict[str, Any]:
         _limit(votes, request)
+        if not voters.allow(client_address(request), payload.voter):
+            raise HTTPException(status_code=429, detail="Too many different voters from one place today.")
         return _saved(item_id, lambda: feedback.vote(
             item_id, voter=payload.voter, value=payload.value, reply_id=payload.reply_id))
 
@@ -433,11 +510,14 @@ def create_app(
             app.mount("/assets", StaticFiles(directory=str(assets_dir)), name="assets")
 
         @app.get("/", include_in_schema=False)
-        def serve_index() -> FileResponse:
+        def serve_index() -> Response:
             index_file = public_dir / "index.html"
             if not index_file.exists():
                 raise HTTPException(status_code=404, detail="Frontend not built yet.")
-            return FileResponse(str(index_file))
+            if tester_tabs:
+                return FileResponse(str(index_file))
+            page = index_file.read_text(encoding="utf-8")
+            return HTMLResponse(page.replace("<html ", '<html data-tester-tabs="off" ', 1))
 
     return app
 

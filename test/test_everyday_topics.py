@@ -24,7 +24,8 @@ from demistify.language import detect_language  # noqa: E402
 from demistify.rag.pipeline import DemistifyPipeline  # noqa: E402
 from demistify.rag.retriever import GovDocRetriever, RetrievedPassage, _load_source_lookup  # noqa: E402
 from demistify.topics import TOPICS  # noqa: E402
-from seed_gov_legal_docs import load_legal_documents, payload_problem, prepare_payload  # noqa: E402
+from demistify.source_checks import payload_problem, prepare_payload  # noqa: E402
+from seed_gov_legal_docs import load_legal_documents  # noqa: E402
 
 STORES = {"tax-fed/": "fed-ds", "tax-ca/": "ca-ds", "legal/": "legal-ds"}
 

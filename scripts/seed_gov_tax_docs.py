@@ -14,6 +14,7 @@ if str(SRC_DIR) not in sys.path:
     sys.path.insert(0, str(SRC_DIR))
 
 from demistify.config import GCPConfig  # noqa: E402
+from demistify.source_checks import payload_problem, provenance  # noqa: E402
 
 _CFG = GCPConfig()
 PROJECT_ID = _CFG.project_id
@@ -136,11 +137,18 @@ def upload_documents() -> List[str]:
                     print(f"  [ERROR] Failed to download {url}: {exc}")
                     continue
 
+                payload = local_file.read_bytes()
+                problem = payload_problem(filename, payload)
+                if problem:
+                    print(f"  [SKIP] {problem}")
+                    continue
+
                 size_mb = os.path.getsize(local_file) / (1024 * 1024)
                 print(f"  Downloaded {size_mb:.2f} MB -> uploading to gs://{BUCKET_NAME}/{gcs_path}")
 
                 blob = bucket.blob(gcs_path)
                 blob.content_type = "application/pdf"
+                blob.metadata = provenance({"source_url": url}, payload, "website")
                 blob.upload_from_filename(str(local_file))
                 print(f"  [OK] Uploaded {gcs_path}")
                 uploaded_count += 1

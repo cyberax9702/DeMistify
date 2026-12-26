@@ -1,9 +1,16 @@
-"""Tester comments and feature requests, one small JSON object per entry."""
+"""Tester comments and feature requests, one small JSON object per entry.
+
+Each browser keeps a random code. A post stores only a hash of it, so its writer can change or
+remove it later and nobody else can. The site owner can too, with a code from add_tester.py --admin.
+"""
 
 from __future__ import annotations
 
+import hashlib
+import hmac
 import json
 import time
+import unicodedata
 import uuid
 from typing import Any, Callable, Dict, List, Optional
 
@@ -20,6 +27,19 @@ class MemoryBackend:
 
     def read_all(self) -> List[str]:
         return list(self.items.values())
+
+    def count(self) -> int:
+        return len(self.items)
+
+    def create(self, key: str, value: str) -> None:
+        """Write a new entry. An entry that is already there stays as it is."""
+        self.items.setdefault(key, value)
+
+    def delete(self, key: str) -> None:
+        self.items.pop(key, None)
+
+    def forget_versions(self, key: str) -> None:
+        """Nothing to do: only the bucket keeps earlier versions."""
 
     def read(self, key: str) -> Optional[str]:
         return self.items.get(key)
@@ -45,6 +65,35 @@ class BucketBackend:
 
     def read_all(self) -> List[str]:
         return [b.download_as_text() for b in self.bucket.list_blobs(prefix=f"{self.folder}/")]
+
+    def count(self) -> int:
+        return sum(1 for _ in self.bucket.list_blobs(prefix=f"{self.folder}/"))
+
+    def create(self, key: str, value: str) -> None:
+        """Write a new entry. An entry that is already there stays as it is."""
+        from google.api_core.exceptions import PreconditionFailed
+
+        try:
+            self.bucket.blob(f"{self.folder}/{key}.json").upload_from_string(
+                value, content_type="application/json", if_generation_match=0
+            )
+        except PreconditionFailed:
+            pass
+
+    def _versions(self, key: str) -> List[Any]:
+        name = f"{self.folder}/{key}.json"
+        return [b for b in self.bucket.list_blobs(prefix=name, versions=True) if b.name == name]
+
+    def delete(self, key: str) -> None:
+        """Delete an entry and every earlier version of it."""
+        for blob in self._versions(key):
+            self.bucket.blob(blob.name, generation=blob.generation).delete()
+
+    def forget_versions(self, key: str) -> None:
+        """Delete the earlier versions of an entry and keep the one that is shown."""
+        for blob in self._versions(key):
+            if blob.time_deleted is not None:  # set once a newer version replaced it
+                self.bucket.blob(blob.name, generation=blob.generation).delete()
 
     def read(self, key: str) -> Optional[str]:
         blob = self.bucket.get_blob(f"{self.folder}/{key}.json")
@@ -78,8 +127,26 @@ def _clean(text: str) -> str:
     return scan_and_scrub_pii(text.strip(), mode="redact").redacted_text
 
 
+def _written(text: str) -> str:
+    """The cleaned text. Raises ValueError when there is nothing in it to read."""
+    if all(c.isspace() or unicodedata.category(c) in ("Cc", "Cf", "Zs") for c in text):
+        raise ValueError("Please write something first.")
+    return _clean(text)
+
+
+def _hash(author: str) -> str:
+    return hashlib.sha256(author.encode()).hexdigest() if author else ""
+
+
+def _check_may_change(entry: Dict[str, Any], author: str, owner: bool) -> None:
+    saved = entry.get("author", "")
+    if not owner and not (saved and author and hmac.compare_digest(saved, _hash(author))):
+        raise PermissionError("Only the person who wrote this can change it, from the same browser.")
+
+
 def _tally(entry: Dict[str, Any]) -> Dict[str, Any]:
     """Replace who voted how with plain counts, so voter codes never leave the server."""
+    entry.pop("author", None)
     votes = entry.pop("votes", {}).values()
     entry["up"] = sum(1 for v in votes if v > 0)
     entry["down"] = sum(1 for v in votes if v < 0)
@@ -99,12 +166,13 @@ class FeedbackStore:
         items = [_public(json.loads(raw)) for raw in self.backend.read_all()]
         return sorted(items, key=lambda i: i["created"], reverse=True)
 
-    def add(self, *, kind: str, name: str, text: str) -> Dict[str, Any]:
-        if len(self.backend.read_all()) >= MAX_ENTRIES:
+    def add(self, *, kind: str, name: str, text: str, author: str = "") -> Dict[str, Any]:
+        text = _written(text)
+        if self.backend.count() >= MAX_ENTRIES:
             raise ValueError("The feedback list is full.")
         now = time.time()
         item = {"id": uuid.uuid4().hex, "kind": kind, "name": _clean(name),
-                "text": _clean(text), "created": now, "updated": now}
+                "text": text, "created": now, "updated": now, "author": _hash(author)}
         self.backend.write(item["id"], json.dumps(item))
         return _public(item)
 
@@ -117,17 +185,53 @@ class FeedbackStore:
         saved = self.backend.update(key, rewrite)
         return None if saved is None else _public(json.loads(saved))
 
-    def edit(self, key: str, *, kind: str, name: str, text: str) -> Optional[Dict[str, Any]]:
-        return self._change(key, lambda item: item.update(
-            kind=kind, name=_clean(name), text=_clean(text), updated=time.time()))
+    def edit(
+        self, key: str, *, kind: str, name: str, text: str, author: str = "", owner: bool = False
+    ) -> Optional[Dict[str, Any]]:
+        text = _written(text)
 
-    def reply(self, key: str, *, name: str, text: str) -> Optional[Dict[str, Any]]:
+        def apply(item: Dict[str, Any]) -> None:
+            _check_may_change(item, author, owner)
+            item.update(kind=kind, name=_clean(name), text=text, updated=time.time())
+
+        return self._change(key, apply)
+
+    def remove(
+        self, key: str, *, reply_id: str = "", author: str = "", owner: bool = False
+    ) -> Optional[Dict[str, Any]]:
+        """Delete a post, or one reply, with its earlier versions: they can hold personal details."""
+        if reply_id:
+            found = True
+
+            def apply(item: Dict[str, Any]) -> None:
+                nonlocal found
+                reply = next((r for r in item.get("replies", []) if r["id"] == reply_id), None)
+                found = reply is not None
+                if reply is not None:
+                    _check_may_change(reply, author, owner)
+                    item["replies"].remove(reply)
+
+            saved = self._change(key, apply)
+            if saved is None or not found:
+                return None
+            self.backend.forget_versions(key)
+            return saved
+        raw = self.backend.read(key)
+        if raw is None:
+            return None
+        _check_may_change(json.loads(raw), author, owner)
+        self.backend.delete(key)
+        return {"id": key, "removed": True}
+
+    def reply(self, key: str, *, name: str, text: str, author: str = "") -> Optional[Dict[str, Any]]:
+        text = _written(text)
+
         def apply(item: Dict[str, Any]) -> None:
             replies = item.setdefault("replies", [])
             if len(replies) >= MAX_REPLIES:
                 raise ValueError("This discussion is full.")
             replies.append({"id": uuid.uuid4().hex, "name": _clean(name),
-                            "text": _clean(text), "created": time.time()})
+                            "text": text, "created": time.time(), "author": _hash(author)})
 
         return self._change(key, apply)
 

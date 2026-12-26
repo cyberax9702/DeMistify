@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import logging
+import re
 from dataclasses import replace
 from typing import Any, Dict, List, Optional, Sequence
 
@@ -22,9 +24,16 @@ from demistify.guardrails.legal import (
 )
 from demistify.guardrails.pii import PIIScanResult, scan_and_scrub_pii
 from demistify.rag.discovery_answer import DiscoveryEngineAnswerClient
-from demistify.rag.retriever import GovDocRetriever, RetrievalError, RetrievedPassage
-from demistify.rag.synthesizer import PlainEnglishSynthesizer, SynthesisError
-from demistify.tax_year import PRIOR_YEARS_URL, not_used_notice, plan_years, split_years
+from demistify.rag.retriever import GovDocRetriever, RetrievedPassage
+from demistify.rag.synthesizer import PlainEnglishSynthesizer
+from demistify.tax_year import (
+    PRIOR_YEARS_URL,
+    california_plan,
+    not_used_notice,
+    plan_years,
+    split_years,
+)
+from demistify.limits import DailyCalls, QuestionCalls
 from demistify.language import detect_language, has_english, help_for, language_resources
 from demistify.topics import (
     MEDI_CAL,
@@ -32,6 +41,8 @@ from demistify.topics import (
     OfficialResource,
     is_work_rules_question,
 )
+
+logger = logging.getLogger(__name__)
 
 # Must stay true of everything the server and its host keep. The request log holds the visitor's
 # address and the page, never the question, which travels in the body of the request.
@@ -56,6 +67,13 @@ def _citation(passage: RetrievedPassage, quote: str) -> Dict[str, Any]:
     }
 
 
+_ABOUT_CALIFORNIA_TAX = re.compile(r"(?i)\b(?:california|calif|ftb|540(?:-?es|-?nr)?|caleitc)\b")
+_ABOUT_FEDERAL_TAX = re.compile(r"(?i)\b(?:federal|irs|1040(?:-?es)?)\b")
+_FTB_FORMS = OfficialResource(
+    "California FTB forms", "https://www.ftb.ca.gov/forms/", "Official California forms for every tax year."
+)
+
+
 class DemistifyPipeline:
     """Stateless orchestrator: PII guard -> Legal router -> Grounded Engine -> Verifier.
 
@@ -73,8 +91,10 @@ class DemistifyPipeline:
         synthesizer: Optional[PlainEnglishSynthesizer] = None,
         discovery_answer_client: Optional[DiscoveryEngineAnswerClient] = None,
         synthesis_backend: Optional[str] = None,
+        daily_calls: Optional[DailyCalls] = None,
     ) -> None:
         self.config = config or GCPConfig()
+        self.daily_calls = daily_calls
         # Preserve backwards compatibility if caller explicitly injected retriever+synthesizer
         if synthesis_backend is not None:
             self.synthesis_backend = synthesis_backend.lower().strip()
@@ -99,6 +119,19 @@ class DemistifyPipeline:
             for col in load_manifest_collections()
             for doc in col.get("documents", [])
         }
+
+        # Tax year of each California tax document
+        self._california_years: Dict[str, int] = {
+            doc["filename"]: int(doc["tax_year"])
+            for col in load_manifest_collections()
+            if col.get("prefix") == "tax-ca/"
+            for doc in col.get("documents", [])
+            if doc.get("tax_year")
+        }
+
+    def _cites_other_year(self, passages: List[RetrievedPassage], years: Sequence[int]) -> bool:
+        """California's index can't be searched by year, so check the year of what was cited."""
+        return any(self._california_years.get(p.filename, years[0]) not in years for p in passages)
 
     def _cites_topic(self, passages: List[RetrievedPassage], topic: str) -> bool:
         return any((topic, p.filename) in self._topic_files for p in passages)
@@ -138,7 +171,8 @@ class DemistifyPipeline:
             result = self._ask(
                 question, jurisdiction=jurisdiction, pii_mode=pii_mode, language=language
             )
-        except (RetrievalError, SynthesisError):  # the numbers must show even when search is down
+        except Exception as exc:  # noqa: BLE001 - the numbers must show whatever went wrong
+            logger.error("Search failed: %s", type(exc).__name__)
             return self.crisis_response(question, crisis, language=language, failed=True)
         return self._with_crisis(result, crisis)
 
@@ -283,25 +317,25 @@ class DemistifyPipeline:
         if isinstance(tax_years, tuple) and tax_years and self.synthesis_backend == "discoveryengine":
             plan = plan_years(safe_question, tax_years)
             about_tax = intent.is_tax_question or jurisdiction.startswith("tax-")
+            california = california_plan(safe_question, self._california_years.values())
+            # "California estimated tax for 2026" needs California's own 2026 documents, which are
+            # left out when every tax guide is searched for a year other than the latest
+            if (
+                jurisdiction == "both" and about_tax
+                and california and california.years and LATEST_TAX_YEAR not in california.years
+                and _ABOUT_CALIFORNIA_TAX.search(safe_question) and not _ABOUT_FEDERAL_TAX.search(safe_question)
+            ):
+                jurisdiction = "tax-ca"
             if not about_tax:  # a year in "evicted in 2020" is not a tax year
                 plan = plan_years("", tax_years)
                 mentioned = sorted(set().union(*split_years(safe_question)))
                 if mentioned:  # shown only if a federal tax document ends up cited
                     plan = replace(plan, notice=not_used_notice(mentioned))
-            elif jurisdiction == "tax-ca" and LATEST_TAX_YEAR not in plan.years:
-                return self._early_response(
-                    status="abstained",
-                    short_answer=(
-                        f"Demistify holds California tax documents for {LATEST_TAX_YEAR} only, "
-                        "so it can't answer for another year."
-                    ),
-                    jurisdiction=jurisdiction,
-                    pii_warning=pii_scan.user_warning,
-                    intent_category="tax_year_not_held",
-                    synthesis_backend=self.synthesis_backend,
-                    resources=[OfficialResource("California FTB forms", "https://www.ftb.ca.gov/forms/",
-                                                "Official California forms for earlier tax years.")],
-                )
+            elif jurisdiction == "tax-ca":
+                # With no year named, the latest documents answer as they are
+                plan = california or replace(plan, years=(), fallback=None)
+                if california and not california.years:
+                    return self._no_california_year(california.notice, pii_scan)
             elif not plan.years:
                 return self._early_response(
                     status="abstained",
@@ -315,6 +349,8 @@ class DemistifyPipeline:
                 )
         years = plan.years if plan else ()
         year_notice = plan.notice if plan else ""
+        calls = QuestionCalls(self.daily_calls)
+        by_california_year = bool(jurisdiction == "tax-ca" and years)
 
         # 3 & 4. Retrieval + Plain-English synthesis via selected backend
         if self.synthesis_backend == "discoveryengine":
@@ -322,10 +358,15 @@ class DemistifyPipeline:
                 question=model_question,
                 jurisdiction=jurisdiction,
                 reframe_as_general_criteria=reframe,
+                calls=calls,
                 **({"years": years} if years else {}),
             )
-            if plan and plan.fallback and raw_answer.get("status") != "answered":
-                years = (plan.fallback,)
+            wrong_year = by_california_year and self._cites_other_year(passages, years)
+            if (
+                plan and plan.fallback and calls.can_call()
+                and (raw_answer.get("status") != "answered" or wrong_year)
+            ):
+                asked_years, years = years, (plan.fallback,)
                 year_notice = (
                     f"No published source for the year you asked about answers this, "
                     f"so this uses the {plan.fallback} forms."
@@ -335,9 +376,17 @@ class DemistifyPipeline:
                     jurisdiction=jurisdiction,
                     reframe_as_general_criteria=reframe,
                     years=years,
+                    calls=calls,
                 )
+                wrong_year = by_california_year and self._cites_other_year(passages, (*years, *asked_years))
+            if wrong_year:
+                return self._no_california_year(
+                    "I did not find a California document for the tax year you asked about that answers "
+                    "this, so I won't guess.", pii_scan)
         else:
+            calls.take()
             passages = self.retriever.search(safe_question, jurisdiction=jurisdiction)
+            calls.take()
             raw_answer = self.synthesizer.synthesize(
                 question=model_question,
                 passages=passages,
@@ -418,14 +467,29 @@ class DemistifyPipeline:
         verified["synthesis_backend"] = self.synthesis_backend
         verified["intent_category"] = intent.category
         # Mention the year only when a federal tax document is actually cited
-        if year_notice and not any(p.prefix == "tax-fed/" for p in passages):
+        if by_california_year:
+            pass  # someone named the year, and these documents have one
+        elif year_notice and not any(p.prefix == "tax-fed/" for p in passages):
             year_notice = ""
         elif years and LATEST_TAX_YEAR not in years and intent.is_tax_question:
-            year_notice += f" California documents are held for {LATEST_TAX_YEAR} only and were left out."
+            year_notice += " California documents were left out." + (
+                " To use them, choose California Tax." if set(years) & set(self._california_years.values()) else ""
+            )
         verified["framing_notice"] = " ".join(filter(None, [intent.framing_notice, year_notice])) or None
         verified["pii_warning"] = pii_scan.user_warning
         verified["privacy_guarantee"] = PRIVACY_GUARANTEE
         return verified
+
+    def _no_california_year(self, message: str, pii_scan: PIIScanResult) -> Dict[str, Any]:
+        return self._early_response(
+            status="abstained",
+            short_answer=message,
+            jurisdiction="tax-ca",
+            pii_warning=pii_scan.user_warning,
+            intent_category="tax_year_not_held",
+            synthesis_backend=self.synthesis_backend,
+            resources=[_FTB_FORMS],
+        )
 
     def _ask_spanish(self, pii_scan: PIIScanResult) -> Dict[str, Any]:
         """Spanish question, Spanish safety rules, official Spanish guides only."""
@@ -480,7 +544,7 @@ class DemistifyPipeline:
             )
 
         raw, passages = self.discovery_answer_client.answer(
-            question=pii_scan.redacted_text, jurisdiction="legal-es"
+            question=pii_scan.redacted_text, jurisdiction="legal-es", calls=QuestionCalls(self.daily_calls)
         )
         passages = [p for p in passages if p.prefix == spanish.PREFIX]
         if raw.get("status") != "answered" or not passages:

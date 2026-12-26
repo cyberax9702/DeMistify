@@ -98,14 +98,15 @@ class AccessAndFeedbackTests(unittest.TestCase):
 
     def test_add_and_edit_feedback(self):
         item = self.client.post(
-            "/v1/feedback", headers=self.auth, json={"kind": "feature", "text": "Add Tagalog"}
+            "/v1/feedback", headers=self.auth, json={"kind": "feature", "text": "Add Tagalog", "author": "a" * 32}
         ).json()
         self.client.put(
             f"/v1/feedback/{item['id']}", headers=self.auth,
-            json={"kind": "comment", "text": "My SSN is 123-45-6789"},
+            json={"kind": "comment", "text": "My SSN is 123-45-6789", "author": "a" * 32},
         )
         items = self.client.get("/v1/feedback", headers=self.auth).json()["items"]
         self.assertEqual(len(items), 1)
+        self.assertIn("My SSN is", items[0]["text"])
         self.assertNotIn("123-45-6789", items[0]["text"])
         missing = self.client.put(f"/v1/feedback/{'0' * 32}", headers=self.auth, json={"text": "x"})
         self.assertEqual(missing.status_code, 404)

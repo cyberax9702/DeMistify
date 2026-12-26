@@ -31,10 +31,11 @@ class ScenarioTracker:
             json.loads(scenarios_file.read_text(encoding="utf-8")) if scenarios_file.exists() else []
         )
 
-    def invite(self, name: str, languages: List[str]) -> str:
+    def invite(self, name: str, languages: List[str], *, admin: bool = False) -> str:
         """Create a tester and return their code. Only a hash of the code is kept."""
         code = secrets.token_hex(5)
-        self.testers.write(_key(code), json.dumps({"name": name, "languages": languages}))
+        self.testers.write(_key(code), json.dumps(
+            {"name": name, "languages": languages, **({"admin": True} if admin else {})}))
         return code
 
     def tester(self, code: str) -> Optional[Dict[str, Any]]:

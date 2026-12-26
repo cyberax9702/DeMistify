@@ -23,9 +23,16 @@ from upload_local_docs import (  # noqa: E402
     IngestionError,
     ManifestError,
     build_import_request,
+    check_documents,
     discover_pdf_files,
     load_manifest,
     upload_and_index_local_pdfs,
+)
+
+
+BOOKLET = (
+    "<html><body><nav>Site menu</nav><main><h1>2025 Instructions for Form 540</h1><p>"
+    + "Form 540 has six sides. Read each line. " * 30 + "</p></main></body></html>"
 )
 
 
@@ -165,7 +172,7 @@ class TestUploadAndImportContracts(unittest.TestCase):
     def test_dry_run_mode_makes_no_cloud_calls(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            (root / "ftb-540-personal-income-tax-booklet.pdf").write_bytes(b"%PDF-1.7")
+            (root / "2025-540.pdf").write_bytes(b"%PDF-1.7")
             storage_client = MagicMock()
             de_client = MagicMock()
 
@@ -182,7 +189,7 @@ class TestUploadAndImportContracts(unittest.TestCase):
             self.assertTrue(res["dry_run"])
             self.assertEqual(res["status"], "dry_run")
             self.assertEqual(
-                res["uploaded_files"], ["tax-ca/ftb-540-personal-income-tax-booklet.pdf"]
+                res["uploaded_files"], ["tax-ca/2025-540.pdf"]
             )
             storage_client.bucket.assert_not_called()
             de_client.import_documents.assert_not_called()
@@ -190,7 +197,7 @@ class TestUploadAndImportContracts(unittest.TestCase):
     def test_execute_mode_full_sync_verifies_exact_payload(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            pdf = root / "ftb-pub-1001.pdf"
+            pdf = root / "2025-540-ca.pdf"
             pdf.write_bytes(b"%PDF-1.7 content")
 
             blob_mock = MagicMock()
@@ -229,7 +236,9 @@ class TestUploadAndImportContracts(unittest.TestCase):
             self.assertEqual(res["success_count"], 1)
             self.assertEqual(res["failure_count"], 0)
             self.assertEqual(blob_mock.content_type, "application/pdf")
-            blob_mock.upload_from_filename.assert_called_once_with(str(pdf))
+            blob_mock.upload_from_string.assert_called_once_with(
+                b"%PDF-1.7 content", content_type="application/pdf")
+            self.assertRegex(blob_mock.metadata["retrieved"], r"^20\d\d-\d\d-\d\d$")
 
             req_sent = de_client.import_documents.call_args.kwargs["request"]
             self.assertEqual(
@@ -239,14 +248,15 @@ class TestUploadAndImportContracts(unittest.TestCase):
             self.assertEqual(req_sent.gcs_source.data_schema, "content")
             self.assertEqual(
                 list(req_sent.gcs_source.input_uris),
-                ["gs://demo-gov-docs-bucket/tax-ca/*.pdf"],
+                # Web pages are named too, or full mode would drop them all from the index
+                ["gs://demo-gov-docs-bucket/tax-ca/*.html", "gs://demo-gov-docs-bucket/tax-ca/*.pdf"],
             )
 
     def test_execute_mixed_pdf_and_html_sets_content_types_and_input_uris(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             (root / "2025-540.pdf").write_bytes(b"%PDF-1.7 form")
-            (root / "2025-540-booklet.html").write_text("<html>booklet</html>", encoding="utf-8")
+            (root / "2025-540-booklet.html").write_text(BOOKLET, encoding="utf-8")
 
             blobs_created = {}
 
@@ -293,7 +303,7 @@ class TestUploadAndImportContracts(unittest.TestCase):
     def test_execute_mode_no_wait_returns_started_without_blocking(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            (root / "ftb-pub-1031.pdf").write_bytes(b"%PDF-1.7 content")
+            (root / "2025-540nr.pdf").write_bytes(b"%PDF-1.7 content")
 
             storage_client = MagicMock()
             op_mock = MagicMock()
@@ -320,7 +330,7 @@ class TestUploadAndImportContracts(unittest.TestCase):
     def test_network_timeout_and_connection_errors_raise_typed_ingestion_error(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            (root / "doc.pdf").write_bytes(b"%PDF-1.7 content")
+            (root / "2025-540.pdf").write_bytes(b"%PDF-1.7 content")
 
             for exc in (
                 requests.exceptions.Timeout("read timed out"),
@@ -330,7 +340,7 @@ class TestUploadAndImportContracts(unittest.TestCase):
                 gcp_exceptions.PermissionDenied("403 denied"),
             ):
                 blob_mock = MagicMock()
-                blob_mock.upload_from_filename.side_effect = exc
+                blob_mock.upload_from_string.side_effect = exc
                 bucket_mock = MagicMock()
                 bucket_mock.blob.return_value = blob_mock
                 storage_client = MagicMock()
@@ -346,6 +356,56 @@ class TestUploadAndImportContracts(unittest.TestCase):
                             storage_client=storage_client,
                             de_client=MagicMock(),
                         )
+
+
+class TestSavedCopiesGetTheSameChecks(unittest.TestCase):
+    """A page saved by hand is checked like a downloaded one."""
+
+    def check(self, name: str, content: str, **kwargs):
+        with tempfile.TemporaryDirectory() as tmp:
+            (Path(tmp) / name).write_text(content, encoding="utf-8")
+            ready, refused = check_documents("tax-ca/", discover_pdf_files(Path(tmp)), **kwargs)
+        return ready, refused[0]["reason"] if refused else ""
+
+    def test_error_pages_are_refused(self) -> None:
+        filler = "Contact the site owner for help with this problem. " * 40
+        for page, reason in (
+            (f"<html><title>Access Denied</title><body>{filler}</body></html>", "error page"),
+            (f"<html><title>FTB</title><body><h1>Page not found</h1>{filler}</body></html>", "error page"),
+            (f"<html><title>404 - FTB</title><body>{filler}</body></html>", "error page"),
+            (f"<html><title>Forms</title><body>Access denied. {filler}</body></html>", ""),
+            (f"<html><title>Franchise Tax Board</title><body>{filler}</body></html>", "Expected text"),
+            ("<html><body>Loading</body></html>", "almost no text"),
+        ):
+            with self.subTest(page=page[:60]):
+                problem = self.check("2025-540-booklet.html", page)[1]
+                self.assertTrue(problem)
+                self.assertIn(reason, problem)
+
+    def test_menus_are_removed_before_upload(self) -> None:
+        ready, problem = self.check("2025-540-booklet.html", BOOKLET)
+        self.assertEqual(problem, "")
+        self.assertIn(b"Form 540 has six sides", ready[0][1])
+        self.assertNotIn(b"Site menu", ready[0][1])
+
+    def test_unlisted_and_withdrawn_files_are_refused(self) -> None:
+        self.assertIn("Not listed", self.check("mystery.html", BOOKLET)[1])
+        self.assertEqual(self.check("mystery.html", BOOKLET, allow_unlisted=True)[1], "")
+        with tempfile.TemporaryDirectory() as tmp:
+            (Path(tmp) / "es-cdss-saws2a.pdf").write_bytes(b"%PDF-1.7")
+            for allow in (False, True):
+                _, refused = check_documents("legal-es/", discover_pdf_files(Path(tmp)), allow_unlisted=allow)
+                self.assertIn("Taken off the list", refused[0]["reason"])
+
+    def test_only_refused_files_means_nothing_is_uploaded(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            (Path(tmp) / "2025-540-booklet.html").write_text("<html>Access Denied</html>", encoding="utf-8")
+            storage_client = MagicMock()
+            res = upload_and_index_local_pdfs(
+                prefix="tax-ca/", local_dir=Path(tmp), storage_client=storage_client, de_client=MagicMock(),
+                config=GCPConfig(project_id="p", bucket_name="b", data_store_map={"tax-ca/": "c"}))
+        self.assertEqual(res["status"], "all_files_refused")
+        storage_client.bucket.assert_not_called()
 
 
 if __name__ == "__main__":

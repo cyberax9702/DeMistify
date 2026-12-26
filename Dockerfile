@@ -3,17 +3,18 @@ FROM python:3.12-slim
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     PYTHONPATH=/app/src \
-    PORT=8080
+    PORT=8080 \
+    APP_ENV=production
 
 WORKDIR /app
 
-COPY pyproject.toml README.md ./
+# Exact versions with checksums, the same ones the tests run with. To update them, see CONTRIBUTING.md
+COPY requirements.lock ./
+RUN pip install --no-cache-dir --require-hashes -r requirements.lock
+
 COPY src ./src
 COPY public ./public
 COPY data/manifests ./data/manifests
-
-RUN pip install --no-cache-dir --upgrade pip && \
-    pip install --no-cache-dir .
 
 # Run as a non-root user for defense in depth
 RUN useradd --create-home --shell /usr/sbin/nologin appuser && \

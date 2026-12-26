@@ -13,16 +13,40 @@
   }
 
   const VOTER_KEY = "demistify.local.voter";
+  const AUTHOR_KEY = "demistify.local.author";
+  const OWN_KEY = "demistify.local.ownFeedback";
   const VOTES_KEY = "demistify.local.votes";
   let items = [];
 
-  // A random code per browser, so each person counts once. It names nobody.
-  let voter = safeStorageGet(VOTER_KEY, "");
-  if (!voter) {
-    voter = [...crypto.getRandomValues(new Uint8Array(16))].map((b) => b.toString(16).padStart(2, "0")).join("");
-    safeStorageSet(VOTER_KEY, voter);
+  function randomCode(key) {
+    let code = safeStorageGet(key, "");
+    if (!/^[a-f0-9]{32}$/.test(code)) {
+      code = [...crypto.getRandomValues(new Uint8Array(16))].map((b) => b.toString(16).padStart(2, "0")).join("");
+      safeStorageSet(key, code);
+    }
+    return code;
   }
-  const mine = JSON.parse(safeStorageGet(VOTES_KEY, "{}"));
+
+  function saved(key, fallback) {
+    try {
+      return JSON.parse(safeStorageGet(key, "")) || fallback;
+    } catch {
+      return fallback;
+    }
+  }
+
+  // Random codes per browser. They name nobody. "voter" lets each person count once. "author" shows
+  // that a post is yours, and the server keeps only a hash of it.
+  const voter = () => randomCode(VOTER_KEY);
+  const author = () => randomCode(AUTHOR_KEY);
+  const mine = saved(VOTES_KEY, {});
+
+  // The site owner's tester code, if this browser has one, lets them change any post
+  const code = () => safeStorageGet("demistify.local.testerCode", "").trim().slice(0, 40);
+  const isOwn = (id) => saved(OWN_KEY, []).includes(id);
+  function remember(id) {
+    safeStorageSet(OWN_KEY, JSON.stringify([...saved(OWN_KEY, []), id].slice(-200)));
+  }
 
   async function send(url, method, body) {
     const resp = await fetch(url, {
@@ -32,6 +56,27 @@
     });
     if (!resp.ok) throw new Error();
     return resp.json();
+  }
+
+  // Asks once more before removing, with the same two words, since it can't be undone
+  function removeButtons(id, replyId, onDone) {
+    const box = el("span");
+    const ask = button(t("Remove"), () => {
+      const yes = button(t("Remove"), async () => {
+        yes.disabled = true;
+        try {
+          onDone(await send(`/v1/feedback/${id}`, "DELETE", { reply_id: replyId, author: author(), code: code() }));
+        } catch {
+          $("status").textContent = t("Could not save. Please try again.");
+          box.replaceChildren(ask);
+        }
+      });
+      yes.className = "btn btn-danger btn-small";
+      box.replaceChildren(yes, button(t("Cancel"), () => box.replaceChildren(ask)));
+      yes.focus();
+    });
+    box.append(ask);
+    return box;
   }
 
   function replace(item) {
@@ -78,12 +123,12 @@
         const b = button(`${arrow} ${count}`, async () => {
           const next = mine[target.id] === value ? 0 : value;
           try {
-            const saved = await send(`/v1/feedback/${item.id}/vote`, "POST", {
-              voter, value: next, reply_id: reply ? reply.id : "",
+            const changed = await send(`/v1/feedback/${item.id}/vote`, "POST", {
+              voter: voter(), value: next, reply_id: reply ? reply.id : "",
             });
             mine[target.id] = next;
             safeStorageSet(VOTES_KEY, JSON.stringify(mine));
-            replace(saved);
+            replace(changed);
           } catch {
             $("status").textContent = t("Could not save. Please try again.");
           }
@@ -114,7 +159,10 @@
       event.preventDefault();
       submit.disabled = true;
       try {
-        replace(await send(`/v1/feedback/${item.id}/replies`, "POST", { name: name.value, text: text.value }));
+        const changed = await send(`/v1/feedback/${item.id}/replies`, "POST",
+          { name: name.value, text: text.value, author: author() });
+        remember(changed.replies.at(-1).id); // the server adds a new reply at the end
+        replace(changed);
       } catch {
         $("status").textContent = t("Could not save. Please try again.");
         submit.disabled = false;
@@ -133,8 +181,10 @@
       button(t("Reply"), () => {
         if (!li.querySelector(".reply-form")) li.append(replyForm(item));
         li.querySelector(".reply-form textarea").focus();
-      }),
-      button(t("Edit"), () => {
+      }));
+    // The server decides who may change a post. The buttons only show where they can work.
+    if (isOwn(item.id) || code()) {
+      actions.append(button(t("Edit"), () => {
         editing = item.id;
         $("kind").value = item.kind;
         $("name").value = item.name;
@@ -142,12 +192,18 @@
         $("submit").textContent = t("Save changes");
         $("cancel").hidden = false;
         $("text").focus();
+      }), removeButtons(item.id, "", () => {
+        if (editing === item.id) reset();
+        items = items.filter((old) => old.id !== item.id);
+        render();
       }));
+    }
     const replies = el("ul", "", "reply-list");
     for (const reply of item.replies) {
       const entry = el("li");
       const votes = el("div", "", "feedback-actions");
       votes.append(...voteButtons(item, reply));
+      if (isOwn(reply.id) || code()) votes.append(removeButtons(item.id, reply.id, replace));
       entry.append(el("strong", [reply.name || t("Tester"), when(reply.created)].join(" · ")),
         el("p", reply.text), votes);
       replies.append(entry);
@@ -163,9 +219,12 @@
       const resp = await fetch(editing ? `/v1/feedback/${editing}` : "/v1/feedback", {
         method: editing ? "PUT" : "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ kind: $("kind").value, name: $("name").value, text: $("text").value }),
+        body: JSON.stringify({
+          kind: $("kind").value, name: $("name").value, text: $("text").value, author: author(), code: code(),
+        }),
       });
       if (!resp.ok) throw new Error();
+      if (!editing) remember((await resp.json()).id);
       reset();
       $("status").textContent = t("Thank you. Your feedback was saved.");
       await load();
@@ -178,5 +237,8 @@
 
   $("cancel").addEventListener("click", reset);
   $("order").addEventListener("change", render);
-  load();
+  // Reading every post costs time and storage calls, so it waits until someone opens the tab
+  document.addEventListener("demistify:tab", (event) => {
+    if (event.detail === "feedback") load();
+  });
 })();

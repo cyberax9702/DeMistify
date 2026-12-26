@@ -134,121 +134,148 @@
           "filename": "2025-3514-booklet.html",
           "source_url": "https://www.ftb.ca.gov/forms/2025/2025-3514-booklet.html",
           "title": "2025 FTB 3514 Booklet: California Earned Income Tax Credit (CalEITC)",
-          "retrieval_mode": "manual_local_upload"
+          "retrieval_mode": "manual_local_upload",
+          "expect_text": "2025 Instructions for Form FTB 3514",
+          "tax_year": 2025
         },
         {
           "filename": "2025-3514.pdf",
           "source_url": "https://www.ftb.ca.gov/forms/2025/2025-3514.pdf",
           "title": "2025 Form FTB 3514: California Earned Income Tax Credit",
-          "retrieval_mode": "manual_local_upload"
+          "retrieval_mode": "manual_local_upload",
+          "tax_year": 2025
         },
         {
           "filename": "2025-540-2ez-taxtable-household.pdf",
           "source_url": "https://www.ftb.ca.gov/forms/2025/2025-540-2ez-taxtable-household.pdf",
           "title": "2025 Form 540 2EZ Tax Table (Head of Household)",
-          "retrieval_mode": "manual_local_upload"
+          "retrieval_mode": "manual_local_upload",
+          "tax_year": 2025
         },
         {
           "filename": "2025-540-2ez-taxtable-married.pdf",
           "source_url": "https://www.ftb.ca.gov/forms/2025/2025-540-2ez-taxtable-married.pdf",
           "title": "2025 Form 540 2EZ Tax Table (Married/RDP Filing Jointly)",
-          "retrieval_mode": "manual_local_upload"
+          "retrieval_mode": "manual_local_upload",
+          "tax_year": 2025
         },
         {
           "filename": "2025-540-2ez-taxtable-single.pdf",
           "source_url": "https://www.ftb.ca.gov/forms/2025/2025-540-2ez-taxtable-single.pdf",
           "title": "2025 Form 540 2EZ Tax Table (Single)",
-          "retrieval_mode": "manual_local_upload"
+          "retrieval_mode": "manual_local_upload",
+          "tax_year": 2025
         },
         {
           "filename": "2025-540-2ez.pdf",
           "source_url": "https://www.ftb.ca.gov/forms/2025/2025-540-2ez.pdf",
           "title": "2025 Form 540 2EZ: California Resident Income Tax Return",
-          "retrieval_mode": "manual_local_upload"
+          "retrieval_mode": "manual_local_upload",
+          "tax_year": 2025
         },
         {
           "filename": "2025-540-booklet.html",
           "source_url": "https://www.ftb.ca.gov/forms/2025/2025-540-booklet.html",
           "title": "2025 Form 540 Personal Income Tax Booklet",
-          "retrieval_mode": "manual_local_upload"
+          "retrieval_mode": "manual_local_upload",
+          "expect_text": "Form 540 has six sides",
+          "tax_year": 2025
         },
         {
           "filename": "2025-540-ca-instructions.html",
           "source_url": "https://www.ftb.ca.gov/forms/2025/2025-540-ca-instructions.html",
           "title": "2025 Schedule CA (540) Instructions: California Adjustments",
-          "retrieval_mode": "manual_local_upload"
+          "retrieval_mode": "manual_local_upload",
+          "expect_text": "2025 Instructions for Schedule CA (540)",
+          "tax_year": 2025
         },
         {
           "filename": "2025-540-ca.pdf",
           "source_url": "https://www.ftb.ca.gov/forms/2025/2025-540-ca.pdf",
           "title": "2025 Schedule CA (540): California Adjustments - Residents",
-          "retrieval_mode": "manual_local_upload"
+          "retrieval_mode": "manual_local_upload",
+          "tax_year": 2025
         },
         {
           "filename": "2025-540-taxtable.pdf",
           "source_url": "https://www.ftb.ca.gov/forms/2025/2025-540-taxtable.pdf",
           "title": "2025 California Tax Table (Form 540)",
-          "retrieval_mode": "manual_local_upload"
+          "retrieval_mode": "manual_local_upload",
+          "tax_year": 2025
         },
         {
           "filename": "2025-540.pdf",
           "source_url": "https://www.ftb.ca.gov/forms/2025/2025-540.pdf",
           "title": "2025 Form 540: California Resident Income Tax Return",
-          "retrieval_mode": "manual_local_upload"
+          "retrieval_mode": "manual_local_upload",
+          "tax_year": 2025
         },
         {
           "filename": "2025-540nr-booklet.html",
           "source_url": "https://www.ftb.ca.gov/forms/2025/2025-540nr-booklet.html",
           "title": "2025 Form 540NR Nonresident or Part-Year Resident Booklet",
-          "retrieval_mode": "manual_local_upload"
+          "retrieval_mode": "manual_local_upload",
+          "expect_text": "2025 Instructions for Form 540NR",
+          "tax_year": 2025
         },
         {
           "filename": "2025-540nr.pdf",
           "source_url": "https://www.ftb.ca.gov/forms/2025/2025-540nr.pdf",
           "title": "2025 Form 540NR: California Nonresident or Part-Year Resident Income Tax Return",
-          "retrieval_mode": "manual_local_upload"
+          "retrieval_mode": "manual_local_upload",
+          "tax_year": 2025
         },
         {
           "filename": "2025-568-booklet.html",
           "source_url": "https://www.ftb.ca.gov/forms/2025/2025-568-booklet.html",
           "title": "2025 Form 568 Limited Liability Company Tax Booklet",
-          "retrieval_mode": "manual_local_upload"
+          "retrieval_mode": "manual_local_upload",
+          "expect_text": "2025 Instructions for Form 568",
+          "tax_year": 2025
         },
         {
           "filename": "2025-568.pdf",
           "source_url": "https://www.ftb.ca.gov/forms/2025/2025-568.pdf",
           "title": "2025 Form 568: Limited Liability Company Return of Income",
-          "retrieval_mode": "manual_local_upload"
+          "retrieval_mode": "manual_local_upload",
+          "tax_year": 2025
         },
         {
           "filename": "2026-3522.pdf",
           "source_url": "https://www.ftb.ca.gov/forms/2026/2026-3522.pdf",
           "title": "2026 Form FTB 3522: LLC Tax Voucher",
-          "retrieval_mode": "manual_local_upload"
+          "retrieval_mode": "manual_local_upload",
+          "tax_year": 2026
         },
         {
           "filename": "2026-540-es-instructions.html",
           "source_url": "https://www.ftb.ca.gov/forms/2026/2026-540-es-instructions.html",
           "title": "2026 Form 540-ES Instructions: Estimated Tax for Individuals",
-          "retrieval_mode": "manual_local_upload"
+          "retrieval_mode": "manual_local_upload",
+          "expect_text": "2026 Instructions for Form 540-ES",
+          "tax_year": 2026
         },
         {
           "filename": "2026-540-es.pdf",
           "source_url": "https://www.ftb.ca.gov/forms/2026/2026-540-es.pdf",
           "title": "2026 Form 540-ES: Estimated Tax for Individuals",
-          "retrieval_mode": "manual_local_upload"
+          "retrieval_mode": "manual_local_upload",
+          "tax_year": 2026
         },
         {
           "filename": "2026-593-instructions.html",
           "source_url": "https://www.ftb.ca.gov/forms/2026/2026-593-instructions.html",
           "title": "2026 Form 593 Instructions: Real Estate Withholding Statement",
-          "retrieval_mode": "manual_local_upload"
+          "retrieval_mode": "manual_local_upload",
+          "expect_text": "2026 Instructions for Form 593",
+          "tax_year": 2026
         },
         {
           "filename": "2026-593.pdf",
           "source_url": "https://www.ftb.ca.gov/forms/2026/2026-593.pdf",
           "title": "2026 Form 593: Real Estate Withholding Statement",
-          "retrieval_mode": "manual_local_upload"
+          "retrieval_mode": "manual_local_upload",
+          "tax_year": 2026
         }
       ]
     },
@@ -838,7 +865,8 @@
           "jurisdiction": "US-CA",
           "topic": "housing",
           "retrieval_mode": "automated",
-          "language": "es"
+          "language": "es",
+          "expect_text": "El proceso de desalojo comienza cuando"
         },
         {
           "filename": "es-cortes-desalojo-aviso.html",
@@ -848,7 +876,8 @@
           "jurisdiction": "US-CA",
           "topic": "housing",
           "retrieval_mode": "automated",
-          "language": "es"
+          "language": "es",
+          "expect_text": "Empiece a contar el día después"
         },
         {
           "filename": "es-cortes-desalojo-citacion.html",
@@ -858,7 +887,8 @@
           "jurisdiction": "US-CA",
           "topic": "housing",
           "retrieval_mode": "automated",
-          "language": "es"
+          "language": "es",
+          "expect_text": "El propietario puede desalojarlo sin que usted participe"
         },
         {
           "filename": "es-cortes-desalojo-respuesta.html",
@@ -868,7 +898,8 @@
           "jurisdiction": "US-CA",
           "topic": "housing",
           "retrieval_mode": "automated",
-          "language": "es"
+          "language": "es",
+          "expect_text": "contar su versión de los hechos en un juicio"
         },
         {
           "filename": "es-cortes-desalojo-juicio.html",
@@ -878,7 +909,8 @@
           "jurisdiction": "US-CA",
           "topic": "housing",
           "retrieval_mode": "automated",
-          "language": "es"
+          "language": "es",
+          "expect_text": "el juez les escuchará a usted y al propietario"
         },
         {
           "filename": "es-cortes-depositos.html",
@@ -888,7 +920,8 @@
           "jurisdiction": "US-CA",
           "topic": "housing",
           "retrieval_mode": "automated",
-          "language": "es"
+          "language": "es",
+          "expect_text": "el propietario tiene que devolverle el depósito"
         },
         {
           "filename": "es-ag-derechos-inquilino.pdf",
@@ -908,7 +941,8 @@
           "jurisdiction": "US-CA",
           "topic": "debt",
           "retrieval_mode": "automated",
-          "language": "es"
+          "language": "es",
+          "expect_text": "negociación con el acreedor para liquidar una deuda"
         },
         {
           "filename": "es-cortes-deudas-citacion.html",
@@ -918,7 +952,8 @@
           "jurisdiction": "US-CA",
           "topic": "debt",
           "retrieval_mode": "automated",
-          "language": "es"
+          "language": "es",
+          "expect_text": "La Demanda describe los detalles del caso"
         },
         {
           "filename": "es-cortes-deudas-responder.html",
@@ -928,7 +963,8 @@
           "jurisdiction": "US-CA",
           "topic": "debt",
           "retrieval_mode": "automated",
-          "language": "es"
+          "language": "es",
+          "expect_text": "Una demanda judicial es un proceso prolongado"
         },
         {
           "filename": "es-cortes-embargo.html",
@@ -938,7 +974,8 @@
           "jurisdiction": "US-CA",
           "topic": "debt",
           "retrieval_mode": "automated",
-          "language": "es"
+          "language": "es",
+          "expect_text": "su empleador no puede echarlo del trabajo"
         },
         {
           "filename": "es-cortes-exencion-cuotas.html",
@@ -948,7 +985,8 @@
           "jurisdiction": "US-CA",
           "topic": "courts",
           "retrieval_mode": "automated",
-          "language": "es"
+          "language": "es",
+          "expect_text": "Una exención de cuotas no cubre todo"
         },
         {
           "filename": "es-cortes-deudas-medicas.html",
@@ -958,7 +996,8 @@
           "jurisdiction": "US-CA",
           "topic": "medical",
           "retrieval_mode": "automated",
-          "language": "es"
+          "language": "es",
+          "expect_text": "La deuda médica es uno de los tipos"
         },
         {
           "filename": "es-ftc-cobranza.html",
@@ -968,7 +1007,8 @@
           "jurisdiction": "US-Federal",
           "topic": "debt",
           "retrieval_mode": "automated",
-          "language": "es"
+          "language": "es",
+          "expect_text": "Las deudas comerciales no están cubiertas"
         },
         {
           "filename": "es-ftc-demandado.html",
@@ -978,7 +1018,8 @@
           "jurisdiction": "US-Federal",
           "topic": "debt",
           "retrieval_mode": "automated",
-          "language": "es"
+          "language": "es",
+          "expect_text": "no ignore la demanda judicial"
         },
         {
           "filename": "es-cfpb-embargo.html",
@@ -988,7 +1029,8 @@
           "jurisdiction": "US-Federal",
           "topic": "debt",
           "retrieval_mode": "automated",
-          "language": "es"
+          "language": "es",
+          "expect_text": "embargar mis salarios o beneficios"
         },
         {
           "filename": "es-cms-sin-sorpresas.html",
@@ -998,7 +1040,8 @@
           "jurisdiction": "US-Federal",
           "topic": "medical",
           "retrieval_mode": "automated",
-          "language": "es"
+          "language": "es",
+          "expect_text": "usan la mayoría de tipos de seguro"
         },
         {
           "filename": "es-cms-sin-sorpresas-hoja.pdf",
@@ -1038,7 +1081,8 @@
           "jurisdiction": "US-CA",
           "topic": "work",
           "retrieval_mode": "automated",
-          "language": "es"
+          "language": "es",
+          "expect_text": "Un reclamo de sueldo inicia el proceso"
         },
         {
           "filename": "es-edd-apelaciones-di.html",
@@ -1048,7 +1092,8 @@
           "jurisdiction": "US-CA",
           "topic": "work",
           "retrieval_mode": "automated",
-          "language": "es"
+          "language": "es",
+          "expect_text": "serán retenidos mientras se resuelve la apelación"
         },
         {
           "filename": "es-edd-desempleados.pdf",
@@ -1108,7 +1153,8 @@
           "jurisdiction": "US-CA",
           "topic": "work",
           "retrieval_mode": "automated",
-          "language": "es"
+          "language": "es",
+          "expect_text": "Una resolución sin culpa se puede negociar"
         },
         {
           "filename": "es-eeoc-cargo.html",
@@ -1118,7 +1164,8 @@
           "jurisdiction": "US-Federal",
           "topic": "work",
           "retrieval_mode": "automated",
-          "language": "es"
+          "language": "es",
+          "expect_text": "una declaración firmada que afirma"
         },
         {
           "filename": "es-dol-flsa.pdf",
@@ -1189,7 +1236,8 @@
           "topic": "tax",
           "retrieval_mode": "manual_local",
           "local_path": "data/raw/tax-ca/2025-3514-sp-booklet.pdf",
-          "language": "es"
+          "language": "es",
+          "tax_year": 2025
         },
         {
           "filename": "2025-3514-sp.pdf",
@@ -1200,7 +1248,8 @@
           "topic": "tax",
           "retrieval_mode": "manual_local",
           "local_path": "data/raw/tax-ca/2025-3514-sp.pdf",
-          "language": "es"
+          "language": "es",
+          "tax_year": 2025
         },
         {
           "filename": "2025-3519-sp.pdf",
@@ -1211,7 +1260,8 @@
           "topic": "tax",
           "retrieval_mode": "manual_local",
           "local_path": "data/raw/tax-ca/2025-3519-sp.pdf",
-          "language": "es"
+          "language": "es",
+          "tax_year": 2025
         },
         {
           "filename": "2025-3532-sp.pdf",
@@ -1222,7 +1272,8 @@
           "topic": "tax",
           "retrieval_mode": "manual_local",
           "local_path": "data/raw/tax-ca/2025-3532-sp.pdf",
-          "language": "es"
+          "language": "es",
+          "tax_year": 2025
         },
         {
           "filename": "2025-540-2ez-booklet-sp.pdf",
@@ -1233,7 +1284,8 @@
           "topic": "tax",
           "retrieval_mode": "manual_local",
           "local_path": "data/raw/tax-ca/2025-540-2ez-booklet-sp.pdf",
-          "language": "es"
+          "language": "es",
+          "tax_year": 2025
         },
         {
           "filename": "2025-540-2ez-sp.pdf",
@@ -1244,7 +1296,8 @@
           "topic": "tax",
           "retrieval_mode": "manual_local",
           "local_path": "data/raw/tax-ca/2025-540-2ez-sp.pdf",
-          "language": "es"
+          "language": "es",
+          "tax_year": 2025
         },
         {
           "filename": "3561c-sp-pc.pdf",

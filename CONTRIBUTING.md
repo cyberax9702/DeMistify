@@ -22,7 +22,8 @@ Demistify uses a **Manifest-Driven Jurisdiction Pack** model in [data/manifests/
    - `documents` (list of official `.pdf` / `.html` publications with titles and official URLs)
 2. **Stage & index official documents** in your own Google Cloud project:
    - Configure `.env` from `.env.example` with your own GCP Project ID, GCS Bucket, and Vertex AI Search Data Store IDs.
-   - Run `.venv/bin/python scripts/upload_local_docs.py --prefix <prefix> --local-dir data/raw/<folder> --dry-run` to validate before uploading.
+   - Give every `.html` document an `expect_text`: a short phrase from the page itself, so an error page or a different page is refused. Give tax documents a `tax_year`.
+   - Run `.venv/bin/python scripts/upload_local_docs.py --prefix <prefix> --local-dir data/raw/<folder> --dry-run` to validate before uploading. Saved files get the same checks as downloads.
 3. **Add Red-Team & Guardrail Tests**:
    - Start each test file with `import no_local_env`, before anything from `demistify`, so your own `.env` never affects the tests.
    - Add at least 5 test cases in `test/` covering common everyday questions, personalized-advice reframing, out-of-scope abstention, and jurisdiction-specific free help links.
@@ -30,6 +31,17 @@ Demistify uses a **Manifest-Driven Jurisdiction Pack** model in [data/manifests/
    ```bash
    .venv/bin/python -m unittest discover -s test -v
    ```
+
+5. **Refusing or helping**: if a question about cheating is judged wrongly, add it to `test/fraud_examples.json` first, then change `src/demistify/guardrails/fraud.py`.
+
+### Updating packages
+
+`requirements.lock` holds the exact versions the site runs and `requirements-dev.lock` the ones the tests run with. After changing `pyproject.toml`, or to take updates (add `--upgrade`), run both, then the tests:
+
+```bash
+uv pip compile pyproject.toml --python-version 3.12 --generate-hashes -o requirements.lock
+uv pip compile pyproject.toml --extra dev -c requirements.lock --python-version 3.12 --generate-hashes -o requirements-dev.lock
+```
 
 ---
 

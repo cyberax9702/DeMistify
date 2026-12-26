@@ -818,6 +818,8 @@ summary.section-eyebrow { cursor: pointer; }
   .footer-inner .muted-note { display: none; }
 }
 
+/* A public site has no tester tabs (SITE_PUBLIC in api/app.py) */
+[data-tester-tabs="off"] .tester-only { display: none !important; }
 [hidden] { display: none !important; } /* display rules above must not reveal hidden items */
 .ask-column .field-label { font-size: 0.95rem; }
 .ask-column .field-hint { font-size: 0.82rem; line-height: 1.4; }

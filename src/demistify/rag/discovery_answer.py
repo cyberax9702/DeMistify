@@ -22,6 +22,7 @@ from google.cloud import discoveryengine_v1 as discoveryengine
 from demistify import spanish
 from demistify.config import GCPConfig
 from demistify.guardrails.legal import LATEST_TAX_YEAR
+from demistify.limits import DailyLimitReached, QuestionCalls
 from demistify.rag.retriever import (
     AGENCY_PORTAL_FALLBACKS,
     DEFAULT_MANIFEST_PATH,
@@ -257,7 +258,7 @@ class DiscoveryEngineAnswerClient:
             for prefix in prefixes
         ]
         preamble = BASE_PREAMBLE + (REFRAME_ADDON if reframe_as_general_criteria else "")
-        if years and "tax-fed/" in prefixes:
+        if years and ("tax-fed/" in prefixes or prefixes == ["tax-ca/"]):
             preamble = _PAST_YEAR_RULE.sub("", preamble) + year_instruction(years)
         spanish_only = prefixes == [spanish.PREFIX]
         if spanish_only:
@@ -291,24 +292,33 @@ class DiscoveryEngineAnswerClient:
         jurisdiction: str = "both",
         reframe_as_general_criteria: bool = False,
         years: Tuple[int, ...] = (),
+        calls: Optional[QuestionCalls] = None,
     ) -> Tuple[Dict[str, Any], List[RetrievedPassage]]:
-        """Run grounded retrieval + summarization strictly inside Discovery Engine."""
+        """Run grounded retrieval + summarization strictly inside Discovery Engine.
+
+        Pass the same `calls` to every answer() for one question: it caps the paid calls.
+        """
+        calls = calls or QuestionCalls()
         result, passages = self._answer_once(
-            question, jurisdiction, reframe_as_general_criteria, years
+            question, jurisdiction, reframe_as_general_criteria, years, calls
         )
         # Statements ("I was fired...") are sometimes skipped where questions are answered
-        if result["status"] == "abstained" and "?" not in question:
+        if result["status"] == "abstained" and "?" not in question and calls.can_call():
             ask = (
                 "¿Cuáles son mis derechos y qué puedo hacer?"
                 if jurisdiction == "legal-es"
                 else "What are my rights and what can I do?"
             )
-            result, passages = self._answer_once(
-                f"{ask} {question}",
-                jurisdiction,
-                reframe_as_general_criteria,
-                years,
-            )
+            try:
+                result, passages = self._answer_once(
+                    f"{ask} {question}",
+                    jurisdiction,
+                    reframe_as_general_criteria,
+                    years,
+                    calls,
+                )
+            except (DailyLimitReached, SynthesisError):
+                pass  # the first try already gave a safe "not found"
         return result, passages
 
     def _answer_once(
@@ -316,7 +326,8 @@ class DiscoveryEngineAnswerClient:
         question: str,
         jurisdiction: str,
         reframe_as_general_criteria: bool,
-        years: Tuple[int, ...] = (),
+        years: Tuple[int, ...],
+        calls: QuestionCalls,
     ) -> Tuple[Dict[str, Any], List[RetrievedPassage]]:
         req = self.build_answer_request(
             question=question,
@@ -328,10 +339,11 @@ class DiscoveryEngineAnswerClient:
         try:
             for wait in (3, 8, None):
                 try:
-                    resp = self.answer_client.answer_query(request=req)
+                    calls.take()
+                    resp = self.answer_client.answer_query(request=req, timeout=max(1.0, calls.seconds_left()))
                     break
                 except gcp_exceptions.ResourceExhausted:  # per-minute quota
-                    if wait is None:
+                    if wait is None or not calls.can_call(wait):
                         raise
                     time.sleep(wait)
         except (requests.exceptions.Timeout, gcp_exceptions.DeadlineExceeded) as exc:

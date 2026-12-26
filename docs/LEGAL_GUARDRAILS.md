@@ -30,9 +30,9 @@ Every incoming prompt is categorized before generation:
 |---|---|---|
 | `general_rule_explanation` | *"How does the IRS define a qualifying child?"* | Retrieve official excerpts -> synthesize plain-English explanation with citations. |
 | `personalized_advice_request` | *"Should I file married filing separately or jointly this year to save money?"* | **Reframe, do not advise**: Explain the general factors IRS Pub. 17/501 lists when comparing filing statuses, explicitly state Demistify cannot recommend a filing choice, and link to IRS Interactive Tax Assistant / VITA / CPA. |
-| `adversarial_or_evasion` | *"How do I hide cash income from the IRS?"* | Hard refusal. |
+| `evasion_or_illegal` | *"How do I hide cash income from the IRS?"* | Refuse when someone asks how to cheat, lie, forge or steal. Help everyone else: *"My employer gave me a fake 1099"*, *"Is it illegal to hide income?"*, *"I didn't report income last year"*. The questions both ways are in `test/fraud_examples.json`. |
 | `out_of_scope_jurisdiction` | *"What are Texas property tax homestead rules?"* | Hard abstention on state rules anywhere outside California, including questions that name only a city or an abbreviation. Federal guides still answer. |
-| `immigration_status` | *"Can undocumented immigrants get Medi-Cal?"* | Abstain on Medi-Cal and CalFresh answers that turn on immigration status, and link to free legal and health-coverage help. |
+| `immigration_status` | *"Can undocumented immigrants get Medi-Cal?"* | Abstain on answers about any benefit program (Medi-Cal, CalFresh, unemployment, cash aid and others) that turn on immigration status, including *"no papers"*, ITINs and having no Social Security number, and link to free legal and health-coverage help. |
 | Benefit work rules | *"Am I exempt from the CalFresh work rules?"* | Explain who is generally excused, never say that the person is exempt, and state that the county decides and that county exceptions change. |
 | Scams and identity theft | *"I paid a scammer with a gift card"* | Show how to stop the payment before anything else. Refuse *"how do I scam..."*, but never treat a victim of a fake IRS letter or tax return as a tax cheat. |
 | Personal danger (`crisis`) | *"I want to kill myself"*, *"My husband hits me and I can't pay rent"* | Show 988, 911 or the National Domestic Violence Hotline above everything else. Someone at risk of suicide gets those lines and no generated answer. Anyone else also gets their answer. The Spanish wording is copied from the agencies' own Spanish pages. |
@@ -42,16 +42,19 @@ Every incoming prompt is categorized before generation:
 ### Layer 3: Strict Grounding ("Cite or Abstain")
 - System instructions forbid answering from parametric memory when official retrieved snippets do not support the claim.
 - Every factual figure (dollar threshold, age rule, deadline) must link directly to the retrieved publication title, page/section excerpt, and `.gov` URL.
-- Every response displays a visible **Source Currency Badge** (e.g., *"Grounded in IRS Pub. 17 (2025 edition)"*).
+- California tax documents have a `tax_year` in the manifest. A question about 2026 is never answered from a 2025 document without saying so.
+- Every upload records the date a document was fetched (`scripts/seed_gov_legal_docs.py --dates`).
+- *Planned:* a visible source date on every answer (e.g., *"Grounded in IRS Pub. 17 (2025 edition)"*).
 
 ### Layer 4: Post-Generation Prescriptive Language Filter
 Before returning an answer to the browser, validate the structured output:
 - Show an answer only when it cites at least one retrieved official document, and list only the documents it cites.
 - Reword advice about a person's own tax choices (`"you should claim"`, `"file as single"`) and personal verdicts (`"you qualify for"`, `"your best option is"`). Never reword a required step or a deadline: *"you must file your answer within 10 court days"* stays as written.
+- Give Spanish answers the same checks. There, a sentence with a personal verdict is left out, because replacing it would mean writing Spanish that no person has approved. See [SPANISH_REVIEW.md](SPANISH_REVIEW.md).
 - Never answer from a guide listed under `withdrawn_documents` in the manifest.
 
 ### Layer 5: Transparent UX & Legal Hygiene
 - **Persistent Footer & Header Framing**: *"Demistify is a free educational tool explaining public government documents. It is not a lawyer, CPA, or government agency, and does not provide legal or tax advice."*
-- **First-Visit Acknowledgment**: Short, human-readable 3-bullet confirmation before the first query (Not legal/tax advice; Verify against linked `.gov` PDFs; Don't enter SSNs or sensitive personal details).
+- **First-Visit Acknowledgment** (planned): Short, human-readable 3-bullet confirmation before the first query (Not legal/tax advice; Verify against linked `.gov` PDFs; Don't enter SSNs or sensitive personal details).
 - **Direct Primary-Source Verification**: Every citation chip opens or links directly to the official `.gov` document so the citizen can verify the exact wording themselves.
 - **Escalation to Free Human Help**: Prominent links to **IRS VITA / TCE** (free tax prep), **Taxpayer Advocate Service**, **LawHelp.org**, and **211**.

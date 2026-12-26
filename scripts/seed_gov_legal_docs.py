@@ -10,11 +10,10 @@ data/raw/<prefix>/<filename> is used instead and gets the same checks.
 from __future__ import annotations
 
 import argparse
-import html
 import logging
 import os
-import re
 import sys
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
@@ -30,7 +29,7 @@ if str(SRC_DIR) not in sys.path:
     sys.path.insert(0, str(SRC_DIR))
 
 from demistify.config import GCPConfig, load_manifest_collections  # noqa: E402
-from demistify.html_clean import main_content_html  # noqa: E402
+from demistify.source_checks import prepare_payload, provenance  # noqa: E402
 
 logger = logging.getLogger(__name__)
 
@@ -51,52 +50,16 @@ def load_legal_documents(prefix: str = LEGAL_PREFIX) -> List[Dict[str, str]]:
     ]
 
 
-def payload_problem(filename: str, payload: bytes, expect_text: str = "") -> str:
-    """Return why a download must not be indexed, or "" when it looks right.
-
-    Government sites often answer bots with an HTML error or "verify you are human"
-    page and a 200 status. Indexing one would let Demistify cite it as official text.
-    """
-    if not payload:
-        return "Zero-byte file"
-    if filename.endswith(".pdf"):
-        return "" if payload.startswith(b"%PDF-") else "Non-PDF payload"
-    text = payload.decode("utf-8", errors="replace")
-    visible = re.sub(r"(?is)<(script|style)\b.*?</\1>|<[^>]+>", " ", text)
-    visible = " ".join(html.unescape(visible).split())
-    if "<html" not in text[:5000].lower():
-        return "Not an HTML page"
-    if len(visible) < 800:
-        return "Page has almost no text (possible bot check or script-only page)"
-    if expect_text and expect_text.lower() not in visible.lower():
-        return f"Expected text not found: {expect_text!r}"
-    return ""
-
-
-def decode_page(payload: bytes) -> str:
-    try:
-        return payload.decode("utf-8")
-    except UnicodeDecodeError:
-        return payload.decode("cp1252", errors="replace")
-
-
-def prepare_payload(doc: Dict[str, str], payload: bytes) -> Tuple[bytes, str]:
-    """Check a download and strip web menus. Returns (bytes to index, problem or "")."""
-    filename, expect_text = doc["filename"], doc.get("expect_text", "")
-    problem = payload_problem(filename, payload, expect_text)
-    if problem or filename.endswith(".pdf"):
-        return payload, problem
-    cleaned = main_content_html(decode_page(payload), doc["title"], doc.get("language", "en")).encode("utf-8")
-    problem = payload_problem(filename, cleaned, expect_text)
-    return cleaned, f"After removing menus: {problem}" if problem else ""
-
-
 HEADERS = {
     "User-Agent": os.environ.get(
         "DEMISTIFY_USER_AGENT",
         "Mozilla/5.0 (compatible; DemistifyOpenGovBot/1.0)",
     )
 }
+
+
+def saved_path(doc: Dict[str, str], prefix: str) -> Path:
+    return PROJECT_ROOT / (doc.get("local_path") or f"data/raw/{prefix}{doc['filename']}")
 
 
 def fetch_document(doc: Dict[str, str], prefix: str) -> Tuple[bytes, str, str]:
@@ -115,7 +78,7 @@ def fetch_document(doc: Dict[str, str], prefix: str) -> Tuple[bytes, str, str]:
         if not problem:
             return payload, "website", ""
 
-    saved = PROJECT_ROOT / (doc.get("local_path") or f"data/raw/{prefix}{doc['filename']}")
+    saved = saved_path(doc, prefix)
     try:
         payload, saved_problem = prepare_payload(doc, saved.read_bytes())
     except FileNotFoundError:
@@ -198,6 +161,12 @@ def seed_legal_documents(
     for doc, payload, came_from in ready_documents():
         gcs_path = f"{prefix}{doc['filename']}"
         blob = bucket.blob(gcs_path)
+        # A copy saved by hand is as old as the file, not as today's upload
+        saved_on = (
+            datetime.fromtimestamp(saved_path(doc, prefix).stat().st_mtime, timezone.utc)
+            if came_from == "saved copy" else None
+        )
+        blob.metadata = provenance(doc, payload, came_from, when=saved_on)
         blob.upload_from_string(payload, content_type=CONTENT_TYPES[Path(doc["filename"]).suffix])
         print(f"  [OK] Uploaded {gcs_path} from the {came_from} ({len(payload) / 1_048_576:.2f} MB)")
         uploaded.append(doc)
@@ -252,9 +221,21 @@ def seed_legal_documents(
         raise RuntimeError(f"Discovery Engine import failed for legal/: {exc}") from exc
 
 
+def list_dates(prefix: str, *, config: Optional[GCPConfig] = None, bucket: Optional[Any] = None) -> List[Tuple[str, str]]:
+    """When each indexed guide was last fetched from its agency, oldest first. Changes nothing."""
+    cfg = config or GCPConfig()
+    bucket = bucket or storage.Client(project=cfg.project_id).bucket(cfg.bucket_name)
+    return sorted(
+        ((blob.metadata or {}).get("retrieved", ""), blob.name[len(prefix):])
+        for blob in bucket.list_blobs(prefix=prefix)
+        if Path(blob.name).suffix in CONTENT_TYPES
+    )
+
+
 def remove_withdrawn_documents(
     prefix: str,
     *,
+    unlisted: bool = False,
     config: Optional[GCPConfig] = None,
     dry_run: bool = False,
     bucket: Optional[Any] = None,
@@ -262,14 +243,19 @@ def remove_withdrawn_documents(
 ) -> Dict[str, object]:
     """Delete guides listed under withdrawn_documents from the bucket and from the data store.
 
-    Both matter: every import reads the whole bucket folder, so a copy left there comes back.
+    With unlisted, delete every guide in this folder that sources.json no longer lists: until then
+    it stays searchable and can be cited. Both places matter: every import reads the whole bucket
+    folder, so a copy left there comes back.
     """
     cfg = config or GCPConfig()
+    folder = f"gs://{cfg.bucket_name}/{prefix}"
+    collections = [c for c in load_manifest_collections() if c.get("prefix") == prefix]
+    listed = {d["filename"] for c in collections for d in c.get("documents", [])}
+    if unlisted and not listed:
+        raise ValueError(f"sources.json lists nothing under {prefix}, so this would delete every guide.")
     names = {
-        f"gs://{cfg.bucket_name}/{prefix}{d['filename']}": f"{prefix}{d['filename']}"
-        for col in load_manifest_collections()
-        if col.get("prefix") == prefix
-        for d in col.get("withdrawn_documents", [])
+        f"{folder}{d['filename']}": f"{prefix}{d['filename']}"
+        for c in collections for d in c.get("withdrawn_documents", [])
     }
     bucket = bucket or storage.Client(project=cfg.project_id).bucket(cfg.bucket_name)
     documents = documents or discoveryengine.DocumentServiceClient()
@@ -277,8 +263,16 @@ def remove_withdrawn_documents(
         f"projects/{cfg.project_id}/locations/{cfg.location}/collections/default_collection/"
         f"dataStores/{cfg.data_store_for_prefix(prefix)}/branches/default_branch"
     )
+    everything = list(documents.list_documents(parent=branch))
+    if unlisted:
+        found = [f"gs://{cfg.bucket_name}/{b.name}" for b in bucket.list_blobs(prefix=prefix)]
+        found += [d.content.uri for d in everything if d.content.uri.startswith(folder)]
+        names.update({
+            uri: uri[len(f"gs://{cfg.bucket_name}/"):] for uri in found
+            if uri[len(folder):] not in listed and Path(uri).suffix in CONTENT_TYPES
+        })
     files = [path for path in names.values() if bucket.blob(path).exists()]
-    indexed = [d for d in documents.list_documents(parent=branch) if d.content.uri in names]
+    indexed = [d for d in everything if d.content.uri in names]
     if not dry_run:
         for path in files:
             bucket.blob(path).delete()
@@ -302,12 +296,25 @@ def main() -> int:
         "--remove-withdrawn", action="store_true",
         help="Delete withdrawn guides from the bucket and the index. Add --dry-run to only list them.",
     )
+    parser.add_argument(
+        "--remove-unlisted", action="store_true",
+        help="Also delete every guide that sources.json no longer lists. Run it with --dry-run first.",
+    )
+    parser.add_argument(
+        "--dates", action="store_true", help="List when each guide was last fetched, oldest first.",
+    )
     parser.add_argument("--no-wait", action="store_true")
-    parser.add_argument("--prefix", default=LEGAL_PREFIX, choices=["legal/", "legal-es/"])
+    parser.add_argument("--prefix", default=LEGAL_PREFIX, choices=["legal/", "legal-es/", "tax-ca/"])
     args = parser.parse_args()
-    if args.remove_withdrawn:
-        print(remove_withdrawn_documents(args.prefix, dry_run=args.dry_run))
+    if args.remove_withdrawn or args.remove_unlisted:
+        print(remove_withdrawn_documents(args.prefix, unlisted=args.remove_unlisted, dry_run=args.dry_run))
         return 0
+    if args.dates:
+        for retrieved, filename in list_dates(args.prefix):
+            print(f"{retrieved or 'not recorded'}  {filename}")
+        return 0
+    if args.prefix == "tax-ca/":
+        parser.error("tax-ca/ is loaded with scripts/upload_local_docs.py. Here it takes --dates and --remove-unlisted.")
     result = seed_legal_documents(
         dry_run=args.dry_run,
         check_only=args.check,

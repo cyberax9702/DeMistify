@@ -60,6 +60,35 @@ function showTab(name) {
     tab.setAttribute("aria-selected", String(selected));
     document.getElementById(tab.getAttribute("aria-controls")).hidden = !selected;
   }
+  document.dispatchEvent(new CustomEvent("demistify:tab", { detail: name }));
+}
+
+// An earlier answer left on screen could be read as the reply to the new question
+function hideAnswer() {
+  currentResult = null;
+  currentQuestion = "";
+  els.answerPanel.hidden = true;
+  document.getElementById("answer-empty").hidden = true;
+}
+
+// Every failure shows one plain message, and the reader is taken to it wherever they were
+function showError(...content) {
+  hideAnswer();
+  showTab("answer");
+  els.errorBanner.replaceChildren(...content);
+  els.errorBanner.hidden = false;
+  els.errorBanner.focus({ preventScroll: true });
+  els.errorBanner.scrollIntoView({ block: "center" });
+}
+
+const GENERIC_ERROR = "Something went wrong looking up the official rules.";
+
+// Only a sentence written for people is shown, never raw error text. On the Spanish page a message
+// with no Spanish wording yet is replaced by the general one.
+function errorMessage(data) {
+  const detail = data && typeof data.detail === "string" ? data.detail : "";
+  if (!detail || (uiLanguage === "es" && t(detail) === detail)) return t(GENERIC_ERROR);
+  return t(detail);
 }
 
 function announce(message) {
@@ -87,7 +116,7 @@ function showLanguageHelp(language) {
   const open = LANGUAGES.filter((l) => l.available);
   const text = language.available ? language.offer
     : `${language.label}: ${t("Not available yet. Demistify is available in:")} ${open.map((l) => l.label).join(", ")}.`;
-  els.errorBanner.replaceChildren(text + " ");
+  const content = [`${text} `];
   if (language.available && language.code !== uiLanguage) {
     const go = document.createElement("button");
     go.type = "button";
@@ -97,9 +126,9 @@ function showLanguageHelp(language) {
       safeStorageSet(LANG_KEY, language.code);
       window.location.reload();
     });
-    els.errorBanner.append(go);
+    content.push(go);
   }
-  els.errorBanner.hidden = false;
+  showError(...content);
 }
 
 function getSelectedJurisdiction() {
@@ -298,10 +327,14 @@ function renderAnswer(question, data, moveFocus = true) {
   const checkKey = STORAGE_KEYS.checklistPrefix + simpleHash(question);
   let checkedState = {};
   try {
-    checkedState = JSON.parse(safeStorageGet(checkKey, "{}"));
+    checkedState = JSON.parse(safeStorageGet(checkKey, "{}")) || {};
   } catch {
     checkedState = {};
   }
+  // Each tick is saved with the words of its step. The same question can come back with other steps,
+  // and a tick saved by position would mark a step nobody has done. Ticks saved by position before
+  // this change match no step, so they are dropped.
+  const ticked = new Set(Object.keys(checkedState).filter((step) => checkedState[step] === true && checklist.includes(step)));
 
   checklist.forEach((itemText, idx) => {
     const id = `chk-${idx}`;
@@ -312,10 +345,11 @@ function renderAnswer(question, data, moveFocus = true) {
     const checkbox = document.createElement("input");
     checkbox.type = "checkbox";
     checkbox.id = id;
-    checkbox.checked = Boolean(checkedState[idx]);
+    checkbox.checked = ticked.has(itemText);
     checkbox.addEventListener("change", () => {
-      checkedState[idx] = checkbox.checked;
-      safeStorageSet(checkKey, JSON.stringify(checkedState));
+      if (checkbox.checked) ticked.add(itemText);
+      else ticked.delete(itemText);
+      safeStorageSet(checkKey, JSON.stringify(Object.fromEntries([...ticked].map((step) => [step, true]))));
     });
 
     const textSpan = document.createElement("span");
@@ -396,15 +430,12 @@ async function submitQuestion(event) {
 
   const rawQuestion = els.questionInput.value.trim();
   if (rawQuestion.length < 3) {
-    els.errorBanner.hidden = false;
-    els.errorBanner.textContent = t("Please type a short question about a government rule first.");
-    els.questionInput.focus();
+    showError(t("Please type a short question about a government rule first."));
     return;
   }
 
   const language = requestedLanguage(rawQuestion);
   if (language) {
-    showTab("answer");
     showLanguageHelp(language);
     return;
   }
@@ -420,36 +451,41 @@ async function submitQuestion(event) {
   const jurisdiction = getSelectedJurisdiction();
 
   showTab("answer");
+  hideAnswer();
   isSubmitting = true;
   els.submitBtn.setAttribute("aria-disabled", "true");
   els.loading.hidden = false;
   els.errorBanner.hidden = true;
 
   try {
-    const resp = await fetch("/v1/ask", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        question: payloadQuestion,
-        jurisdiction,
-        pii_mode: "block",
-        language: uiLanguage,
-      }),
-    });
-
-    const data = await resp.json();
-    if (!resp.ok) {
-      throw new Error(data.detail || "Something went wrong looking up the official rules.");
+    let resp;
+    try {
+      resp = await fetch("/v1/ask", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          question: payloadQuestion,
+          jurisdiction,
+          pii_mode: "block",
+          language: uiLanguage,
+        }),
+      });
+    } catch {
+      showError(t("Could not reach Demistify right now."));
+      return;
+    }
+    const data = await resp.json().catch(() => null); // a crash or a timeout is not JSON
+    if (!resp.ok || !data || typeof data.status !== "string") {
+      showError(errorMessage(resp.ok ? null : data));
+      return;
     }
 
     currentQuestion = payloadQuestion;
     currentResult = data;
     renderAnswer(payloadQuestion, data, true);
     announce(t("Plain-English answer is ready."));
-  } catch (err) {
-    els.errorBanner.hidden = false;
-    els.errorBanner.textContent =
-      t(err instanceof Error ? err.message : "Could not reach Demistify right now.");
+  } catch {
+    showError(t(GENERIC_ERROR));
   } finally {
     isSubmitting = false;
     els.submitBtn.removeAttribute("aria-disabled");
