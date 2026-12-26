@@ -97,6 +97,14 @@
     $("list").replaceChildren(...[...items].sort(order).map(row));
   }
 
+  document.addEventListener("demistify:cleared", () => {
+    owner = false;
+    for (const id of Object.keys(mine)) delete mine[id];
+    $("name").value = "";
+    reset();
+    render();
+  });
+
   async function load() {
     try {
       const resp = await fetch("/v1/feedback", { headers: { "X-Tester-Code": encodeURIComponent(code()) } });

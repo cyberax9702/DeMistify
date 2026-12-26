@@ -26,7 +26,11 @@ args.add_argument("--spanish", action="store_true", help="fluent in Spanish")
 args.add_argument("--admin", action="store_true", help="may change and remove any feedback")
 a = args.parse_args()
 load_dotenv_file()
-bucket = os.environ.get("FEEDBACK_BUCKET") or "gv-mutation-e6d172-demistify-feedback"
+# The same bucket the deploy script makes
+project = os.environ.get("GCP_PROJECT_ID")
+bucket = os.environ.get("FEEDBACK_BUCKET") or (project and f"{project}-demistify-feedback")
+if not bucket:
+    raise SystemExit("Set GCP_PROJECT_ID or FEEDBACK_BUCKET in .env, so the code is saved where the site looks for it.")
 tracker = ScenarioTracker(BucketBackend(bucket, "testers"), BucketBackend(bucket, "results"))
 code = tracker.invite(a.name, ["en", "es"] if a.spanish else ["en"], admin=a.admin)
 print(f"{a.name}: {code}")

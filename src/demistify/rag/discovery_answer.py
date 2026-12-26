@@ -188,7 +188,7 @@ class DiscoveryEngineAnswerClient:
         # Years held by the federal tax store; set only when it carries year metadata
         self.tax_years = tuple(int(y) for y in re.findall(r"\d{4}", os.environ.get("TAX_YEARS", "")))
         editions = Path(__file__).resolve().parents[3] / "data" / "manifests" / "tax_fed_editions.json"
-        self._editions = (
+        self.editions = (
             {d["path"]: d for d in json.loads(editions.read_text(encoding="utf-8"))["documents"]}
             if editions.exists() else {}
         )
@@ -455,7 +455,7 @@ class DiscoveryEngineAnswerClient:
                 continue
 
             # Metadata-store files are all named by language, so identify them by path
-            edition = self._editions.get("gov/" + uri.split("/gov/", 1)[1]) if "/gov/" in uri else None
+            edition = self.editions.get("gov/" + uri.split("/gov/", 1)[1]) if "/gov/" in uri else None
             filename = edition["path"] if edition else _extract_filename_from_link(uri, title_hint or f"ref-{counter}")
             dedup_key = f"{filename}:{page_num or ''}"
             if dedup_key in seen_keys:

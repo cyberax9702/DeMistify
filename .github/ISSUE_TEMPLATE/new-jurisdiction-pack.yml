@@ -12,7 +12,7 @@ body:
     id: jurisdiction
     attributes:
       label: Jurisdiction & Domain
-      description: Example: US-NY (State Tax), US-CA (Tenant Rights), UK (HMRC Income Tax)
+      description: "Example: US-NY (State Tax), US-CA (Tenant Rights), UK (HMRC Income Tax)"
       placeholder: US-NY Tax
     validations:
       required: true

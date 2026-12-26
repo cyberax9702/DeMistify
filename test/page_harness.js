@@ -35,6 +35,7 @@ class Node {
   async fire(type, event = {}) {
     for (const fn of this.listeners[type] || []) await fn({ preventDefault() {}, target: this, ...event });
   }
+  querySelectorAll(tag) { return this.all().filter((n) => n.tagName === tag.toUpperCase()); }
   focus() { // like a browser: a plain paragraph can't take focus
     if ("tabindex" in this.attrs || /^(A|BUTTON|INPUT|TEXTAREA|SELECT)$/.test(this.tagName)) focused = this.id || this.className;
   }
@@ -44,6 +45,8 @@ class Node {
     if (selector.includes(":checked")) return byId.get("jur-both");
     return this.all().find((n) => selector.split(" ").pop() === `.${n.className}` || selector.split(" ").pop() === n.tagName.toLowerCase()) || null;
   }
+  closest(selector) { return selector.includes('[role="tab"]') && this.attrs.role === "tab" ? this : null; }
+  get classList() { return { contains: (name) => this.className.split(" ").includes(name) }; }
   requestSubmit() { return this.fire("submit"); }
 }
 
@@ -56,6 +59,8 @@ for (const [, tag, raw] of html.matchAll(/<([a-z0-9]+)\b([^>]*\bid="[^>]*)>/g)) 
   if (attrs.role === "tab") tabs.push(node);
 }
 
+const labelled = [...html.matchAll(/<[a-z]+\b[^>]*aria-label="([^"]*)"[^>]*>/g)].map((m) => new Node("x", { "aria-label": m[1] }));
+
 const store = new Map(Object.entries(input.storage || {}));
 if (input.language) store.set("demistify.local.language", input.language);
 const calls = [];
@@ -64,17 +69,18 @@ const document = Object.assign(new Node("document"), {
   documentElement: new Node("html"),
   body: new Node("body"),
   getElementById: (id) => byId.get(id) || null,
-  querySelectorAll: (s) => (s === '[role="tab"]' ? tabs : []),
+  querySelectorAll: (s) => ({ '[role="tab"]': tabs, "[aria-label]": labelled })[s] || [],
   createElement: (tag) => new Node(tag),
   createTreeWalker: () => ({ nextNode: () => null }),
   dispatchEvent(event) { for (const fn of document.listeners[event.type] || []) fn(event); },
 });
+if (input.testerTabs === "off") document.documentElement.dataset.testerTabs = "off";
 const context = vm.createContext({
   document, console, setTimeout, clearTimeout, URL,
   crypto: globalThis.crypto,
   navigator: { language: "en-US" },
   NodeFilter: { SHOW_TEXT: 4 },
-  CustomEvent: class { constructor(type, init) { this.type = type; this.detail = init.detail; } },
+  CustomEvent: class { constructor(type, init = {}) { this.type = type; this.detail = init.detail; } },
   HTMLDialogElement: class { get closedBy() { return "any"; } },
   fetch: async (url, options = {}) => {
     calls.push([options.method || "GET", url, options.body ? JSON.parse(options.body) : null]);
@@ -124,6 +130,13 @@ const steps = {
     await byId.get("starter-questions").fire("click", { target: { closest: () => chip } });
     await first;
   },
+  async clearWhileAsking({ question, reply }) {
+    replies = [reply];
+    byId.get("question-input").value = question;
+    const asked = byId.get("ask-form").fire("submit");
+    await steps.clearData();
+    await asked;
+  },
   async clearData() {
     byId.get("clear-dialog").returnValue = "confirm";
     await byId.get("clear-dialog").fire("close");
@@ -135,6 +148,14 @@ const steps = {
   async tab({ name, reply }) {
     replies = reply ? [reply] : [];
     await document.fire("click", { target: { closest: () => ({ dataset: { tab: name } }) } });
+  },
+  async key({ key, ...held }) {
+    await document.fire("keydown", { key, ...held, target: byId.get(focused) || byId.get("question-input") });
+  },
+  async focus({ id }) { byId.get(id).focus(); },
+  async testerCode({ code }) {
+    byId.get("tester-code").value = code;
+    await byId.get("tester-code").fire("change");
   },
   async tick({ step }) {
     const box = byId.get("checklist-items").all().filter((n) => n.type === "checkbox")[step];
@@ -164,9 +185,14 @@ const steps = {
       noteStatus: byId.get("scratchpad-status").textContent,
       openTab: tabs.find((n) => n.attrs["aria-selected"] === "true").id,
       focused,
+      inTabOrder: tabs.filter((n) => n.tabIndex === 0).map((n) => n.id),
+      empty: !byId.get("answer-empty").hidden,
+      testerCode: byId.get("tester-code").value,
+      note: byId.get("scratchpad-input").value,
+      removeLabels: byId.get("saved-list").all().map((n) => n.attrs["aria-label"]).filter(Boolean),
       loading: !byId.get("loading-indicator").hidden,
       feedbackButtons: byId.get("feedback-list").all().filter((n) => n.tagName === "BUTTON").map((n) => n.textContent),
     });
   }
-  console.log(JSON.stringify({ seen, calls, storage: Object.fromEntries(store) }));
+  console.log(JSON.stringify({ seen, calls, storage: Object.fromEntries(store), labels: labelled.map((n) => n.attrs["aria-label"]).filter(Boolean) }));
 })();

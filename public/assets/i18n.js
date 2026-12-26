@@ -262,6 +262,12 @@ function t(text) {
     node.nodeValue = lead + translated + tail;
   }
   for (const el of document.querySelectorAll("[placeholder]")) el.placeholder = t(el.placeholder);
+  // A screen reader would read an English label in a Spanish voice, so one with no Spanish text yet is left out
+  for (const el of document.querySelectorAll("[aria-label]")) {
+    const label = el.getAttribute("aria-label");
+    if (t(label) === label) el.removeAttribute("aria-label");
+    else el.setAttribute("aria-label", t(label));
+  }
   button.textContent = "English";
   button.lang = "en";
 })();

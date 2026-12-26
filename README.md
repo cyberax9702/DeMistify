@@ -31,6 +31,7 @@ Demistify is designed around four civic-tech principles:
 ├── public/                    # Accessible, local-first plain-English web UI
 ├── scripts/
 │   ├── seed_gov_tax_docs.py   # Automated downloader -> GCS -> Discovery Engine
+│   ├── load_tax_editions.py   # The same IRS guides, kept apart by tax year
 │   ├── seed_gov_legal_docs.py # Same for everyday legal guides (--check changes nothing)
 │   ├── upload_local_docs.py   # Validated local PDF/HTML uploader -> Discovery Engine
 │   └── smoke_test_live.py     # End-to-end live GCP verification
@@ -70,8 +71,12 @@ By default, `SYNTHESIS_BACKEND=discoveryengine` runs **100% inside Google Cloud 
 
 ### 3. Seed Official Documents
 ```bash
-# Auto-download & index official IRS publications
+# Auto-download & index official IRS publications (the current edition of each)
 python scripts/seed_gov_tax_docs.py
+
+# Or keep each tax year apart, so a question about 2024 gets the 2024 rules. This makes its own data store:
+# put its ID in DATA_STORE_TAX_FED and the years in TAX_YEARS in .env
+PYTHONPATH=src python scripts/load_tax_editions.py --store your-tax-editions-store --engine your-engine-id
 
 # Everyday legal guides: housing, debt, scams, medical bills, benefits, Medi-Cal, work
 python scripts/seed_gov_legal_docs.py --check   # downloads and checks only

@@ -8,6 +8,11 @@
   const CODE_KEY = "demistify.local.testerCode";
   code.value = safeStorageGet(CODE_KEY, "");
   code.addEventListener("change", () => safeStorageSet(CODE_KEY, code.value.trim()));
+  document.addEventListener("demistify:cleared", () => {
+    code.value = "";
+    message.textContent = "";
+    for (const note of list.querySelectorAll("input")) note.value = "";
+  });
 
   const el = (tag, text = "", cls = "") => {
     const node = document.createElement(tag);

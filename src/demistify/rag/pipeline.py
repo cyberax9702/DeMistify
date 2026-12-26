@@ -144,6 +144,14 @@ class DemistifyPipeline:
             if doc.get("tax_year")
         }
 
+    def federal_editions(self) -> List[Dict[str, Any]]:
+        """The federal tax guides by year, when questions are answered from those. Otherwise empty."""
+        years = getattr(self.discovery_answer_client, "tax_years", ())
+        if not isinstance(years, tuple) or not years or self.synthesis_backend != "discoveryengine":
+            return []
+        editions = self.discovery_answer_client.editions.values()
+        return [e for e in editions if not e["tax_year"] or e["tax_year"] in years]
+
     def _cites_other_year(self, passages: List[RetrievedPassage], years: Sequence[int]) -> bool:
         """California's index can't be searched by year, so check the year of what was cited.
 

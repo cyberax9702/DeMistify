@@ -37,7 +37,7 @@ flowchart LR
 
 ### A. Ingestion & Provenance Pipeline (`scripts/`, `data/`)
 - **Single Source of Truth**: [sources.json](../data/manifests/sources.json) records every publication's issuing agency, jurisdiction, official URL, GCS prefix, and Discovery Engine Data Store ID.
-- **Automated Seeding**: [seed_gov_tax_docs.py](../scripts/seed_gov_tax_docs.py) fetches portals that allow automated retrieval (e.g., `irs.gov`).
+- **Automated Seeding**: [seed_gov_tax_docs.py](../scripts/seed_gov_tax_docs.py) fetches portals that allow automated retrieval (e.g., `irs.gov`). [load_tax_editions.py](../scripts/load_tax_editions.py) loads the same IRS guides with their tax year, into their own data store, for sites that set `TAX_YEARS`.
 - **Manual/Local Staging**: [upload_local_docs.py](../scripts/upload_local_docs.py) validates and uploads locally downloaded PDFs (for portals like `ftb.ca.gov` that block automated scrapers) with explicit `.pdf` extension checks, zero-byte rejection, dry-run inspection, and incremental/full indexing modes.
 - **Scheduled Freshness**: Monthly **Cloud Scheduler** job configured with an explicit IANA timezone (`America/Los_Angeles`, never static UTC offsets) triggering a Cloud Run Job to check for new tax-year revisions.
 

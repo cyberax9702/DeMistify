@@ -21,7 +21,7 @@
 ### Layer 1: Privacy-by-Design (Zero-PII Posture)
 - **Client-side & Server-side PII Detection**: Before any query hits Vertex AI or logs, run deterministic pattern + entity checks for SSNs (`XXX-XX-XXXX`), EINs, immigration, passport and license numbers, bank/card numbers, birth dates, street addresses, and phone numbers. The browser and the server share one set of rules and examples.
 - **Action**: Reject or auto-mask PII before inference and gently remind the user: *"Please don't enter personal identifiers like SSNs or account numbers—ask about the general rule instead."*
-- **No Query Retention by Default**: `LOG_USER_QUERIES=false` in production; store only aggregate telemetry (latency, data store used, guardrail trigger counts, thumbs-up/down).
+- **No Query Retention**: Questions are never written to a log or a database, and no setting turns that on. Errors are logged by type only.
 
 ### Layer 2: Intent Classification & Redirection
 Every incoming prompt is categorized before generation:

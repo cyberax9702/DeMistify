@@ -728,6 +728,7 @@
           "jurisdiction": "US-CA",
           "topic": "medi_cal",
           "retrieval_mode": "automated",
+          "optional": true,
           "expect_text": "Medi-Cal will pay for fewer months of medical bills"
         },
         {
@@ -1179,7 +1180,7 @@
         },
         {
           "filename": "es-dol-fmla.pdf",
-          "title": "DOL: Guía de la FMLA para el empleado",
+          "title": "DOL: Sus derechos como empleado según la Ley de Licencia Médica y Familiar",
           "source_url": "https://www.dol.gov/sites/dolgov/files/WHD/legacy/files/fmlasp.pdf",
           "agency": "Departamento de Trabajo (DOL)",
           "jurisdiction": "US-Federal",

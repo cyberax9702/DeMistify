@@ -132,12 +132,43 @@ _WORDS = {
         pagar pago pague hospital cuenta aviso carta cortaron quitaron negaron beneficios
         estampillas desempleo despidieron despidio embarazada salario sueldo jefe seguro ingresos declaracion hijos casa
         estafa estafas estafaron estafador robo robaron identidad credito congelamiento
-        departamento apartamento derechos""".split()
+        departamento apartamento derechos nos deben pagan quieren semanas llego llega ayudan hago debemos demandan""".split()
     ) - {"hospital", "si", "es", "al"},
     "tl": frozenset(
         """ang ng mga ako ko sa po hindi paano aking ay ba na kung may wala bakit ano upa
         renta kailangan nakatanggap pinapaalis utang trabaho sahod tulong""".split()
     ) - {"may", "ay", "ba", "na", "renta"},
+}
+# Languages with no official guides listed get the general help. A word English also has is not
+# counted either way, and two words are needed, because one can be a name ("Der", "Le", "Toi").
+# Words Spanish shares ("nos", "por", "casa") are left out: Spanish questions have their own answers.
+_SPANISH_TOO = _WORDS["es"] | frozenset(
+    """a al ante como con cual cuando da das de del des di dos e el en era es esta estas este fue ha han la las le les
+    lo los mais me mes mi mucho nada ni no nos o os otra pa para pero por porque que quien quiero se ser si sin so sobre
+    son soy su sus tal tan te tengo ti todo tu u un una unas uno unos va vas ve ven vez vi vos y ya yo casa carta pagar
+    quanto quando filhos preciso perdi recibi ajuda trabajo""".split()
+)
+_MORE_LISTS = {
+    "und-fr": """je ne pas mon ma mes le la les des du une est sont que qui quoi pour avec dans sur vous nous ils elle
+        mais comment combien quand pourquoi quel quelle suis ai peux puis dois veux faire payer loyer proprietaire
+        impot impots droit droits locataire quels quelles travail argent aide lettre expulsion maison emploi enfants recu perdu besoin quelqu chomage""",
+    "und-pt": """eu nao meu minha meus minhas seu sua voce voces uma um uns umas dos das nos nas ao aos pelo pela com sem em
+        para por que quem quando onde quanto porque posso pode preciso quero tenho estou esta sou foi recebi como
+        pagar aluguel comida imposto impostos trabalho dinheiro ajuda carta casa despejo divida dividas filhos emprego
+        desemprego fazer perdi senhorio proprietario""",
+    "und-de": """ich nicht und der das den dem des ein eine einen meine meinen mein mir mich wie wer wo warum wann wieviel
+        ist sind bin habe hat haben kann muss soll fur mit von zu zum zur auf vom sie wir aber oder wenn miete vermieter
+        steuer steuern steuererklarung arbeit geld hilfe brauche brief kundigung wohnung bekommen bezahlen""",
+    "und-ht": """mwen ou li nou yo pa ki kisa kijan kouman konbyen poukisa kote kilè gen genyen te ap pral pou nan sou ak
+        lwaye kay pwopriyete travay lajan ed bezwen peye let taks timoun resevwa mete deyo fe ka dwe vle""",
+    "vi": """toi khong lam sao duoc tien nha bi viec cua thue chu thang nguoi tro giup phai nhan muon gi nao bao nhieu
+        khi neu trong voi cho mot cac nhung va gia dinh duoi benh vien thu no""",
+}
+_MORE_WORDS = {
+    code: frozenset(
+        "".join(c for c in unicodedata.normalize("NFD", words) if not unicodedata.combining(c)).split()
+    ) - _SPANISH_TOO
+    for code, words in _MORE_LISTS.items()
 }
 _ENGLISH = frozenset(
     """the a an and or is are am was were do does did can could will would should i my me we our
@@ -171,6 +202,8 @@ def detect_language(text: str) -> str:
     english = sum(w in _ENGLISH for w in words if w != "me")  # "me" is Spanish too
     if len(_VIETNAMESE.findall(lowered)) >= 2 and english <= 1:
         return "vi"
+    if english == words.count("no") and any(w in _WORDS["es"] for w in words):
+        english = 0  # "no tengo comida": with nothing else in English, "no" is the Spanish word
     best, score = "en", 0
     for code, vocabulary in _WORDS.items():
         hits = sum(w in vocabulary for w in words)
@@ -178,11 +211,19 @@ def detect_language(text: str) -> str:
             hits += 2
         if hits > score:
             best, score = code, hits
-    return best if score > english else "en"
+    for code, vocabulary in _MORE_WORDS.items():
+        found = {w for w in words if w in vocabulary and w not in _ENGLISH}
+        hits = sum(w in found for w in words)
+        others = sum(w in _ENGLISH and w not in vocabulary for w in words)
+        if len(found) >= 2 and hits > others and (best in ("en", "es") or hits > score):
+            best, score, english = code, hits, others
+    if score <= english:
+        return "en"
+    return "und" if best.startswith("und-") else best
 
 
 def has_english(text: str) -> bool:
-    return any(w in _ENGLISH for w in re.findall(r"[a-z]+", text.lower()) if w != "me")
+    return any(w in _ENGLISH for w in re.findall(r"[a-z]+", text.lower()) if w not in ("me", "no"))
 
 
 def help_for(text: str) -> Optional[LanguageHelp]:

@@ -14,7 +14,7 @@ import threading
 import time
 from collections import OrderedDict
 from pathlib import Path
-from typing import Any, Callable, Dict, List, Literal, Optional, Tuple
+from typing import Any, Callable, Dict, List, Literal, Optional, Sequence, Tuple
 
 from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
@@ -142,11 +142,25 @@ def _error_kind(exc: BaseException) -> str:
     return type(exc).__name__ + (f" ({type(cause).__name__})" if cause else "")
 
 
-def _load_sources_summary(manifest_path: Path = DEFAULT_MANIFEST_PATH) -> Dict[str, Any]:
+def _load_sources_summary(
+    manifest_path: Path = DEFAULT_MANIFEST_PATH, *, editions: Sequence[Dict[str, Any]] = ()
+) -> Dict[str, Any]:
+    """What the site searches. editions: the federal tax guides by year, when those are the ones in use.
+
+    An optional page may not have been loaded, so it isn't listed as one that is searched.
+    """
     if not manifest_path.exists():
         return {"collections": []}
     try:
         data = json.loads(manifest_path.read_text(encoding="utf-8"))
+
+        def documents(collection: Dict[str, Any]) -> List[Dict[str, Any]]:
+            if collection.get("prefix") == "tax-fed/" and editions:
+                return [
+                    {"filename": e["path"], "title": e["title"], "source_url": e["official_url"]} for e in editions
+                ]
+            return [d for d in collection.get("documents", []) if not d.get("optional")]
+
         return {
             "collections": [
                 {
@@ -154,8 +168,8 @@ def _load_sources_summary(manifest_path: Path = DEFAULT_MANIFEST_PATH) -> Dict[s
                     "jurisdiction": c.get("jurisdiction"),
                     "agency": c.get("agency"),
                     "status": c.get("status"),
-                    "document_count": len(c.get("documents", [])),
-                    "documents": c.get("documents", []),
+                    "document_count": len(documents(c)),
+                    "documents": documents(c),
                 }
                 for c in data.get("collections", [])
             ]
@@ -336,7 +350,7 @@ def create_app(
 
     @app.get("/v1/sources")
     def list_sources() -> Dict[str, Any]:
-        return _load_sources_summary(manifest_path)
+        return _load_sources_summary(manifest_path, editions=active_pipeline.federal_editions())
 
     @app.post("/v1/ask")
     def ask_question(payload: AskRequest, request: Request) -> JSONResponse:

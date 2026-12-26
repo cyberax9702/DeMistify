@@ -101,6 +101,84 @@ class Failures(unittest.TestCase):
 
 
 @unittest.skipUnless(shutil.which("node"), "needs Node.js")
+class ClearDeviceData(unittest.TestCase):
+    def test_nothing_is_left_on_the_screen_or_in_the_browser(self):
+        out = run(ask(reply=answer("Old answer")), {"do": "note", "text": "my note"}, {"do": "testerCode", "code": "abc"},
+                  {"do": "clearData"})
+        before, after = out["seen"][-2:]
+        self.assertEqual((before["answer"], before["testerCode"], before["empty"]), ("Old answer", "abc", False))
+        self.assertEqual([after[k] for k in ("answer", "question", "note", "testerCode", "error", "empty")],
+                         [None, "", "", "", None, True])
+        self.assertEqual(out["storage"], {})
+
+    def test_an_answer_that_arrives_late_is_not_shown(self):
+        for reply in (answer("Old answer"), {"offline": True}, {"status": 500, "raw": "crash"}):
+            with self.subTest(reply=reply):
+                out = run({"do": "clearWhileAsking", "question": QUESTION, "reply": reply}, ask(reply=answer("New")))
+                cleared = out["seen"][0]
+                self.assertEqual([cleared[k] for k in ("answer", "error", "question", "loading", "empty")],
+                                 [None, None, "", False, True])
+                self.assertEqual(out["seen"][1]["answer"], "New")
+
+    def test_an_error_goes_too(self):
+        seen = run(ask(reply={"offline": True}), {"do": "clearData"})["seen"]
+        self.assertEqual((bool(seen[0]["error"]), seen[1]["error"]), (True, None))
+
+    def test_the_question_box_works_afterwards(self):
+        out = run(ask(reply=answer("Old")), {"do": "clearData"}, ask(reply=answer("New")))
+        self.assertEqual((out["seen"][-1]["answer"], out["seen"][-1]["empty"]), ("New", False))
+
+    def test_the_dialog_says_what_goes(self):
+        page = (HARNESS.parent.parent / "public/index.html").read_text(encoding="utf-8")
+        dialog = page.split('<dialog id="clear-dialog"')[1].split("</dialog>")[0]
+        for word in ("scratchpad", "checkmarks", "saved explanations", "question and answer", "language", "tester code", "feedback"):
+            self.assertIn(word, dialog)
+
+
+@unittest.skipUnless(shutil.which("node"), "needs Node.js")
+class KeyboardAndScreenReaders(unittest.TestCase):
+    def keys(self, *keys, start="tab-answer", **options):
+        out = run({"do": "tab", "name": start[4:]}, {"do": "focus", "id": start}, *({"do": "key", **k} for k in keys), **options)
+        last = out["seen"][-1]
+        self.assertEqual(last["inTabOrder"], [last["openTab"]])
+        return last["openTab"], last["focused"]
+
+    def test_arrow_keys_move_between_the_tabs(self):
+        for keys, tab in ((["ArrowRight"], "tab-tests"), (["ArrowLeft"], "tab-notes"), (["End"], "tab-notes"),
+                          (["End", "ArrowRight"], "tab-answer"), (["End", "Home"], "tab-answer"), (["a"], "tab-answer")):
+            with self.subTest(keys=keys):
+                self.assertEqual(self.keys(*({"key": k} for k in keys)), (tab, tab))
+
+    def test_one_tab_is_in_the_tab_order_from_the_start(self):
+        page = (HARNESS.parent.parent / "public/index.html").read_text(encoding="utf-8")
+        tabs = re.findall(r'<button[^>]*role="tab"[^>]*>', page)
+        self.assertEqual([t for t in tabs if 'tabindex="-1"' not in t], [t for t in tabs if 'aria-selected="true"' in t])
+
+    def test_hidden_tester_tabs_are_skipped(self):
+        for key in ("ArrowRight", "ArrowLeft", "End"):
+            with self.subTest(key=key):
+                self.assertEqual(self.keys({"key": key}, testerTabs="off"), ("tab-notes", "tab-notes"))
+
+    def test_browser_shortcuts_and_typing_are_left_alone(self):
+        self.assertEqual(self.keys({"key": "ArrowLeft", "altKey": True}), ("tab-answer", "tab-answer"))
+        self.assertEqual(self.keys({"key": "ArrowRight", "shiftKey": True}), ("tab-answer", "tab-answer"))
+        self.assertEqual(self.keys({"key": "End", "ctrlKey": True}), ("tab-answer", "tab-answer"))
+        out = run({"do": "focus", "id": "question-input"}, {"do": "key", "key": "End"})
+        self.assertEqual(out["seen"][-1]["openTab"], "tab-answer")
+
+    def test_no_english_label_is_read_out_on_the_spanish_page(self):
+        self.assertIn("Views", run()["labels"])
+        self.assertEqual(run(language="es")["labels"], [])
+
+    def test_the_remove_button_names_the_answer_it_removes(self):
+        saved = {"demistify.local.savedAnswers.v1": '[{"id":"1","question":"Q1","result":{"status":"answered"}}]'}
+        for language, label in (("en", "Remove: Q1"), ("es", "Quitar: Q1")):
+            with self.subTest(language=language):
+                out = run({"do": "focus", "id": "question-input"}, storage=saved, language=language)
+                self.assertEqual(out["seen"][-1]["removeLabels"], [label])
+
+
+@unittest.skipUnless(shutil.which("node"), "needs Node.js")
 class OddBrowsers(unittest.TestCase):
     def test_damaged_saved_data_does_not_stop_the_page(self):
         for bad in ("[null]", '[{"question": 1}]', "{}", "not json", '[{"question":"Q"}]'):

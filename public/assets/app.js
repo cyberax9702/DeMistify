@@ -58,12 +58,14 @@ function showTab(name) {
   for (const tab of document.querySelectorAll('[role="tab"]')) {
     const selected = tab.id === `tab-${name}`;
     tab.setAttribute("aria-selected", String(selected));
+    tab.tabIndex = selected ? 0 : -1; // Tab reaches the open tab, and the arrow keys reach the others
     document.getElementById(tab.getAttribute("aria-controls")).hidden = !selected;
   }
   document.dispatchEvent(new CustomEvent("demistify:tab", { detail: name }));
 }
 
 // An earlier answer left on screen could be read as the reply to the new question
+let timesCleared = 0;
 function hideAnswer() {
   currentResult = null;
   currentQuestion = "";
@@ -211,7 +213,7 @@ function renderSavedAnswers() {
     delBtn.type = "button";
     delBtn.className = "btn btn-ghost btn-small";
     delBtn.textContent = t("Remove");
-    delBtn.setAttribute("aria-label", `Remove saved explanation: ${item.question}`);
+    delBtn.setAttribute("aria-label", `${t("Remove")}: ${item.question}`);
     delBtn.addEventListener("click", () => {
       const next = loadSavedAnswers().filter((x) => x.id !== item.id);
       safeStorageSet(STORAGE_KEYS.savedAnswers, JSON.stringify(next));
@@ -457,6 +459,7 @@ async function submitQuestion(event) {
   showTab("answer");
   hideAnswer();
   isSubmitting = true;
+  const clearedBefore = timesCleared; // an answer that arrives after "Clear Everything" is not shown
   els.submitBtn.setAttribute("aria-disabled", "true");
   els.loading.hidden = false;
   els.errorBanner.hidden = true;
@@ -475,10 +478,11 @@ async function submitQuestion(event) {
         }),
       });
     } catch {
-      showError(t("Could not reach Demistify right now."));
+      if (timesCleared === clearedBefore) showError(t("Could not reach Demistify right now."));
       return;
     }
     const data = await resp.json().catch(() => null); // a crash or a timeout is not JSON
+    if (timesCleared !== clearedBefore) return;
     if (!resp.ok || !data || typeof data.status !== "string") {
       showError(errorMessage(resp.ok ? null : data));
       return;
@@ -557,6 +561,23 @@ function init() {
   document.addEventListener("click", (e) => {
     const tab = e.target.closest('[role="tab"], [data-tab]');
     if (tab) showTab(tab.dataset.tab || tab.id.slice(4));
+  });
+  document.addEventListener("keydown", (e) => {
+    if (!e.target.closest('[role="tab"]') || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+    const testersOnly = document.documentElement.dataset.testerTabs === "off";
+    const tabs = [...document.querySelectorAll('[role="tab"]')]
+      .filter((tab) => !(testersOnly && tab.classList.contains("tester-only")));
+    const now = tabs.indexOf(e.target.closest('[role="tab"]'));
+    const next = {
+      ArrowRight: (now + 1) % tabs.length,
+      ArrowLeft: (now - 1 + tabs.length) % tabs.length,
+      Home: 0,
+      End: tabs.length - 1,
+    }[e.key];
+    if (next === undefined) return;
+    e.preventDefault();
+    showTab(tabs[next].id.slice(4));
+    tabs[next].focus();
   });
   for (const link of document.querySelectorAll(".jump-links a")) {
     link.addEventListener("click", (e) => {
@@ -638,6 +659,13 @@ function init() {
       } catch {
         // Ignore storage errors in restricted browsing modes
       }
+      timesCleared += 1;
+      hideAnswer();
+      document.getElementById("answer-empty").hidden = false;
+      els.errorBanner.hidden = true;
+      els.questionInput.value = "";
+      updateClientPiiBanner();
+      document.dispatchEvent(new CustomEvent("demistify:cleared"));
       els.scratchpad.value = "";
       els.scratchpadStatus.textContent = t("All local data cleared from this device.");
       renderSavedAnswers();

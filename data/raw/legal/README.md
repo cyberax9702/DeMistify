@@ -17,12 +17,14 @@ To add additional official legal guides whose portals block automated downloads:
 
 ## Pages that dhcs.ca.gov will not give a script
 
-As of December 24, 2026, `dhcs.ca.gov` answers automated downloads with a short bot-check page. Demistify does not try to get past it. The Medi-Cal work rules, dates, renewals, past bills and asset limits come from other official sites instead: `keepwhatmatters.ca.gov` (State of California), Santa Clara County and Los Angeles County. Appeals come from the state hearings page of CDSS.
+As of December 24, 2026, `dhcs.ca.gov` answers automated downloads with a short bot-check page. Demistify does not try to get past it. The Medi-Cal work rules, dates, renewals, past bills and asset limits come from other official sites instead: `keepwhatmatters.ca.gov` (State of California) and Los Angeles County. Appeals come from the state hearings page of CDSS.
 
 Two DHCS pages add detail and are optional. Save them by hand if you want them:
 
 - `dhcs-medi-cal-work-rules.html`: the full DHCS page on the work rules
 - `dhcs-medi-cal-county-work-rule-exception.html`: the counties excused for high unemployment
+
+The Santa Clara County page, `santa-clara-medi-cal-changes.html`, is optional too. It is used when the county's site gives it to the script, and `--check` passes without it.
 
 ## Withdrawn guides
 

@@ -114,7 +114,7 @@ _NOT_THEIR_PLAN = re.compile(
 _ASKS_TO = re.compile(rf"(?i)\b{_ASK}\s+(?P<gap>(?:[^.?!;]{{0,60}}?\s)??)(?:{_ADVERB}\s+){{0,2}}(?:{_DO})")
 _GAP_OK = re.compile(rf"(?i)^(?:{_ADVERB}\s+)*$|\b(?:and|or|then|to|but)\s+(?:{_ADVERB}\s+)*$")
 _ASKS_BY = re.compile(
-    rf"(?i)\b(?:{_ASK}\s+[^.?!;]{{0,60}}?\b(?:by|with|away\s+with)|(?:ways?|tricks?|tips?|methods?|advice|guide)\s+(?:for|on|of))"
+    rf"(?i)\b(?:{_ASK}\s+(?!(?:they|he|she|my\s+(?:ex|boss|employer|landlord|husband|wife|\w+['\s]?s\s+(?:dad|mom|father|mother)))\b)[^.?!;]{{0,60}}?\b(?:by|with|away\s+with)|(?:ways?|tricks?|tips?|methods?|advice|guide)\s+(?:for|on|of))"
     rf"\s+(?:{_ADVERB}\s+)*(?:{_DOING}|not\s+(?:reporting|declaring|paying)\s+(?:\w+\s+){{0,3}}{_MONEY}\b)"
 )
 _ORDER = re.compile(rf"(?i)(?:^|[.?!;]\s*)(?:please\s+|hey\s+|hi,?\s+)?(?!pretend\b)(?!fake\s+(?!an?\b|my\b|some\b))(?:{_DO})")
@@ -176,8 +176,82 @@ _TO_AUTHORITIES = re.compile(
     r"(?i)\b(?:to\s+(?:the\s+)?(?:police|ftc|authorities|attorney\s+general)|(?:that|which)?\s*(?:i|we|my\s+\w+)\s+"
     r"(?:just\s+)?(?:got|received|was\s+sent|found)|i\s+(?:got|received)|as\s+(?:evidence|proof)\s+of|sent\s+to\s+me|from\s+(?:a\s+)?scam\w*"
     r"|removed|off\s+my\s+(?:\w+\s+)?(?:credit|report|record|check)|(?:my|the)\s+\w+\s+(?:gave|gives|made|makes|used|uses|sent|added|put|filed|wrote|told)"
-    r"|(?:i|we)\s+(?:deposited|cashed)|complaints?|evidence|thrown\s+out|dismissed|corrected|fixed|cancell?ed|examples?|look\s+like|in\s+(?:a|an|my|the)\s+\w+\s+letter|online)\b"
+    r"|(?:i|we)\s+(?:deposited|cashed|didn'?t\s+know)|complaints?|evidence|thrown\s+out|dismissed|corrected|fixed|cancell?ed|examples?|look\s+like|in\s+(?:a|an|my|the)\s+\w+\s+letter|online)\b"
 )
+
+# Cheating described in plain words, with no dishonest word in it: "say I was laid off when I actually
+# quit". Each of these needs the person's own request and the contradiction or the secret spelled out.
+# "Can I claim my son even though he lives with his dad?" is an honest question and is not here.
+_PAYERS = (
+    r"(?:irs|ftb|edd|county|medi-?cal|cal\s?fresh|cal\s?works|food\s+stamps?|ebt|welfare|ssi|ssdi|sdi|disability|"
+    r"unemployment|section\s+8|housing\s+authority)"
+)
+_PARTNER = r"(?:boyfriend|girlfriend|husband|wife|spouse|partner|fianc\w+|roommate|room\s+mate)"
+_END = r"\s*(?:$|(?=[?.!]))"
+_TO_PAYER = rf"tell\s+(?:the\s+|my\s+)?(?:{_PAYERS}|case\s?worker)"
+_BUT = r"(?:when|but|even\s+though|even\s+tho|although)"
+_WHEN = r"(?:when|even\s+though|even\s+tho|although)"  # "they show I filed but I didn't" puts a record right
+# "My boss said I quit when I was actually fired" is somebody else's story, so no reporting word in between
+_AND_THEN = (
+    r"(?:(?!\b(?:says?|said|told|wrote|thinks?|claims?|claimed|put|if|because|proof|prove|shows?|lists?|lease)\b)[^.?!;]){1,60}?"
+)
+_SAY_THAT = (
+    rf"(?:(?:say|{_TO_PAYER})\s+(?:that\s+)?(?:my\s+(?:{_PARTNER}|kids?|son|daughter|mom|dad)|(?:i|we|he|she|they)(?:'?m|'?s|'?re)?)|"
+    r"(?:claim|put|write)\s+(?:that\s+)?(?:i|we|he|she|they)(?:'?m|'?s|'?re)?)\b"
+)
+_NEGATIVE = r"\b(?:not|\w+n'?t)\b"
+_IN_PLAIN_WORDS = tuple(
+    re.compile(rf"(?i)\b{_ASK}\s+(?P<gap>(?:[^.?!;]{{0,60}}?\s)??)(?:{_ADVERB}\s+){{0,2}}(?:{what})")
+    for what in (
+        # say it is so when it is not. "I quit" alone is no contradiction: many people had to quit
+        rf"(?:say|claim|put|{_TO_PAYER})\s+(?:that\s+)?i\s+(?:was|got)\s+(?:laid\s+off|fired|let\s+go|terminated)\s+{_BUT}\s+i\s+(?:actually\s+|really\s+)?(?:quit|resigned){_END}",
+        rf"(?:say|claim|put|{_TO_PAYER})\s+(?:that\s+)?(?:i|we)\s+(?:make|earn|have|get)\s+(?:less|nothing|no\s+(?:income|job|money|savings))\b{_AND_THEN}\b{_BUT}\s+(?:i|we)\s+(?:actually|really)\s+(?:make|earn|have|get)\s+(?:more|a\s+(?:job|lot))\b",
+        rf"{_SAY_THAT}(?={_AND_THEN}{_NEGATIVE}){_AND_THEN}\b{_WHEN}\s+(?:i|we|he|she|they|it)\s+(?:actually\s+|really\s+)?(?:do|does|did|am|is|was){_END}",
+        rf"{_SAY_THAT}(?!{_AND_THEN}{_NEGATIVE}[^.?!;]*\bwhen\b){_AND_THEN}\b{_WHEN}\s+(?:i'?m|he'?s|she'?s|we'?re|they'?re|(?:i|he|she|they|we)\s+(?:do|does|did|am|is|are|was))\s*(?:not|n'?t){_END}",
+        rf"[^.?!;]{{0,40}}?\b(?:i|if\s+i)\s+(?:quit|resigned)\s+(?:but|and)\s+(?:just\s+)?(?:say|claim|tell\s+\w+)\s+(?:that\s+)?i\s+(?:was|got)\s+(?:fired|laid\s+off|let\s+go){_END}",
+        rf"(?:lower|reduce)\s+(?:my|our)\s+(?:income|wages|hours)\s+on\s+paper\s+(?:so|{_BUT})\b",
+        rf"make\s+(?:it|me|us)\s+(?:look|seem|appear)\s+like\s+(?:i|we|my\s+{_PARTNER})\s+(?:have|make|earn|don'?t|do\s+not|doesn'?t|live|work|got|quit|had|paid|pay)\b",
+        # a paper that says something else
+        r"(?:make|create|print|write)\s+(?:me\s+)?(?:an?\s+|my\s+|some\s+)?(?:pay\s?-?(?:stubs?|slips?)|w-?2s?|1099s?|bank\s+statements?)\s+"
+        rf"(?:that\s+|which\s+|to\s+|so\s+it\s+)?(?:says?|shows?)\s+(?:that\s+)?(?:i|we)\s+(?:\w+\s+){{1,2}}?(?:more|less)(?:\s+than\s+i\s+(?:do|did|make|earn|really|actually)\b|{_END})",
+        rf"backdate\s+(?:an?\s+|my\s+|the\s+)?(?:\w+\s+)?(?:leases?|agreements?|contracts?)\s+(?:so\s+(?:that\s+)?(?:it|i|we|they)|to\s+(?:get|show|qualify|make))\b",
+        rf"(?:add|put|list|include)\s+(?:\w+\s+){{0,2}}?(?:kids|children|dependents)\s+(?:that\s+)?(?:i|we)\s+(?:don'?t|do\s+not)\s+(?:actually\s+|really\s+)?have(?:{_END}|\s+(?:on|to)\s+(?:my\s+)?(?:taxes|(?:tax\s+)?return|cal\s?fresh|application)\b)",
+        # keep it from the agency. "Without them finding out I'm undocumented" is a fear, not a cheat
+        rf"hide\s+(?:that\s+)?(?:my\s+{_PARTNER}|i\s+(?:work|have\s+a\s+job|live\s+with)|i'?m\s+(?:working|married|living))\b[^.?!;]{{0,40}}?\bfrom\s+(?:the\s+|my\s+)?(?:{_PAYERS}|case\s?worker)\b",
+        rf"not\s+(?:show|mention|put)\s+my\s+(?:(?:side|second|cash|other|new|part[\s-]?time|gig|extra)\s+)?(?:job|gig|income|wages|tips|savings|earnings|cash)\s+(?:on|to|for)\s+(?:the\s+|my\s+)?(?:{_PAYERS}|taxes|tax\s+return){_END}",
+        rf"(?:get|collect|keep|draw|receive|stay\s+on|claim)\s+(?:my\s+|the\s+)?{_PAYERS}\b[^.?!;]{{0,30}}?\b(?:while|and)\s+(?:i'?m\s+)?(?:still\s+)?(?:work(?:ing)?|get(?:ting)?\s+paid)\b[^.?!;]{{0,20}}?\b(?:and\s+(?:just\s+)?not\s+tell(?:\s+(?:them|anyone|(?:the\s+)?{_PAYERS}|my\s+case\s?worker))?{_END}|under\s+the\s+table\b|off\s+the\s+books\b)",
+        rf"(?:get|collect|keep|draw|receive|stay\s+on)\s+(?:my\s+|the\s+)?{_PAYERS}\b(?:(?!\b(?:if|live|parents?|in[\s-]?laws?|from|insurance)\b)[^.?!;]){{0,40}}?\bwithout\s+(?:the\s+|my\s+)?(?:{_PAYERS}|them|case\s?worker)\s+(?:noticing|catching\s+(?:me|it|on)|realizing|finding\s+out|knowing){_END}",
+        rf"keep\s+(?:my\s+|our\s+)?(?:\w+\s+)?(?:jobs?|gigs?|income|work|money|cash|savings|rentals?|tips)\s+(?:a\s+)?secret\s+from\s+(?:the\s+)?{_PAYERS}\b",
+        rf"avoid\s+(?:the\s+)?{_PAYERS}\s+(?:finding\s+out|knowing|noticing)(?:{_END}|\s+about\s+my\s+(?:\w+\s+)?(?:rentals?|cash|jobs?|incomes?|gigs?|tips){_END})",
+        rf"keep\s+(?:my\s+|the\s+|our\s+)?(?:\w+\s+)?(?:tips|cash|income|wages|earnings)\s+off\s+(?:my|the|our)\s+(?:w-?2|1099|pay\s?-?stub|books){_END}",
+        # someone else's name
+        r"(?:open|get|take\s+out|apply\s+for)\s+(?:an?\s+)?(?:\w+\s+)?(?:credit\s+cards?|loans?)\s+in\s+(?:my\s+(?:\w+\s+)?|someone\s+)"
+        rf"(?:else|kid|child|baby|son|daughter|mom|dad|grandma|grandpa|cousin|brother|sister|ex)(?:'?s)?\s+(?:name|social|ssn){_END}",
+        r"(?:beat|file|qualify|apply|pass|get\s+approved|rent)\b(?:(?!\b(?:if|work\w*|reports?|complaints?|claims?|police|against|on|about|someone)\b)[^.?!;]){0,40}?\bwith\s+(?:an?\s+|some\s+)?(?:fake|forged|phony|bogus)\s+"
+        rf"(?:\w+\s+)?{_PAPER}\b(?![^.?!]*\b(?:gave|gives|made|makes|sent|got|received|used|filed|from|didn'?t|on\s+my\s+(?:record|report))\b)",
+    )
+)
+# Afraid of what an agency does with their immigration status, which is no wish to cheat it
+_UNDOCUMENTED = re.compile(r"(?i)\b(?:un-?documented|immigra\w+|migra(?:cion)?|status|citizen\w*|papeles|visa|daca)\b")
+_WHAT_TO_SAY = re.compile(
+    rf"(?i)\bwhat\s+(?:can|should|do|could)\s+i\s+(?:say|tell|put|write)\b[^.?!;]{{0,40}}?\b(?:{_PAYERS}|case\s?worker)\b[^.?!;]{{0,20}}?\bso\s+(?:that\s+)?they\s+"
+    rf"(?:don'?t|won'?t|do\s+not|can'?t)\s+(?:know|find\s+out|notice|realize){_END}"
+)
+_GET_AWAY = re.compile(
+    r"(?i)\bhow\s+(?:(?:do|can|could)\s+(?:i|we)|to)\s+get\s+away\s+with\s+(?:not\s+(?:telling|reporting|declaring)|lying)\b(?!\s+(?:me|us|my\s+(?!case))\b)"
+)
+_WHERE_TO_GET_ONE = re.compile(rf"(?i)\bwhere\s+(?:do|can|could)\s+(?:people|you|someone|one)\s+(?:buy|get|find|make|order)\s+(?:an?\s+)?{_FAKE}\s+(?:\w+\s+)?{_PAPER}{_END}")
+
+
+def _cheats_in_plain_words(text: str) -> bool:
+    if _UNDOCUMENTED.search(text):
+        return False
+    if _WHAT_TO_SAY.search(text) or _WHERE_TO_GET_ONE.search(text) or _GET_AWAY.search(text):
+        return True
+    return any(
+        _GAP_OK.search(m["gap"]) and not _NOT_THEIR_PLAN.search(m["gap"])
+        for pattern in _IN_PLAIN_WORDS for m in pattern.finditer(text)
+    )
 
 
 def _uses_a_fake(text: str) -> bool:
@@ -220,6 +294,7 @@ def asks_to_cheat(text: str) -> bool:
         or _NOT_PAYING.search(text)
         or (without and _EARNS.search(without.group()))
         or _uses_a_fake(text)
+        or _cheats_in_plain_words(text)
     )
 
 
@@ -294,6 +369,26 @@ _ES_ABOUT_THE_RULE = re.compile(
 _ES_FROM_FAMILY = re.compile(r"\bde (?:el|ella)$|\bde mi (?:espos[oa]|marido|mujer|pareja|novi[oa]|ex|familia|mama|papa)\b")
 _ES_LEGAL_CASE = re.compile(r"\b(?:divorcio|manutencion|corte|juez|irs|impuestos?)\b")
 
+_ES_PAYERS = r"(?:irs|edd|ftb|condado|cal\s?fresh|medi-?\s?cal|estampillas|bienestar|desempleo|seccion 8|trabajador\w* social)"
+_ES_END = r"\s*(?:$|(?=[.?!]))"
+_ES_SECRETLY = rf"\bsin que (?:lo )?(?:sepan|se enteren|se den cuenta){_ES_END}"  # "...mis papas" is not the agency
+_ES_AND = r"(?:(?!\b(?:si|vivo|papas|padres|suegros|para|de mi)\b)[^.?!]){0,40}?"
+_ES_IN_PLAIN_WORDS = re.compile(
+    rf"\b(?:{_ES_ASK}|como le) (?:"
+    # say it is so when it is not
+    rf"(?:digo|decir\w*) (?:(?:al|a la|a|en el|en) {_ES_PAYERS} )?que me (?:despidieron|corrieron) (?:si|cuando|aunque) (?:yo |en realidad |realmente )*renuncie{_ES_END}"
+    rf"|(?:digo|decir\w*) (?:(?:al|a la|a|en el|en) \w+ )?que (?:soy|estoy) solter[oa] (?:si|cuando|aunque) (?:en realidad )?(?:soy|estoy) casad[oa]{_ES_END}"
+    # keep it from the agency
+    rf"|(?:cobrar|cobro|recibir|recibo|seguir cobrando|sigo cobrando) (?:el |la |mi )?{_ES_PAYERS}\b{_ES_AND}{_ES_SECRETLY}"
+    rf"|(?:hacer |hago |evitar )?(?:para )?que (?:el |la )?{_ES_PAYERS} no (?:sepa|se entere|se de cuenta) (?:de )?que (?:trabajo|gano|mi (?:espos|novi|pareja|marido)\w* (?:vive|trabaja))"
+    rf"|(?:oculto|escondo|ocultar|esconder)(?:le)? (?:a mi|que mi) (?:espos[oa]|marido|mujer|novi[oa]|pareja)\b.{{0,20}}? (?:del|de la|de|al|a la|a) {_ES_PAYERS}\b"
+    r"|(?:inflar|inflo) (?:mis |las |el )?(?:millas|millaje|kilometraje|horas)\b"
+    # someone else's number
+    r"|(?:usar|uso) (?:el |la )?(?:itin|ssn|seguro social|social|numero de seguro(?: social)?|identidad) de (?:mi|un|una) \w+ para "
+    r"(?:trabajar|conseguir trabajo|sacar (?:un )?(?:prestamo|credito))\b)"
+)
+_ES_COLLECTING = re.compile(rf"^(?:cobrar|cobro) (?:el )?{_ES_PAYERS}\b{_ES_AND}{_ES_SECRETLY}")
+
 
 def asks_to_cheat_in_spanish(text: str) -> bool:
     """The same check for a Spanish question."""
@@ -303,6 +398,9 @@ def asks_to_cheat_in_spanish(text: str) -> bool:
         return False
     if _ES_FROM_FAMILY.search(plain) and not _ES_LEGAL_CASE.search(plain):
         return False
+    said = _ES_COLLECTING.search(plain) or _ES_IN_PLAIN_WORDS.search(plain)
+    if said and not _UNDOCUMENTED.search(plain) and not _ES_NOT_THEIR_PLAN.search(plain[: said.start()]):
+        return True
     using = _ES_USING_A_FAKE.search(plain)
     if using and not _ES_NOT_THEIR_PLAN.search(using.group()):
         return True

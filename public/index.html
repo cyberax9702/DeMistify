@@ -93,8 +93,8 @@
                 Translate the Official Rule
               </button>
               <div id="loading-indicator" class="loading-box" hidden>
-                <progress aria-label="Reading official government publications"></progress>
-                <span>Reading official government publications...</span>
+                <progress aria-labelledby="loading-text"></progress>
+                <span id="loading-text">Reading official government publications...</span>
               </div>
             </div>
             <fieldset class="jurisdiction-group">
@@ -194,9 +194,9 @@
       <div class="view-column">
       <div class="tabs" role="tablist" aria-label="Views">
         <button type="button" role="tab" id="tab-answer" aria-controls="view-answer" aria-selected="true">Answer</button>
-        <button type="button" role="tab" class="tester-only" id="tab-tests" aria-controls="view-tests" aria-selected="false">Test scenarios</button>
-        <button type="button" role="tab" class="tester-only" id="tab-feedback" aria-controls="view-feedback" aria-selected="false">Feedback</button>
-        <button type="button" role="tab" id="tab-notes" aria-controls="view-notes" aria-selected="false">My notes</button>
+        <button type="button" role="tab" class="tester-only" id="tab-tests" aria-controls="view-tests" aria-selected="false" tabindex="-1">Test scenarios</button>
+        <button type="button" role="tab" class="tester-only" id="tab-feedback" aria-controls="view-feedback" aria-selected="false" tabindex="-1">Feedback</button>
+        <button type="button" role="tab" id="tab-notes" aria-controls="view-notes" aria-selected="false" tabindex="-1">My notes</button>
       </div>
 
       <div id="view-answer" class="view" role="tabpanel" aria-labelledby="tab-answer">
@@ -313,7 +313,7 @@
       </div>
 
       <div id="view-notes" class="view" role="tabpanel" aria-labelledby="tab-notes" hidden>
-    <div class="side-column" aria-label="Personal device workspace">
+    <div class="side-column">
       <section class="side-card">
         <h2>My Private Scratchpad</h2>
         <p class="muted-note">
@@ -392,6 +392,9 @@
     <h1 id="clear-dialog-title">Clear all local data on this device?</h1>
     <p>
       This permanently removes your private scratchpad, checklist checkmarks, and saved explanations from this browser.
+    </p>
+    <p lang="en">
+      It also clears the question and answer on the screen, your language choice, your tester code, and the codes that let you edit your own feedback.
     </p>
     <form method="dialog" class="dialog-actions">
       <button value="cancel" class="btn btn-secondary" autofocus>Keep My Data</button>

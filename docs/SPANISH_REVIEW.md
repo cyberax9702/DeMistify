@@ -17,6 +17,10 @@ The Spanish *answers* are written by the model from official Spanish guides and 
 | The site's daily limit | This free service has answered as many questions as it can today. Please try again tomorrow. For help today, call 211. | "Hubo un problema al buscar las reglas oficiales." |
 | Feedback tab | You can edit or remove your own from the browser you wrote them in. | The English sentence |
 | Privacy Promise | What Google handles: Your question is sent to Google Cloud to find the answer. Google's hosting records that a visit happened, which can include your IP address, but not what you asked. | The English sentence |
+| Clear Device Data | It also clears the question and answer on the screen, your language choice, your tester code, and the codes that let you edit your own feedback. | The English sentence |
+| Read aloud by screen readers | Primary (the buttons at the top) | Nothing is read |
+| Read aloud by screen readers | Views (the tabs) | Nothing is read |
+| Read aloud by screen readers | Jump to part of the answer | Nothing is read |
 | Topic choice | Debt, Medical Bills & Scams | "Deudas y cuentas médicas", which leaves out scams |
 | Example question | What are the new Medi-Cal work rules? | Hidden |
 | Example question | What can I do if I paid a scammer? | Hidden |
