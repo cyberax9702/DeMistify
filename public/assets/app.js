@@ -378,7 +378,7 @@ function renderAnswer(question, data, moveFocus = true) {
       a.rel = "noopener noreferrer";
     }
     a.textContent = res.name || "Official Resource";
-    li.append(a, ` — ${res.description || ""}`);
+    li.append(a, res.description ? ` — ${res.description}` : "");
     els.resourcesList.append(li);
   }
 

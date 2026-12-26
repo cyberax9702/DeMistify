@@ -333,7 +333,21 @@ MEDI_CAL_WORK_RULES_PAGE = OfficialResource(
 _IMMIGRATION = _rx(
     r"immigra\w*|undocumented|green\s+cards?\b|visas?\b(?!\s+(?:cards?|debit|credit))|asylum|asylees?\b"
     r"|refugees?\b|parolees?\b|daca\b|public\s+charge|(?<!senior\s)(?:non-?)?citizen\w*|permanent\s+residen\w*"
-    r"|uscis\b|\bice\s+agents?\b|deport\w*"
+    r"|uscis\b|\bice\s+agents?\b|deport\w*|dreamers?\b|\btps\b|h-?1b\b|mixed[\s-]status|legal\s+status|(?:here|in\s+the\s+(?:us|country))\s+illegally"
+    r"|illegal(?:s\b|\s+(?:alien|worker|person|people|resident)s?)|work\s+(?:permit|authorization)|employment\s+authorization|overstay\w*"
+    r"|(?:need|without|no|have|has|had|lack\w*|having)\s+(?:any\s+|legal\s+|proper\s+|valid\s+|the\s+right\s+)?papers\b"
+    # "Do I need papers for my interview" is about paperwork, and "no papers from the county" about mail
+    r"(?!\s+(?:for\s+(?:my|the|an?)|from|about|showing|that|proving|saying|to\s+(?:renew|prove|show|sign|send|fill|turn))\b)"
+    r"|(?:without|no|(?:don.?t|doesn.?t|do\s+not|does\s+not|didn.?t|never)\s+(?:have|had|got|get))\s+(?:an?\s+|my\s+|his\s+|her\s+|their\s+|any\s+)?"
+    r"(?:valid\s+)?(?:ssns?\b|socials?\b(?!\s+(?:work|media|life|service))|social\s+security\s+(?:numbers?|cards?)\b)"
+)
+# People with an ITIN also ask ordinary tax questions about their benefits
+_ITIN = _rx(r"itins?\b|taxpayer\s+identification\s+numbers?\b")
+# Every program where immigration status can matter, whether or not Demistify has a guide on it
+_BENEFIT_PROGRAM = _rx(
+    r"benefits?\b|cash\s+(?:aid|assistance)|welfare\b|public\s+(?:assistance|charge|housing)|government\s+(?:help|aid|assistance)"
+    r"|food\s+(?:assistance|help)|wic\b|ssi\b|ssp\b|capi\b|tanf\b|calworks|general\s+(?:relief|assistance)|covered\s+california"
+    r"|section\s+8|housing\s+vouchers?|obamacare|health\s+(?:insurance|coverage)|liheap\b|ihss\b"
 )
 
 _TAX_CONTEXT = re.compile(
@@ -380,7 +394,9 @@ def is_work_rules_question(topics: Tuple[Topic, ...], text: str) -> bool:
 
 def is_immigration_benefits_question(topics: Tuple[Topic, ...], text: str) -> bool:
     """True when a benefits answer would turn on someone's immigration status."""
-    return bool({MEDI_CAL, BENEFITS} & set(topics)) and bool(_IMMIGRATION.search(text))
+    if not {MEDI_CAL, BENEFITS, JOB_LOSS} & set(topics) and not _BENEFIT_PROGRAM.search(text):
+        return False
+    return bool(_IMMIGRATION.search(text) or (_ITIN.search(text) and not is_tax_question(text)))
 
 
 def is_tax_question(text: str) -> bool:

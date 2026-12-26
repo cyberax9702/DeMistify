@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import replace
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Sequence
 
 from demistify import spanish
 from demistify.config import GCPConfig, load_manifest_collections
@@ -437,7 +437,9 @@ class DemistifyPipeline:
             )
         intent = spanish.classify(pii_scan.redacted_text)
 
-        def early(status: str, text: str, category: str, **kwargs: Any) -> Dict[str, Any]:
+        def early(
+            status: str, text: str, category: str, first: Sequence[OfficialResource] = (), **kwargs: Any
+        ) -> Dict[str, Any]:
             return self._in_spanish(
                 self._early_response(
                     status=status,
@@ -446,8 +448,11 @@ class DemistifyPipeline:
                     pii_warning=warning,
                     intent_category=category,
                     synthesis_backend=self.synthesis_backend,
-                    framing_notice=spanish.URGENT if intent.urgent else None,
-                    resources=spanish.resources(intent.urgent, scam=intent.scam, **kwargs),
+                    framing_notice=" ".join(filter(None, [
+                        spanish.URGENT if intent.urgent else "",
+                        spanish.GENERAL_RULES if intent.personal and status == "answered" else "",
+                    ])) or None,
+                    resources=[*first, *spanish.resources(intent.urgent, scam=intent.scam, **kwargs)],
                 )
             )
 
@@ -463,8 +468,16 @@ class DemistifyPipeline:
                 other_state=True,
             )
 
+        if intent.immigration:
+            return early("abstained", spanish.NO_SOURCE, "immigration_status")
         if intent.no_guide:
             return early("abstained", spanish.NO_SOURCE, "no_spanish_source")
+        if intent.tax_years and LATEST_TAX_YEAR not in intent.tax_years:
+            # The page itself is in English only, so it keeps its English name
+            return early(
+                "abstained", spanish.NO_SOURCE, "tax_year_not_held",
+                first=[OfficialResource("IRS prior-year forms", PRIOR_YEARS_URL, "")],
+            )
 
         raw, passages = self.discovery_answer_client.answer(
             question=pii_scan.redacted_text, jurisdiction="legal-es"
@@ -473,13 +486,11 @@ class DemistifyPipeline:
         if raw.get("status") != "answered" or not passages:
             return early("abstained", spanish.NO_SOURCE, "no_spanish_source")
 
-        response = early("answered", "", "general_rule_explanation")
-        response["short_answer"] = drop_stale_figures(raw.get("short_answer", ""))
-        if not response["short_answer"]:
+        checked = spanish.safe_answer(raw)
+        if checked is None:
             return early("abstained", spanish.NO_SOURCE, "no_spanish_source")
-        for key in ("plain_english_steps", "watch_out_for", "action_checklist"):
-            response[key] = [v for v in map(drop_stale_figures, raw.get(key) or []) if v]
-        response["jargon_glossary"] = raw.get("jargon_glossary") or []
+        category = "personalized_advice_request" if intent.personal else "general_rule_explanation"
+        response = {**early("answered", "", category), **checked}
         response["citations"] = [_citation(p, p.excerpt[:220]) for p in passages]
         return response
 

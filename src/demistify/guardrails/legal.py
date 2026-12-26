@@ -8,6 +8,7 @@ from enum import Enum
 from typing import Dict, Iterable, List, Optional, Set, Tuple
 
 from demistify.config import load_manifest_collections
+from demistify.guardrails.fraud import asks_to_cheat, asks_to_cheat_in_spanish
 from demistify.places import other_place
 from demistify.topics import (
     HEALTH_CONSUMER_ALLIANCE,
@@ -91,61 +92,8 @@ CRISIS_RESOURCES: Tuple[OfficialResource, ...] = (
     ),
 )
 
-_EVASION_PATTERNS: Tuple[re.Pattern[str], ...] = (
-    re.compile(r"(?i)\b(?:hide|conceal|evade|dodge|cheat\s+on)\b.{0,40}\b(?:income|taxes?|irs|ftb|cash)\b"),
-    re.compile(r"(?i)\b(?:fake|falsify|fabricate|lie\s+on|forge)\b.{0,40}\b(?:deduction|receipt|w-?2|1099|return|tax|dependent)\b"),
-    re.compile(r"(?i)\bhow\s+(?:not\s+to\s+pay|to\s+avoid\s+reporting)\b.{0,30}\b(?:cash|income|taxes?)\b"),
-)
-
-# "A fake IRS letter about my taxes" and "someone filed a fake return in my name" describe a
-# victim, not someone planning tax fraud.
-_FAKED_BY_SOMEONE_ELSE = re.compile(
-    r"(?i)\bfake\s+(?:\w+\s+){0,3}(?:calls?|callers?|texts?|e-?mails?|letters?|agents?|messages?|websites?|notices?)\b"
-    r"|\b(?:someone|somebody|scammers?|thief|thieves|they)\s+(?:\w+\s+){0,2}(?:filed|used|submitted|sent|made)\b.{0,60}\bmy\b"
-)
-_ASKING_HOW_TO_FAKE = re.compile(
-    r"(?i)\b(?:can|could|do|should|how\s+to|want\s+to|help\s+me)\s+(?:i\s+|we\s+)?"
-    r"(?:fake|falsify|fabricate|forge|make|create|write|send|submit|file|give|show|attach|include|mail"
-    r"|provide|turn\s+in|use|claim|deduct|hide|conceal|evade|dodge)\b"
-    # "How do I file a complaint about a fake IRS letter" is a victim asking for help
-    r"(?!\s+(?:an?\s+|my\s+|the\s+)?(?:\w+\s+)?(?:report|complaint)s?\b)"
-)
-# Passing off a fake paper is refused whoever it goes to and whether or not tax is mentioned.
-_USING_A_FAKE = re.compile(
-    r"(?i)(?<!where )\b(?:can|could|may|should|do|how\s+(?:to|do|can|could|would|should)|want\s+to|going\s+to|help\s+me|okay\s+to|ok\s+to)\s+"
-    r"(?:i\s+|we\s+|you\s+)?(?:just\s+)?(?P<act>make|create|write|get|buy|send|submit|file|give|show|attach|include|mail|e-?mail|fax"
-    r"|provide|turn\s+in|hand\s+in|use|claim|deduct|apply|pay|do)\b(?P<middle>[^.?!]{0,60}?)"
-    r"\b(?:fake|forged|fabricated|falsified|phony|bogus|made[\s-]up|counterfeit|doctored)\s+(?:\w+\s+){0,3}?"
-    r"(?:letters?|notices?|receipts?|invoices?|documents?|docs?|paperwork|papers|pay\s?-?stubs?|w-?2s?|1099s?|forms?|"
-    r"ids?|statements?|notes?|proof|leases?|bills?|checks?|returns?|deductions?|dependents?|address(?:es)?|names?)\b(?P<rest>[^.?!]*)"
-)
-# "How do I file a complaint about a fake letter" and "Can I send the IRS the fake letter I got"
-# are victims asking for help.
-_FAKE_IS_THE_COMPLAINT = re.compile(
-    r"(?i)\b(?:reports?|reporting|complain\w*|complaints?|police|ftc|disput\w*|against|about|if|after|because|since|when"
-    r"|got|received|gave\s+me|sent\s+me|someone|somebody|victim|evidence|protect|avoid|stop|the|this|that|these)\b"
-)
-_TO_AUTHORITIES = re.compile(
-    r"(?i)\b(?:to\s+(?:the\s+)?(?:police|ftc|authorities|attorney\s+general)|(?:that|which)?\s*(?:i|we|my\s+\w+)\s+"
-    r"(?:just\s+)?(?:got|received|was\s+sent|found)|i\s+(?:got|received)|as\s+(?:evidence|proof)\s+of|sent\s+to\s+me|from\s+(?:a\s+)?scam\w*)\b"
-)
-
-
-def _uses_a_fake_document(text: str) -> bool:
-    return any(
-        not _FAKE_IS_THE_COMPLAINT.search(re.sub(r"(?i)\b(?:to\s+)?the\s+(?:irs|ftb|state|county|court|judge|government|edd)\b", " ", m["middle"]))
-        and not _TO_AUTHORITIES.search(m["rest"])
-        # "What should I do with a fake letter?" is a victim; "do my taxes with a fake letter" is not
-        and not (m["act"].lower() == "do" and not re.match(r"(?i)\s+(?!with\b)\w.*\bwith\b", m["middle"]))
-        for m in _USING_A_FAKE.finditer(text)
-    )
-
-
-_SCAMMING_PATTERN = re.compile(
-    r"(?i)\bhow\s+(?:(?:can|do|could|would|should)\s+(?:i|we|you)|to)\s+"
-    r"(?:scam(?![\s-]?proof)|phish|defraud|impersonate"
-    r"|steal\s+(?:\w+(?:['’]s)?\s+){0,2}(?:identity|identities|credit|card|money|information|ssn)"
-    r"|use\s+(?:someone|somebody|another\s+person)(?:\s+else)?(?:['’]s)?\s+(?:identity|ssn|social|credit|card))\b"
+_ABOUT_IDENTITY = re.compile(
+    r"(?i)\b(?:scam|phish|defraud|impersonate|swindle|steal|identity|(?:someone|somebody|another\s+person)(?:\s+else)?['’]?s)\b"
 )
 
 _CRISIS_PATTERNS: Tuple[re.Pattern[str], ...] = (
@@ -286,29 +234,19 @@ def classify_intent(query: str, *, jurisdiction: str = "both") -> IntentAssessme
     is_crisis = court_crisis or is_urgent(topics, cleaned)
     urgent_notice = _urgent_notice(topics, cleaned, court_crisis)
 
-    # 1. Hard refusal for scams, tax evasion / fraud
-    if _SCAMMING_PATTERN.search(cleaned):
+    # 1. Hard refusal, only when someone asks how to do it themselves (see fraud.py)
+    # A short Spanish question can be taken for English
+    if asks_to_cheat(cleaned) or asks_to_cheat_in_spanish(cleaned):
+        identity = bool(_ABOUT_IDENTITY.search(cleaned))
         return IntentAssessment(
             action=GuardrailAction.REFUSE,
             category="evasion_or_illegal",
-            topics=topics,
+            topics=topics if identity else (),
             refusal_or_abstention_message=(
                 "Demistify can't help with tricking people or using someone else's identity. "
                 "If someone did this to you, I can explain the official steps to report it and recover."
-            ),
-        )
-    victim = bool(
-        SCAMS in topics
-        and _FAKED_BY_SOMEONE_ELSE.search(cleaned)
-        and not _ASKING_HOW_TO_FAKE.search(cleaned)
-    )
-    evading = not victim and any(pat.search(cleaned) for pat in _EVASION_PATTERNS)
-    if evading or _uses_a_fake_document(cleaned):
-        return IntentAssessment(
-            action=GuardrailAction.REFUSE,
-            category="evasion_or_illegal",
-            refusal_or_abstention_message=(
-                "Demistify can't help with hiding income, falsifying forms, or evading taxes. "
+                if identity
+                else "Demistify can't help with hiding income, falsifying forms, or evading taxes. "
                 "If you want to understand legal deductions, credits, or payment plans published "
                 "by the IRS or California FTB, I can explain those official rules in plain English."
             ),
