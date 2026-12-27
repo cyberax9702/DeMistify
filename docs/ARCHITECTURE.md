@@ -5,61 +5,42 @@
 
 ---
 
-## 2. High-Level System Architecture
+## 2. How It Works
 
-```mermaid
-flowchart LR
-    User["Citizen / Browser"] --> CDN["Firebase Hosting (Static UI)"]
-    CDN --> API["Cloud Run API (FastAPI + Guardrails)"]
-    API --> Check["Bot & Rate-Limit Gate (App Check + IP Budget)"]
-    Check --> PII["PII Redactor & Intent Classifier"]
-    PII --> Cache["Response Cache (Common Gov Qs)"]
-    Cache -- "cache miss" --> Search["Vertex AI Search (Discovery Engine)"]
-    Search --> GCS["Cloud Storage ($GCS_BUCKET_NAME)"]
-    Search --> LLM["GenAI App Builder Answer API / Gemini 3 Flash"]
-    LLM --> Verify["Post-Gen Citation & Advice-Tone Verifier"]
-    Verify --> User
-```
+The browser removes personal numbers, then sends the question to a FastAPI app on **Google Cloud Run**. The app applies, in order:
 
-### GCP Resource Topology (Configured via `.env`)
-| Resource | Environment Variable | Status |
-|---|---|---|
-| GCP Project | `GCP_PROJECT_ID` | Active |
-| Document Bucket | `GCS_BUCKET_NAME` | Active |
-| GenAI App Builder Engine | `DISCOVERY_ENGINE_ID` | Active (`SYNTHESIS_BACKEND=discoveryengine`) |
-| Federal Tax Data Store | `DATA_STORE_TAX_FED` (`tax-fed/`) | **6 IRS PDFs indexed** |
-| California Tax Data Store | `DATA_STORE_TAX_CA` (`tax-ca/`) | **20 FTB docs indexed (13 PDFs + 7 HTML booklets)** |
-| Legal Docs Data Store | `DATA_STORE_LEGAL` (`legal/`) | Ready for curated `.gov` legal guides |
+1. Site password (when set) and per-visitor rate limit.
+2. A short-lived cache of general answers.
+3. Crisis check. A suicide risk gets crisis lines and no generated answer.
+4. Personal-data removal, then the language check (English and Spanish are answered).
+5. Safety and scope rules: fraud, place, immigration status, tax year.
+6. **Vertex AI Search** (Answer API) over official documents held in Cloud Storage.
+7. Citation, tax-year and dollar-figure checks. If they fail, the app abstains and links to official portals.
+8. Advice is reworded as general rules, and hotlines are added for someone in danger.
 
 ---
 
-## 3. Core Component Design
+## 3. Components
 
-### A. Ingestion & Provenance Pipeline (`scripts/`, `data/`)
-- **Single Source of Truth**: [sources.json](../data/manifests/sources.json) records every publication's issuing agency, jurisdiction, official URL, GCS prefix, and Discovery Engine Data Store ID.
-- **Automated Seeding**: [seed_gov_tax_docs.py](../scripts/seed_gov_tax_docs.py) fetches portals that allow automated retrieval (e.g., `irs.gov`). [load_tax_editions.py](../scripts/load_tax_editions.py) loads the same IRS guides with their tax year, into their own data store, for sites that set `TAX_YEARS`.
-- **Manual/Local Staging**: [upload_local_docs.py](../scripts/upload_local_docs.py) validates and uploads locally downloaded PDFs (for portals like `ftb.ca.gov` that block automated scrapers) with explicit `.pdf` extension checks, zero-byte rejection, dry-run inspection, and incremental/full indexing modes.
-- **Scheduled Freshness**: Monthly **Cloud Scheduler** job configured with an explicit IANA timezone (`America/Los_Angeles`, never static UTC offsets) triggering a Cloud Run Job to check for new tax-year revisions.
+### Documents (`scripts/`, `data/`)
+- [sources.json](../data/manifests/sources.json) lists each publication: title, official URL, folder and data store. [tax_fed_editions.json](../data/manifests/tax_fed_editions.json) lists federal guides by tax year.
+- [seed_gov_legal_docs.py](../scripts/seed_gov_legal_docs.py), [seed_gov_tax_docs.py](../scripts/seed_gov_tax_docs.py) and [load_tax_editions.py](../scripts/load_tax_editions.py) download and index. [upload_local_docs.py](../scripts/upload_local_docs.py) takes files saved by hand.
+- Legal guides and hand-saved files pass the checks in `src/demistify/source_checks.py`.
+- Refreshing is run by hand. There is no scheduled job.
 
-### B. Backend API (`src/demistify/`)
-- **Runtime**: Python + FastAPI deployed on **Google Cloud Run** (`--min-instances=0`, `--max-instances` capped for cost protection).
-- **Zero Static Secrets**: Cloud Run uses a dedicated least-privilege IAM Service Account with only `roles/discoveryengine.viewer` and `roles/aiplatform.user`.
-- **Module Layout**:
-  - `src/demistify/config.py`: Central typed configuration for GCP resources and data store routing.
-  - `src/demistify/guardrails/`: Pre-generation PII scrubber, intent & jurisdiction router, post-generation citation + non-prescriptive tone verifier.
-  - `src/demistify/rag/`: Vertex AI Search extractive retrieval + Gemini 2.5 Flash structured JSON generation.
-  - `src/demistify/api/`: REST endpoints (`/v1/ask`, `/v1/sources`, `/v1/health`) with streaming support and rate-limiting middleware.
+### App (`src/demistify/`)
+- `api/app.py`: routes, password, limits, cache. `limits.py`: cost ceilings.
+- `guardrails/`: crisis, fraud, personal data, advice boundary, immigration (Spanish).
+- `topics.py`, `places.py`, `tax_year.py`, `language.py`, `spanish.py`: scope.
+- `rag/`: the question pipeline, the Answer API client, and an alternative search plus Gemini backend (`SYNTHESIS_BACKEND=vertex_gemini`).
+- `feedback.py`, `testing.py`: tester feedback and scenario sign-off.
+- Routes: `/v1/ask`, `/v1/sources`, `/v1/health`, and tester-only `/v1/feedback` and `/v1/results`.
+- The service runs as its own account with search access and read/write on the feedback bucket.
 
-### C. Grounded Retrieval & Synthesis Strategy
-1. **Explicit Jurisdiction Selection**: Users choose a domain/jurisdiction (e.g., *US Federal Tax*, *California State Tax*, *Consumer/Tenant Rights*) so retrieval only queries the matching Data Store(s).
-2. **Extractive Retrieval First**: Query Vertex AI Search for top-K extractive segments with page/section metadata rather than relying on ungrounded model memory.
-3. **Cite-or-Abstain Contract**: Gemini receives only the retrieved official excerpts and must return a structured response:
-   - `plain_english_explanation` (8th-grade reading level, conditional phrasing)
-   - `key_criteria_and_exceptions`
-   - `citations` (Document title, section/page snippet, official `.gov` URL)
-   - `effective_scope` (jurisdiction + publication edition/year)
-   - `official_help_links` (e.g., IRS Free File, VITA, FTB Help, Legal Aid)
-4. **Hard Abstention**: If retrieval confidence is below threshold or the question falls outside indexed publications, Demistify explicitly states *"This isn't covered in the official publications currently indexed"* and links to the relevant `.gov` portal.
+### Testing and release
+- `python -m unittest discover -s test` runs offline. GitHub CI runs it on pushes and pull requests to `main`.
+- [deploy_cloud_run.sh](../scripts/deploy_cloud_run.sh) checks the new version with [check_live.py](../scripts/check_live.py) before visitors are moved to it.
+- Invited testers record pass or fail on the site's Test scenarios tab.
 
 ---
 
@@ -84,22 +65,10 @@ People behind one shared address, such as a library, share its limit. Crisis lin
 
 ---
 
-## 5. Phased Build & Launch Roadmap
+## 5. Roadmap
 
-### Phase 1 — Core Grounded Engine & Local MVP
-1. Upload the 3 California FTB PDFs via `scripts/upload_local_docs.py` so both `tax-fed/` and `tax-ca/` are indexed.
-2. Implement `src/demistify/rag/` (Vertex AI Search client + Gemini grounded synthesis).
-3. Implement `src/demistify/guardrails/` (PII detector/redactor, advice-intent router, post-gen citation & prescriptive-language checker).
-4. Expose FastAPI `/v1/ask` and `/v1/sources` endpoints and connect a clean, accessible web UI (WCAG AA, mobile-first, plain language).
-5. Build a **50+ prompt evaluation & red-team suite** under `test/` covering accuracy, citation fidelity, out-of-scope abstention, PII rejection, and UPL/tax-advice traps.
+**Done:** grounded answers with citations, federal and California tax, everyday legal guides in English and Spanish, crisis lines, cost limits, tester feedback.
 
-### Phase 2 — Staging, Hardening & Legal/Domain Review
-1. Deploy backend to Cloud Run and frontend to Firebase Hosting.
-2. Enable App Check, per-IP rate limiting, response caching, and GCP billing alerts.
-3. Publish clear **Terms of Use**, **Educational Disclaimer**, **Privacy Policy (No PII Retention)**, and a **Sources & Freshness** transparency page.
-4. Have a tax professional (CPA/EA) and/or civic-tech attorney review disclaimers and red-team transcripts before opening to the public.
+**Before a public launch:** budget alert, fluent review of Spanish wording ([SPANISH_REVIEW.md](SPANISH_REVIEW.md)), a set of verified questions to measure accuracy, terms of use and privacy pages, professional review of disclaimers.
 
-### Phase 3 — Public Launch & Corpus Expansion
-1. Soft-launch with a public "Report an inaccurate citation" feedback loop.
-2. Expand `legal/` data store with high-impact, plain-text-friendly federal/state public guides (e.g., CFPB consumer guides, EEOC workplace rights, HUD/CA tenant handbooks, SSA retirement/Medicare guides).
-3. Activate monthly scheduled document-freshness checks (`America/Los_Angeles`) with versioned corpus changelogs.
+**Later:** scheduled document freshness checks, more topics and states.
